@@ -1,0 +1,43 @@
+%% AVYUKT - Overall system architecture (DESIGN STAGE - nothing implemented yet)
+%% Source of truth for docs/images/system-architecture.png
+flowchart TB
+    subgraph FIELD["Roadside observation node (proposed hardware)"]
+        CAM["MIPI-CSI camera<br/>IMX219-class, 22-pin FFC"]
+        NODE["Arduino UNO Q<br/>+ UNO Media Carrier<br/>edge processing"]
+        PWR["USB-C power supply<br/>(site-dependent)"]
+        CAM -- "22-pin MIPI-CSI FFC" --> NODE
+        PWR -- "USB-C" --> NODE
+    end
+
+    subgraph NET["Network (proposed)"]
+        WIFI["Wi-Fi 5 uplink<br/>onboard, 2.4/5 GHz"]
+        LTE["Optional 4G/LTE<br/>FUTURE - unverified"]
+    end
+    NODE --> WIFI
+    NODE -.-> LTE
+
+    subgraph CLOUD["Backend services (PROPOSED - not implemented)"]
+        ING["Event ingest API<br/>HTTPS / MQTT over TLS"]
+        VAL["Validation + dedup<br/>schema, node health, TTL"]
+        STORE[("Event store<br/>PostgreSQL + PostGIS")]
+        MATCH["Geospatial + direction<br/>matching engine"]
+        NOTIFY["Rider notification service"]
+        MAPAPI["Public hazard map API"]
+    end
+    WIFI --> ING
+    ING --> VAL
+    VAL --> STORE
+    STORE --> MATCH
+    MATCH --> NOTIFY
+    STORE --> MAPAPI
+
+    subgraph CLIENTS["Road users (proposed - not implemented)"]
+        APP["Rider mobile app<br/>GPS + heading, alert expiry"]
+        MAP["Public hazard map (web)"]
+    end
+    NOTIFY -- "direction-aware warning" --> APP
+    MAPAPI --> MAP
+
+    style CLOUD stroke-dasharray: 5 5
+    style CLIENTS stroke-dasharray: 5 5
+    style LTE stroke-dasharray: 5 5

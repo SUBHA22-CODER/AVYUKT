@@ -1,0 +1,38 @@
+%% AVYUKT - Hardware block diagram (DESIGN STAGE)
+%% Board facts verified against docs.arduino.cc/hardware/uno-q/ and
+%% docs.arduino.cc/hardware/uno-media-carrier/ (accessed 2026-12-19).
+%% Source of truth for docs/images/hardware-block.png
+flowchart TB
+    subgraph UNOQ["Arduino UNO Q (single board)"]
+        subgraph MPU["App processor: Qualcomm Dragonwing QRB2210"]
+            CPU["Quad-core Cortex-A53 @ 2.0 GHz<br/>Debian Linux<br/>dual ISP, up to 25 MP @ 30 fps"]
+            WiFi["Wi-Fi 5 + Bluetooth 5.1<br/>WCBN3536A, onboard antenna"]
+        end
+        subgraph ZEPH["Microcontroller: STM32U585"]
+            M33["Cortex-M33 @ 160 MHz<br/>Zephyr OS / Arduino sketches<br/>2 MB flash, 786 kB SRAM"]
+        end
+        RPC["Arduino Bridge RPC<br/>(MPU <-> MCU)"]
+        USB["USB-C<br/>power + service port"]
+        QW["Qwiic connector (I2C)<br/>RESERVED for future"]
+        UH["UNO headers<br/>RESERVED for future"]
+        CPU <--> RPC
+        RPC <--> M33
+    end
+
+    subgraph CARRIER["UNO Media Carrier (stacked on JMEDIA + JMISC, passthrough)"]
+        CSI1["MIPI-CSI port 1 (22-pin)<br/>IMX219-compatible"]
+        CSI2["MIPI-CSI port 2<br/>RESERVED"]
+        DSI["MIPI-DSI display<br/>RESERVED"]
+        AUD["3x 3.5 mm audio jacks<br/>UNUSED in minimum design"]
+    end
+
+    CAM["IMX219-class camera module"] -- "22-pin FFC ribbon" --> CSI1
+    CSI1 -- "MIPI-CSI to SoC ISP" --> CPU
+    USB -- "power in" --> CPU
+    WiFi -. "uplink to backend" --> CLOUDX(("Backend"))
+
+    style CSI2 stroke-dasharray: 5 5
+    style DSI stroke-dasharray: 5 5
+    style AUD stroke-dasharray: 5 5
+    style QW stroke-dasharray: 5 5
+    style UH stroke-dasharray: 5 5

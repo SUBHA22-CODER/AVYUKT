@@ -1,0 +1,51 @@
+%% AVYUKT - Software component diagram (DESIGN STAGE - no code exists yet)
+%% Source of truth for docs/images/software-architecture.png
+flowchart TB
+    subgraph EDGE["Edge software on UNO Q (PROPOSED)"]
+        subgraph LINUX["Debian Linux side (QRB2210)"]
+            CAP["Frame capture service<br/>libcamera / V4L2 (proposed tooling)"]
+            FV["Frame validator<br/>exposure, blur, FOV"]
+            VIS["Visibility intelligence<br/>contrast / veiling-luminance analysis"]
+            OBS["Stationary obstruction detector<br/>background model + lane ROI"]
+            TC["Temporal confirmation<br/>M-of-N frame gate"]
+            EB["Event builder + signer<br/>schema v1, device key"]
+            UL["Uplink client<br/>store-and-forward buffer"]
+            LH["Node health beacon<br/>heartbeat, camera status"]
+        end
+        subgraph ZEPH["STM32U585 side (Zephyr)"]
+            SUP["Supervisor<br/>watchdog, reset control, status LED"]
+        end
+        CAP --> FV
+        FV --> VIS
+        FV --> OBS
+        VIS --> TC
+        OBS --> TC
+        TC --> EB
+        EB --> UL
+        EB <-. "Arduino Bridge RPC" .-> SUP
+    end
+
+    subgraph BACKEND["Backend (PROPOSED - not implemented)"]
+        BR["MQTT broker"]
+        API["Ingest + query API<br/>FastAPI (proposed)"]
+        DB[("PostgreSQL + PostGIS")]
+        GEO["Direction-aware matching engine"]
+        PUSH["Notification service"]
+        WRK["Expiry / dedup workers"]
+    end
+    UL -- "MQTT / HTTPS over TLS" --> BR
+    BR --> API
+    API --> DB
+    DB --> GEO
+    GEO --> PUSH
+    DB --> WRK
+
+    subgraph RIDER["Rider app (PROPOSED - Android, framework TBD)"]
+        LOC["Location + heading stream"]
+        ALERT["Alert receiver<br/>local expiry countdown"]
+    end
+    PUSH -- "warnings" --> ALERT
+    LOC -- "approach updates" --> GEO
+
+    style BACKEND stroke-dasharray: 5 5
+    style RIDER stroke-dasharray: 5 5

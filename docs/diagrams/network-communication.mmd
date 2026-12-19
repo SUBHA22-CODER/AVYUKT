@@ -1,0 +1,25 @@
+%% AVYUKT - Network communication diagram (DESIGN STAGE)
+%% Source of truth for docs/images/network-communication.png
+sequenceDiagram
+    participant N as Roadside node (UNO Q)
+    participant B as Backend
+    participant R as Rider app
+
+    loop every T seconds (proposed)
+        N->>B: Heartbeat + node health (signed, TLS)
+    end
+
+    N->>B: Hazard event (signed, confidence, TTL, direction)
+    B->>B: Validate schema, dedup, check node health
+    B->>B: Store event, start expiry timer
+
+    loop while traveling on matched corridor
+        R->>B: Location + heading updates (ephemeral)
+    end
+
+    B->>B: Direction-aware matching<br/>(segment geometry + rider heading)
+    B-->>R: Warning push (event, distance, expiry)
+    R->>R: Local countdown, auto-dismiss at expiry
+
+    Note over N,B: Network loss: node buffers events<br/>store-and-forward, replays on reconnect
+    Note over B,R: TTL expiry: warning withdrawn,<br/>event archived, riders informed if already alerted

@@ -1,0 +1,248 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 940" width="1440" height="940" font-family="'Segoe UI', Arial, Helvetica, sans-serif">
+  <defs>
+    <marker id="arr-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1d4ed8"/>
+    </marker>
+    <marker id="arr-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#b91c1c"/>
+    </marker>
+    <marker id="arr-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#b45309"/>
+    </marker>
+    <marker id="arr-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#15803d"/>
+    </marker>
+    <marker id="arr-gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+    </marker>
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#e2e8f0" stroke-width="0.7"/>
+    </pattern>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1440" height="940" fill="#ffffff"/>
+  <rect x="20" y="20" width="1400" height="900" rx="8" fill="url(#grid)" stroke="#cbd5e1" stroke-width="1.5"/>
+
+  <!-- Title Bar -->
+  <rect x="20" y="20" width="1400" height="72" rx="8" fill="#0f172a"/>
+  <rect x="20" y="72" width="1400" height="20" fill="#0f172a"/>
+  <text x="44" y="54" fill="#ffffff" font-size="22" font-weight="700">AVYUKT Roadside Node — Proposed Hardware &amp; Wiring Schematic</text>
+  <text x="44" y="78" fill="#94a3b8" font-size="13">Reference Board: Arduino UNO Q (SKU: ABX00162)  |  Status: DESIGN-PHASE / PROPOSED (No Finalized PCB or BOM Yet)</text>
+  <rect x="1150" y="38" width="246" height="34" rx="6" fill="#7c2d12" stroke="#f59e0b" stroke-width="1.2"/>
+  <text x="1273" y="60" fill="#fef3c7" font-size="12" font-weight="700" text-anchor="middle">UNVERIFIED ON BENCH — TBD</text>
+
+  <!-- ================= POWER SUBSYSTEM (LEFT) ================= -->
+  <rect x="44" y="120" width="320" height="390" rx="8" fill="#fff7ed" stroke="#c2410c" stroke-width="1.6"/>
+  <text x="60" y="146" fill="#9a3412" font-size="14" font-weight="700">POWER INPUT OPTIONS (Select / TBD)</text>
+
+  <!-- Option A: USB-C PD -->
+  <rect x="64" y="166" width="280" height="92" rx="6" fill="#ffffff" stroke="#b91c1c" stroke-width="1.4"/>
+  <text x="78" y="188" fill="#7f1d1d" font-size="13" font-weight="700">Option A: Bench / Fixed USB-C PD</text>
+  <text x="78" y="208" fill="#334155" font-size="11.5">5 V DC, up to 3 A max contract</text>
+  <text x="78" y="225" fill="#64748b" font-size="10.5">(UNO Q does NOT negotiate 9V/12V/20V PD)</text>
+  <text x="78" y="244" fill="#991b1b" font-size="10.5" font-weight="600">Feeds USB-C VBUS → 5V_SYS rail</text>
+
+  <!-- Option B: Field VIN -->
+  <rect x="64" y="282" width="280" height="122" rx="6" fill="#ffffff" stroke="#c2410c" stroke-width="1.4" stroke-dasharray="6 4"/>
+  <text x="78" y="304" fill="#9a3412" font-size="13" font-weight="700">Option B: Field DC Input (Proposed)</text>
+  <text x="78" y="324" fill="#334155" font-size="11.5">Regulated 7 V – 24 V DC (TBD source)</text>
+  <text x="78" y="341" fill="#64748b" font-size="10.5">Recommended: inline fuse + TVS/polarity</text>
+  <text x="78" y="357" fill="#64748b" font-size="10.5">protection (rating TBD after load test)</text>
+  <text x="78" y="378" fill="#9a3412" font-size="10.5" font-weight="600">Feeds VIN → onboard Buck → Diode-OR → 5V_SYS</text>
+  <text x="78" y="394" fill="#64748b" font-size="10">(e.g., regulated PSU or battery + MPPT/buck)</text>
+
+  <!-- Fuse symbol on VIN -->
+  <line x1="344" y1="330" x2="386" y2="330" stroke="#b91c1c" stroke-width="2.5"/>
+  <rect x="386" y="321" width="38" height="18" rx="2" fill="#ffffff" stroke="#b91c1c" stroke-width="1.8"/>
+  <line x1="386" y1="330" x2="424" y2="330" stroke="#b91c1c" stroke-width="1.2"/>
+  <text x="405" y="314" fill="#991b1b" font-size="9.5" text-anchor="middle" font-weight="600">FUSE (TBD)</text>
+  <line x1="424" y1="330" x2="480" y2="330" stroke="#b91c1c" stroke-width="2.5" marker-end="url(#arr-red)"/>
+  <text x="451" y="346" fill="#991b1b" font-size="10" text-anchor="middle" font-weight="600">VIN 7–24V</text>
+
+  <!-- Common Ground Reference -->
+  <rect x="64" y="424" width="280" height="66" rx="6" fill="#f1f5f9" stroke="#334155" stroke-width="1.4"/>
+  <text x="78" y="448" fill="#0f172a" font-size="12.5" font-weight="700">Common Ground Reference (GND)</text>
+  <text x="78" y="466" fill="#475569" font-size="10.5">All DC returns, USB hub GND, and optional</text>
+  <text x="78" y="481" fill="#475569" font-size="10.5">3.3 V peripherals share a single common GND.</text>
+  <line x1="344" y1="458" x2="480" y2="458" stroke="#0f172a" stroke-width="2.6"/>
+  <!-- GND Symbol -->
+  <line x1="398" y1="458" x2="398" y2="474" stroke="#0f172a" stroke-width="2"/>
+  <line x1="384" y1="474" x2="412" y2="474" stroke="#0f172a" stroke-width="2.2"/>
+  <line x1="389" y1="480" x2="407" y2="480" stroke="#0f172a" stroke-width="2"/>
+  <line x1="394" y1="486" x2="402" y2="486" stroke="#0f172a" stroke-width="1.8"/>
+  <text x="436" y="451" fill="#0f172a" font-size="10" font-weight="700">GND</text>
+
+  <!-- USB-C Power line from Option A to Hub/Board -->
+  <line x1="344" y1="214" x2="480" y2="214" stroke="#b91c1c" stroke-width="2.5" marker-end="url(#arr-red)"/>
+  <text x="412" y="205" fill="#991b1b" font-size="10" text-anchor="middle" font-weight="600">5V / 3A VBUS</text>
+  <text x="412" y="229" fill="#475569" font-size="9.5" text-anchor="middle">(when direct PD used)</text>
+
+  <!-- ================= CENTER: ARDUINO UNO Q (ABX00162) ================= -->
+  <rect x="480" y="120" width="440" height="585" rx="10" fill="#f0fdfa" stroke="#0f766e" stroke-width="2.5"/>
+  <rect x="480" y="120" width="440" height="46" rx="10" fill="#0f766e"/>
+  <rect x="480" y="148" width="440" height="18" fill="#0f766e"/>
+  <text x="700" y="148" fill="#ffffff" font-size="16" font-weight="700" text-anchor="middle">ARDUINO UNO Q  (SKU: ABX00162)</text>
+
+  <!-- USB-C Port Block -->
+  <rect x="480" y="190" width="110" height="50" rx="4" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.6"/>
+  <text x="535" y="211" fill="#1e3a8a" font-size="11.5" font-weight="700" text-anchor="middle">USB-C® Port</text>
+  <text x="535" y="227" fill="#1e40af" font-size="9.5" text-anchor="middle">Host/Dev + 5V/3A PD</text>
+
+  <!-- Internal Power Block -->
+  <rect x="480" y="302" width="142" height="106" rx="4" fill="#fef2f2" stroke="#b91c1c" stroke-width="1.4"/>
+  <text x="551" y="322" fill="#7f1d1d" font-size="11" font-weight="700" text-anchor="middle">Power &amp; PMIC</text>
+  <text x="551" y="339" fill="#334155" font-size="9.5" text-anchor="middle">VIN (7–24V) → Buck</text>
+  <text x="551" y="353" fill="#334155" font-size="9.5" text-anchor="middle">Diode-OR → +5V_SYS</text>
+  <line x1="496" y1="363" x2="606" y2="363" stroke="#fca5a5" stroke-width="1"/>
+  <text x="551" y="379" fill="#b45309" font-size="9.8" font-weight="700" text-anchor="middle">+3V3 (MCU / QWIIC1)</text>
+  <text x="551" y="395" fill="#6b21a8" font-size="9.8" font-weight="700" text-anchor="middle">+1V8 (MPU / JMEDIA / JCTL)</text>
+
+  <!-- Internal GND Tap -->
+  <rect x="480" y="436" width="110" height="44" rx="4" fill="#e2e8f0" stroke="#334155" stroke-width="1.4"/>
+  <text x="535" y="456" fill="#0f172a" font-size="11" font-weight="700" text-anchor="middle">Board GND</text>
+  <text x="535" y="471" fill="#475569" font-size="9.5" text-anchor="middle">JANALOG / JSPI / USB</text>
+
+  <!-- MPU Box -->
+  <rect x="640" y="184" width="260" height="196" rx="7" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.8"/>
+  <text x="770" y="206" fill="#1e3a8a" font-size="12.5" font-weight="700" text-anchor="middle">Qualcomm Dragonwing QRB2210</text>
+  <text x="770" y="222" fill="#1d4ed8" font-size="10.5" font-weight="600" text-anchor="middle">MPU — 1.8 V I/O Domain  |  Debian Linux</text>
+  <line x1="658" y1="232" x2="882" y2="232" stroke="#bfdbfe" stroke-width="1"/>
+  <text x="658" y="250" fill="#1e293b" font-size="10.5">• Quad-core Arm Cortex-A53 @ 2.0 GHz</text>
+  <text x="658" y="267" fill="#1e293b" font-size="10.5">• Adreno 702 GPU @ 845 MHz, Dual ISP</text>
+  <text x="658" y="284" fill="#1e293b" font-size="10.5">• 2/4 GB LPDDR4  |  16/32 GB eMMC</text>
+  <text x="658" y="301" fill="#1e293b" font-size="10.5">• Native Linux USB UVC camera stack</text>
+  <text x="658" y="318" fill="#1e293b" font-size="10.5">• Wireless: WCBN3536A Wi-Fi 5 + BT 5.1</text>
+  <rect x="656" y="332" width="228" height="36" rx="4" fill="#fef3c7" stroke="#b45309" stroke-width="1.2"/>
+  <text x="770" y="347" fill="#78350f" font-size="10" font-weight="700" text-anchor="middle">JMEDIA (Bottom Header, 1.8 V)</text>
+  <text x="770" y="361" fill="#92400e" font-size="9.5" text-anchor="middle">MIPI-CSI / MIPI-DSI (Carrier Required)</text>
+
+  <!-- Bridge RPC -->
+  <line x1="770" y1="380" x2="770" y2="418" stroke="#0f766e" stroke-width="2.5" marker-start="url(#arr-green)" marker-end="url(#arr-green)"/>
+  <rect x="706" y="389" width="128" height="20" rx="4" fill="#ccfbf1" stroke="#0f766e" stroke-width="1.1"/>
+  <text x="770" y="403" fill="#115e59" font-size="9.8" font-weight="700" text-anchor="middle">Bridge RPC (IPC)</text>
+
+  <!-- MCU Box -->
+  <rect x="640" y="418" width="260" height="196" rx="7" fill="#f5f3ff" stroke="#6d28d9" stroke-width="1.8"/>
+  <text x="770" y="440" fill="#4c1d95" font-size="12.5" font-weight="700" text-anchor="middle">STMicroelectronics STM32U585</text>
+  <text x="770" y="456" fill="#6d28d9" font-size="10.5" font-weight="600" text-anchor="middle">MCU — 3.3 V I/O Domain  |  Zephyr OS</text>
+  <line x1="658" y1="466" x2="882" y2="466" stroke="#ddd6fe" stroke-width="1"/>
+  <text x="658" y="484" fill="#1e293b" font-size="10.5">• Arm Cortex-M33 @ 160 MHz</text>
+  <text x="658" y="501" fill="#1e293b" font-size="10.5">• 2 MB Flash  |  786 KB SRAM</text>
+  <text x="658" y="518" fill="#1e293b" font-size="10.5">• Onboard: 8×13 LED Matrix, 4× RGB LEDs</text>
+  <text x="658" y="535" fill="#1e293b" font-size="10.5">• QWIIC1 (3.3V): I2C4 PD13/PD12</text>
+  <text x="658" y="552" fill="#1e293b" font-size="10.5">• JDIGITAL (18-pin, 3.3V) &amp; JANALOG (14-pin)</text>
+  <text x="658" y="569" fill="#1e293b" font-size="10.5">• JSPI (6-pin, SPI2 — shared w/ digital hdr)</text>
+  <text x="658" y="586" fill="#475569" font-size="9.5">• JMISC (60-pin, mixed 1.8V MPU / 3.3V MCU, PSSI)</text>
+  <text x="658" y="601" fill="#475569" font-size="9.5">  Not used in baseline proposal</text>
+
+  <!-- JCTL block on bottom edge of UNO Q -->
+  <rect x="498" y="634" width="204" height="54" rx="5" fill="#fef2f2" stroke="#dc2626" stroke-width="1.6"/>
+  <text x="600" y="654" fill="#991b1b" font-size="11" font-weight="700" text-anchor="middle">JCTL Header (10-pin 2×5)</text>
+  <text x="600" y="669" fill="#b91c1c" font-size="10" font-weight="700" text-anchor="middle">STRICTLY 1.8 V MPU LOGIC</text>
+  <text x="600" y="682" fill="#7f1d1d" font-size="9.2" text-anchor="middle">Pin 1: GND | Pin 2: SE4_UART_TX</text>
+
+  <!-- Internal Wireless Antenna box -->
+  <rect x="720" y="634" width="180" height="54" rx="5" fill="#f0fdf4" stroke="#15803d" stroke-width="1.5"/>
+  <text x="810" y="654" fill="#14532d" font-size="11" font-weight="700" text-anchor="middle">Onboard Antenna</text>
+  <text x="810" y="670" fill="#166534" font-size="9.8" text-anchor="middle">Wi-Fi 5 (2.4/5 GHz) + BT 5.1</text>
+  <text x="810" y="682" fill="#15803d" font-size="9.2" text-anchor="middle">(WCBN3536A module)</text>
+
+  <!-- ================= RIGHT: CAMERA & PERIPHERALS ================= -->
+  <!-- Camera Option 1: USB UVC via USB-C Hub -->
+  <rect x="1012" y="120" width="384" height="178" rx="8" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.8"/>
+  <text x="1028" y="145" fill="#1e3a8a" font-size="13.5" font-weight="700">CAMERA OPTION 1 — USB UVC (Preferred / TBD)</text>
+  <rect x="1028" y="160" width="160" height="92" rx="6" fill="#ffffff" stroke="#1d4ed8" stroke-width="1.4"/>
+  <text x="1108" y="184" fill="#1e3a8a" font-size="11.5" font-weight="700" text-anchor="middle">Powered USB-C Hub</text>
+  <text x="1108" y="201" fill="#334155" font-size="9.8" text-anchor="middle">Data Host + PD Pass-thru</text>
+  <text x="1108" y="216" fill="#64748b" font-size="9.4" text-anchor="middle">Prevents brownouts when</text>
+  <text x="1108" y="229" fill="#64748b" font-size="9.4" text-anchor="middle">driving camera + modem</text>
+  <text x="1108" y="244" fill="#1e40af" font-size="9.2" font-weight="600" text-anchor="middle">(Optional ext. 5V supply)</text>
+
+  <rect x="1226" y="160" width="154" height="92" rx="6" fill="#ffffff" stroke="#1d4ed8" stroke-width="1.4"/>
+  <text x="1303" y="185" fill="#1e3a8a" font-size="11.5" font-weight="700" text-anchor="middle">USB UVC Camera</text>
+  <text x="1303" y="202" fill="#334155" font-size="9.8" text-anchor="middle">Model: TBD</text>
+  <text x="1303" y="218" fill="#64748b" font-size="9.4" text-anchor="middle">Linux V4L2 (/dev/video*)</text>
+  <text x="1303" y="234" fill="#b91c1c" font-size="9.5" font-weight="700" text-anchor="middle">NOT wired to GPIO!</text>
+
+  <line x1="1188" y1="206" x2="1226" y2="206" stroke="#1d4ed8" stroke-width="2.2" marker-start="url(#arr-blue)" marker-end="url(#arr-blue)"/>
+  <text x="1207" y="198" fill="#1e3a8a" font-size="8.8" text-anchor="middle" font-weight="700">USB</text>
+  <text x="1028" y="276" fill="#1e40af" font-size="10.2" font-weight="600">Signal path: Differential USB data + 5 V VBUS + GND (standard USB-C cable)</text>
+  <text x="1028" y="290" fill="#64748b" font-size="9.5">Note: Powered hub recommended if attaching USB 4G/LTE modem alongside camera.</text>
+
+  <!-- Wire: UNO Q USB-C (535,190) -> up/over -> Hub (1028,206) -->
+  <path d="M 535 190 L 535 108 L 968 108 L 968 206 L 1028 206" fill="none" stroke="#1d4ed8" stroke-width="2.6" marker-start="url(#arr-blue)" marker-end="url(#arr-blue)"/>
+  <rect x="708" y="96" width="210" height="20" rx="4" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1"/>
+  <text x="813" y="110" fill="#1e3a8a" font-size="10" font-weight="700" text-anchor="middle">USB-C Host (Data + 5V/3A PD)</text>
+
+  <!-- Camera Option 2: MIPI-CSI via JMEDIA -->
+  <rect x="1012" y="316" width="384" height="104" rx="8" fill="#fffbeb" stroke="#b45309" stroke-width="1.6" stroke-dasharray="6 4"/>
+  <text x="1028" y="340" fill="#92400e" font-size="12.5" font-weight="700">CAMERA OPTION 2 — MIPI-CSI (Alternative / Unfinalized)</text>
+  <text x="1028" y="360" fill="#78350f" font-size="10.5">Requires UNO Media Carrier / adapter board on bottom JMEDIA</text>
+  <text x="1028" y="376" fill="#78350f" font-size="10.5">header (1.8 V MPU domain; pin map per ABX00162 datasheet).</text>
+  <text x="1028" y="395" fill="#92400e" font-size="9.8" font-weight="600">Select Option 1 OR Option 2 — do NOT wire CSI directly to GPIO.</text>
+  <line x1="884" y1="350" x2="1012" y2="350" stroke="#b45309" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arr-amber)"/>
+  <text x="962" y="342" fill="#92400e" font-size="9.2" font-weight="700" text-anchor="middle">MIPI-CSI (1.8V)</text>
+
+  <!-- Optional Peripheral: QWIIC1 (3.3V I2C4) -->
+  <rect x="1012" y="440" width="384" height="122" rx="8" fill="#f8fafc" stroke="#475569" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <text x="1028" y="463" fill="#1e293b" font-size="12.5" font-weight="700">OPTIONAL: QWIIC1 Sensor (3.3 V I²C4 — TBD)</text>
+  <text x="1028" y="481" fill="#475569" font-size="10">Not in finalized BOM; example: ambient light / visibility / env sensor</text>
+  <rect x="1028" y="492" width="352" height="58" rx="4" fill="#ffffff" stroke="#94a3b8" stroke-width="1"/>
+  <text x="1040" y="510" fill="#0f172a" font-size="10.2" font-family="Consolas, monospace">Pin 1: GND      ── Common Ground</text>
+  <text x="1040" y="525" fill="#b91c1c" font-size="10.2" font-family="Consolas, monospace">Pin 2: 3.3V     ── Regulated 3.3 V supply</text>
+  <text x="1040" y="540" fill="#1d4ed8" font-size="10.2" font-family="Consolas, monospace">Pin 3: I2C4_SDA (PD13) | Pin 4: I2C4_SCL (PD12)</text>
+  <line x1="900" y1="532" x2="1012" y2="532" stroke="#475569" stroke-width="1.8" stroke-dasharray="5 4" marker-start="url(#arr-gray)" marker-end="url(#arr-gray)"/>
+  <text x="962" y="524" fill="#334155" font-size="9.2" font-weight="700" text-anchor="middle">QWIIC1 3.3V</text>
+
+  <!-- Optional Peripheral: UART / Backhaul -->
+  <rect x="1012" y="582" width="384" height="123" rx="8" fill="#f8fafc" stroke="#475569" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <text x="1028" y="605" fill="#1e293b" font-size="12.5" font-weight="700">OPTIONAL: GNSS / Cellular Backhaul (TBD)</text>
+  <text x="1028" y="623" fill="#475569" font-size="10">Alternative 1 (Preferred for LTE): USB 4G/LTE dongle on Hub above.</text>
+  <text x="1028" y="639" fill="#475569" font-size="10">Alternative 2 (3.3 V UART on JDIGITAL, STM32 USART1):</text>
+  <rect x="1028" y="649" width="352" height="44" rx="4" fill="#ffffff" stroke="#94a3b8" stroke-width="1"/>
+  <text x="1040" y="667" fill="#0f172a" font-size="10.1" font-family="Consolas, monospace">JDIGITAL D0 (PB7): RX  |  D1 (PB6): TX  (3.3 V)</text>
+  <text x="1040" y="683" fill="#475569" font-size="9.5">Level-shift if external module uses 1.8 V or 5 V logic!</text>
+  <line x1="900" y1="600" x2="962" y2="600" stroke="#475569" stroke-width="1.8" stroke-dasharray="5 4"/>
+  <line x1="962" y1="600" x2="962" y2="660" stroke="#475569" stroke-width="1.8" stroke-dasharray="5 4"/>
+  <line x1="962" y1="660" x2="1012" y2="660" stroke="#475569" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#arr-gray)"/>
+
+  <!-- ================= BOTTOM LEFT: VOLTAGE SAFETY WARNINGS ================= -->
+  <rect x="44" y="532" width="400" height="173" rx="8" fill="#fef2f2" stroke="#dc2626" stroke-width="1.8"/>
+  <text x="60" y="556" fill="#991b1b" font-size="13.5" font-weight="700">⚠ CRITICAL VOLTAGE &amp; PIN-SAFETY RULES</text>
+  <text x="60" y="578" fill="#7f1d1d" font-size="11">1. JCTL (10-pin MPU console) is 1.8 V ONLY — attaching a</text>
+  <text x="74" y="593" fill="#7f1d1d" font-size="11">3.3 V or 5 V USB-TTL adapter can destroy the QRB2210.</text>
+  <text x="60" y="615" fill="#7f1d1d" font-size="11">2. JDIGITAL pin D3 is NOT 5 V-tolerant (max ~3.6 V).</text>
+  <text x="60" y="637" fill="#7f1d1d" font-size="11">3. JANALOG pins A0 (PA4) &amp; A1 (PA5) are NOT 5 V-tolerant.</text>
+  <text x="60" y="659" fill="#7f1d1d" font-size="11">4. JMISC mixes 1.8 V MPU &amp; 3.3 V MCU pins — never tie</text>
+  <text x="74" y="674" fill="#7f1d1d" font-size="11">3.3 V/5 V outputs to 1.8 V MPU pins without shifting.</text>
+  <text x="60" y="694" fill="#991b1b" font-size="10.2" font-weight="600">5. JSPI shares SPI2 peripheral with JDIGITAL D10–D13.</text>
+
+  <!-- ================= BOTTOM BAR: LEGEND & STATUS ================= -->
+  <rect x="44" y="730" width="1352" height="168" rx="8" fill="#ffffff" stroke="#94a3b8" stroke-width="1.4"/>
+  <text x="64" y="756" fill="#0f172a" font-size="13.5" font-weight="700">SCHEMATIC LEGEND &amp; HONESTY NOTICE</text>
+  <line x1="64" y1="766" x2="1376" y2="766" stroke="#e2e8f0" stroke-width="1.2"/>
+
+  <!-- Legend Items -->
+  <line x1="68" y1="792" x2="118" y2="792" stroke="#b91c1c" stroke-width="3"/>
+  <text x="128" y="796" fill="#1e293b" font-size="11.5">Power rail (5 V VBUS / VIN 7–24 V DC)</text>
+
+  <line x1="400" y1="792" x2="450" y2="792" stroke="#0f172a" stroke-width="3"/>
+  <text x="460" y="796" fill="#1e293b" font-size="11.5">Common Ground (GND)</text>
+
+  <line x1="680" y1="792" x2="730" y2="792" stroke="#1d4ed8" stroke-width="3"/>
+  <text x="740" y="796" fill="#1e293b" font-size="11.5">Primary proposed camera bus (USB-C UVC)</text>
+
+  <line x1="1060" y1="792" x2="1110" y2="792" stroke="#b45309" stroke-width="2.5" stroke-dasharray="6 4"/>
+  <text x="1120" y="796" fill="#1e293b" font-size="11.5">Alternative / carrier-required path</text>
+
+  <line x1="68" y1="822" x2="118" y2="822" stroke="#475569" stroke-width="2" stroke-dasharray="5 4"/>
+  <text x="128" y="826" fill="#1e293b" font-size="11.5">Optional / TBD peripheral (not finalized in BOM)</text>
+
+  <line x1="490" y1="822" x2="540" y2="822" stroke="#0f766e" stroke-width="2.5" marker-start="url(#arr-green)" marker-end="url(#arr-green)"/>
+  <text x="550" y="826" fill="#1e293b" font-size="11.5">Internal onboard IPC (Bridge RPC between QRB2210 &amp; STM32U585)</text>
+
+  <rect x="64" y="844" width="1312" height="38" rx="5" fill="#fffbeb" stroke="#d97706" stroke-width="1"/>
+  <text x="80" y="861" fill="#78350f" font-size="10.8" font-weight="600">Reference Accuracy Note: All Arduino UNO Q (ABX00162) processor names, power limits, headers, and voltage tolerances reflect official Arduino documentation</text>
+  <text x="80" y="875" fill="#78350f" font-size="10.5">(docs.arduino.cc/hardware/uno-q/ &amp; ABX00162-datasheet.pdf). External camera, DC supply, modem, and sensor selections are PROPOSED / TBD — do not treat as finalized hardware wiring.</text>
+</svg>

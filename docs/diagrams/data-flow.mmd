@@ -1,0 +1,15 @@
+%% AVYUKT - End-to-end data flow (DESIGN STAGE)
+%% Source of truth for docs/images/data-flow.png
+flowchart LR
+    A["Camera frame capture"] --> B{"Frame validation<br/>exposure, blur, FOV"}
+    B -- "invalid" --> A
+    B -- "valid" --> C["Computer vision<br/>visibility + obstruction analysis"]
+    C --> D{"Temporal confirmation<br/>M-of-N frames"}
+    D -- "not confirmed" --> E["Discard, keep observing"]
+    D -- "confirmed" --> F["Hazard event created<br/>location, direction,<br/>confidence, TTL"]
+    F --> G["Store-and-forward upload<br/>MQTT/HTTPS over TLS"]
+    G --> H{"Backend validation<br/>schema, dedup, node health"}
+    H -- "reject" --> I["Log + node feedback"]
+    H -- "accept" --> J["Direction-aware matching<br/>riders approaching segment"]
+    J --> K["Rider warning delivered"]
+    K --> L["Expiry / resolution sweep"]

@@ -1,0 +1,16 @@
+%% AVYUKT - Hazard event lifecycle (DESIGN STAGE)
+%% Source of truth for docs/images/event-lifecycle.png
+stateDiagram-v2
+    [*] --> DETECTED : candidate observation
+    DETECTED --> DISCARDED : fails temporal gate
+    DISCARDED --> [*]
+    DETECTED --> CONFIRMED : M-of-N frames confirmed
+    CONFIRMED --> ACTIVE : accepted + published by backend
+    ACTIVE --> ACTIVE : re-confirmed, TTL refreshed
+    ACTIVE --> DEGRADED : node health issue or stale confirmations
+    DEGRADED --> ACTIVE : re-confirmed
+    ACTIVE --> RESOLVED : node observes lane clear
+    ACTIVE --> EXPIRED : TTL reached without confirmation
+    DEGRADED --> EXPIRED : TTL reached
+    RESOLVED --> [*]
+    EXPIRED --> [*]
