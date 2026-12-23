@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AVYUKT Operations</title>
+  <link rel="icon" href="/static/icon.svg">
+  <link rel="stylesheet" href="/static/base.css">
+  <link rel="stylesheet" href="/static/console.css">
+  <script type="module" src="/static/console.js"></script>
+</head>
+<body>
+  <main>
+    <header><h1>AVYUKT operations</h1><p id="feed" role="status"></p></header>
+    <form id="login">
+      <label>Admin token<input id="token" type="password" autocomplete="off" required></label>
+      <button>Open console</button>
+      <p id="problem" role="alert"></p>
+    </form>
+    <div id="content" hidden>
+      <h2>Roadside nodes</h2>
+      <div id="nodes"></div>
+      <h2>Recent events</h2>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>State</th><th>Event</th><th>Node</th><th>Confidence</th><th>First seen</th><th>Last seen</th><th>History</th></tr></thead>
+          <tbody id="events"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

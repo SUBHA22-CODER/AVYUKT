@@ -1,0 +1,85 @@
+"""Turns detector output into time-limited events."""
+
+import uuid
+from dataclasses import dataclass
+from datetime import datetime, timedelta
+
+
+def _iso(moment: datetime) -> str:
+    return moment.isoformat(timespec="milliseconds").replace("+00:00", "Z")
+
+
+@dataclass
+class _Entry:
+    event_id: str
+    signature: tuple
+    sent_at: datetime
+    expires_at: datetime
+    payload: dict
+
+
+class EventLedger:
+    """Publishes each hazard when it appears, changes, needs renewal or clears.
+
+    Events expire on their own, so a node that dies or loses its camera cannot
+    leave a hazard active. Nothing is renewed unless it is observed again.
+    """
+
+    def __init__(self, node, publish, ttl_s: float = 60.0, renew_s: float = 15.0):
+        if not 0 < renew_s < ttl_s:
+            raise ValueError("renew_s must be positive and shorter than ttl_s")
+        self._node = node  # node_id, latitude, longitude, road_direction_deg
+        self._publish = publish
+        self._ttl = timedelta(seconds=ttl_s)
+        self._renew = timedelta(seconds=renew_s)
+        self._entries: dict[str, _Entry] = {}
+
+    def observe(self, key, event_type, state, confidence, now, detector_version, **details):
+        entry = self._entries.get(key)
+        if entry and now >= entry.expires_at:
+            entry = None  # the old event is over; this is a new one
+        signature = (state, details.get("visibility_class"))
+        if entry and entry.signature == signature and now - entry.sent_at < self._renew:
+            return
+        everyone = event_type == "visibility_degradation"
+        payload = {
+            "schema_version": "1.0",
+            "event_id": entry.event_id if entry else f"{self._node['node_id']}-{uuid.uuid4().hex}",
+            "node_id": self._node["node_id"],
+            "event_type": event_type,
+            "source_type": "roadside_camera",
+            "latitude": self._node["latitude"],
+            "longitude": self._node["longitude"],
+            "road_direction_deg": None if everyone else self._node["road_direction_deg"],
+            "affects_all_directions": everyone,
+            "confidence": confidence,
+            "validation_state": state,
+            "detector_version": detector_version,
+            "observed_at": _iso(now),
+            "created_at": _iso(now),
+            "expires_at": _iso(now + self._ttl),
+            "visibility_class": None,
+            "object_label": None,
+            "lane_occupied": None,
+        } | details
+        self._entries[key] = _Entry(
+            payload["event_id"], signature, now, now + self._ttl, payload
+        )
+        self._publish(payload)
+
+    def clear(self, key, now) -> None:
+        """The hazard was observed to be gone."""
+        entry = self._entries.pop(key, None)
+        if entry and now < entry.expires_at:
+            self._publish(entry.payload | {
+                "validation_state": "CLEARED",
+                "observed_at": _iso(now), "created_at": _iso(now),
+                "expires_at": _iso(now + self._ttl),
+            })
+
+    def is_live(self, key, now) -> bool:
+        entry = self._entries.get(key)
+        return entry is not None and now < entry.expires_at
+
+    def prune(self, now) -> None:
+        self._entries = {k: e for k, e in self._entries.items() if now < e.expires_at}

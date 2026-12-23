@@ -1,0 +1,15 @@
+{
+  "node_id": "NODE-01",
+  "label": "Example roadside node",
+  "latitude": 22.5726,
+  "longitude": 88.3639,
+  "road_direction_deg": 180,
+  "backend_url": "http://127.0.0.1:8000",
+  "model": "../models/yolox_nano.onnx",
+  "visibility_reference": "reference.json",
+  "visibility_region": [[0.0, 0.2], [1.0, 0.2], [1.0, 1.0], [0.0, 1.0]],
+  "lane_polygon": [[0.42, 0.40], [0.58, 0.40], [0.85, 1.0], [0.15, 1.0]],
+  "sensor_file": null,
+  "obstruction": {"confirm_s": 15},
+  "visibility": {}
+}

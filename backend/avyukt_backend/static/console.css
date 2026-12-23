@@ -1,0 +1,29 @@
+main { max-width: 1180px; margin: 0 auto; padding: 28px 24px 60px; }
+header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 12px;
+  padding-bottom: 14px; border-bottom: 6px solid var(--warn); }
+header h1 { font-size: 2.2rem; line-height: 1; }
+#feed { color: var(--muted); }
+#feed[data-level=bad] { color: var(--bad); font-weight: 700; }
+h2 { font-size: 1.4rem; margin: 34px 0 12px; }
+form { margin-top: 28px; display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
+label { display: grid; gap: 6px; }
+input { min-height: 56px; padding: 0 14px; width: min(420px, 80vw); color: var(--paint);
+  background: var(--asphalt-2); border: 2px solid var(--line); border-radius: 8px; }
+#problem { color: var(--bad); flex-basis: 100%; }
+.node { background: var(--asphalt-2); border-left: 8px solid var(--line); padding: 18px 20px; margin-bottom: 14px; }
+.node[data-level=good] { border-color: var(--good); }
+.node[data-level=warn] { border-color: var(--warn); }
+.node[data-level=bad] { border-color: var(--bad); }
+.node h3 { font-size: 1.3rem; }
+.node p { margin-top: 4px; font-size: 1.1rem; }
+.node dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px 20px; margin: 18px 0 0; }
+dt { color: var(--muted); font-size: .9rem; }
+dd { margin: 2px 0 0; font-size: 1.1rem; font-variant-numeric: tabular-nums; }
+.scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 10px 14px 10px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--muted); font-weight: 400; font-size: .9rem; }
+td[data-state=CONFIRMED] { color: var(--warn); font-weight: 700; }
+td[data-state=CANDIDATE] { font-weight: 700; }
+td[data-state=EXPIRED], td[data-state=CLEARED], td[data-state=RETRACTED] { color: var(--muted); }
+.empty { color: var(--muted); }

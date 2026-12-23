@@ -1,0 +1,1 @@
+"""AVYUKT roadside edge node."""

@@ -1,0 +1,4 @@
+-r edge/requirements.txt
+-r backend/requirements.txt
+httpx>=0.28
+pytest>=8

@@ -1,0 +1,24 @@
+/* Road-sign palette and DIN lettering, using fonts already on the device. */
+:root {
+  --asphalt: #17191a;
+  --asphalt-2: #222628;
+  --line: #3b4144;
+  --paint: #f4f1e8;
+  --muted: #a5abac;
+  --warn: #ffc20e;
+  --bad: #ff6b4a;
+  --good: #63d297;
+  --din: Bahnschrift, "DIN Alternate", "DIN Condensed", "Roboto Condensed",
+         "sans-serif-condensed", "Arial Narrow", sans-serif;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--asphalt); color: var(--paint); font-family: var(--din); }
+h1, h2, h3, p { margin: 0; }
+button, input { font: inherit; }
+button {
+  min-height: 56px; padding: 0 28px; border: 0; border-radius: 8px;
+  background: var(--warn); color: #17191a; font-size: 1.25rem; font-weight: 700; cursor: pointer;
+}
+button.quiet { background: none; color: inherit; border: 2px solid currentColor; }
+:focus-visible { outline: 3px solid var(--paint); outline-offset: 3px; }

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#17191a">
+  <title>AVYUKT Rider</title>
+  <link rel="icon" href="/static/icon.svg">
+  <link rel="manifest" href="/static/manifest.json">
+  <link rel="stylesheet" href="/static/base.css">
+  <link rel="stylesheet" href="/static/rider.css">
+  <script type="module" src="/static/rider.js"></script>
+</head>
+<body data-screen="setup">
+  <main id="setup">
+    <h1>AVYUKT</h1>
+    <p>Speaks a warning when a roadside camera reports a hazard ahead of you.</p>
+    <p>Start before you set off, mount the phone, and keep this page open with the screen on. Do not touch the phone while riding.</p>
+    <p class="small">Your location is sent to the AVYUKT server every two seconds to find hazards near you. It is not stored, and sharing stops when you end the ride.</p>
+    <div class="actions">
+      <button id="start" type="button">Start ride</button>
+      <button id="simulate" type="button" class="quiet">Simulate a ride</button>
+    </div>
+    <p class="small">Most roads have no AVYUKT camera. Always follow road signs and what you see.</p>
+  </main>
+  <main id="ride" hidden>
+    <p id="simulated" hidden>SIMULATED RIDE, NOT YOUR LOCATION</p>
+    <dl id="status">
+      <div id="gps"><dt>GPS</dt><dd></dd></div>
+      <div id="network"><dt>Hazard feed</dt><dd></dd></div>
+      <div id="coverage"><dt>Cameras here</dt><dd></dd></div>
+    </dl>
+    <section id="board">
+      <div id="road" aria-hidden="true"><div id="marker" hidden></div></div>
+      <div id="message" role="status">
+        <h1 id="headline"></h1>
+        <p id="detail"></p>
+      </div>
+    </section>
+    <button id="stop" type="button" class="quiet">End ride</button>
+  </main>
+</body>
+</html>

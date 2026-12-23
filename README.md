@@ -4,15 +4,17 @@
 
 ### *One Network. Every Road. Safer Journeys.*
 
-**A cooperative road-hazard detection and early-warning network architecture for Indian roads.**
+**A cooperative road-hazard detection and early-warning software prototype.**
 
-![Status: Design Phase](https://img.shields.io/badge/status-design--phase%20%2F%20proposed-amber?style=for-the-badge)
-![Hardware: Arduino UNO Q](https://img.shields.io/badge/reference%20board-Arduino%20UNO%20Q%20(ABX00162)-008184?style=for-the-badge&logo=arduino&logoColor=white)
-![License: TBD](https://img.shields.io/badge/license-TBD%20(not%20yet%20selected)-lightgrey?style=for-the-badge)
+![Status: Working Software MVP](https://img.shields.io/badge/status-software%20MVP%20(synthetic%20demo%20only)-amber?style=for-the-badge)
+![Backend: FastAPI + SQLite](https://img.shields.io/badge/backend-FastAPI%20%2B%20SQLite-009688?style=for-the-badge)
+![Edge: Python + OpenCV](https://img.shields.io/badge/edge-Python%20%2B%20OpenCV%20(YOLOX--nano)-5C3EE8?style=for-the-badge)
+![Target Board: Arduino UNO Q](https://img.shields.io/badge/target%20board-Arduino%20UNO%20Q%20(untested)-008184?style=for-the-badge&logo=arduino&logoColor=white)
+![License: TBD](https://img.shields.io/badge/license-TBD%20(no%20LICENSE%20file)-lightgrey?style=for-the-badge)
 
-> **Repository Status Notice:** `https://github.com/SUBHA22-CODER/AVYUKT.git` currently contains **architecture, hardware reference, and design documentation only** — **no application source code, firmware, trained models, database migrations, APIs, or mobile app code have been pushed yet**. Every unbuilt component is explicitly labeled **Proposed**, **Planned**, or **TBD**.
+> **Validation Status:** This repository contains a **working end-to-end software prototype** tested with automated unit/integration tests and a synthetic/drawn demo clip. It has **not** yet been validated with a live phone camera stream, on physical Arduino UNO Q hardware, with a BMP280 sensor, on real road footage, or on a rider's phone over HTTPS.
 >
-> **Safety Disclaimer:** *No AVYUKT alert does not mean a road is safe.* AVYUKT is designed as an advisory early-warning layer and **cannot guarantee** hazard detection or accident prevention.
+> **Safety Disclaimer:** *No AVYUKT alert never means the road is clear.* AVYUKT is an advisory demonstrator and must not be relied on for safety.
 
 </div>
 
@@ -20,47 +22,44 @@
 
 ## Table of Contents
 
-1. [Overview & Introduction](#1-overview--introduction)
-2. [The Real-World Road-Safety Problem](#2-the-real-world-road-safety-problem)
-3. [Why AVYUKT Is Needed](#3-why-avyukt-is-needed)
-4. [Existing Approaches & the Specific Gap](#4-existing-approaches--the-specific-gap)
-5. [Proposed Solution](#5-proposed-solution)
-6. [Three Core Capabilities](#6-three-core-capabilities)
-7. [Complete System Architecture](#7-complete-system-architecture)
-8. [Hardware Architecture](#8-hardware-architecture)
-9. [Circuit Diagram & Wiring Explanation](#9-circuit-diagram--wiring-explanation)
-10. [Software Architecture](#10-software-architecture)
-11. [End-to-End Data Flow](#11-end-to-end-data-flow)
-12. [Hazard Event Lifecycle](#12-hazard-event-lifecycle)
-13. [Event Communication & Data Schema](#13-event-communication--data-schema)
-14. [Repository Structure](#14-repository-structure)
-15. [Technology Stack](#15-technology-stack)
-16. [Hardware Requirements & Proposed BOM](#16-hardware-requirements--proposed-bom)
-17. [Installation & Setup](#17-installation--setup)
-18. [How to Run the Project](#18-how-to-run-the-project)
-19. [Testing & Evaluation Plan](#19-testing--evaluation-plan)
-20. [Failure Handling & Limitations](#20-failure-handling--limitations)
-21. [Security & Privacy](#21-security--privacy)
-22. [Development Roadmap](#22-development-roadmap)
-23. [Contribution Guidelines](#23-contribution-guidelines)
-24. [License & Acknowledgements](#24-license--acknowledgements)
+1. [What Is AVYUKT?](#1-what-is-avyukt)
+2. [Problem Statement](#2-problem-statement)
+3. [Project Objectives](#3-project-objectives)
+4. [Key Features](#4-key-features)
+5. [Actual Implemented Architecture](#5-actual-implemented-architecture)
+6. [Technology Stack](#6-technology-stack)
+7. [Repository Structure](#7-repository-structure)
+8. [Installation Prerequisites](#8-installation-prerequisites)
+9. [Environment Configuration](#9-environment-configuration)
+10. [Installation Instructions](#10-installation-instructions)
+11. [How to Run the Backend](#11-how-to-run-the-backend)
+12. [How to Run the Edge / Video Processing Pipeline](#12-how-to-run-the-edge--video-processing-pipeline)
+13. [How to Access the Rider Web Application](#13-how-to-access-the-rider-web-application)
+14. [How to Access the Operations Console](#14-how-to-access-the-operations-console)
+15. [How to Run Tests](#15-how-to-run-tests)
+16. [Configuration Options](#16-configuration-options)
+17. [API Overview and Example Requests](#17-api-overview-and-example-requests)
+18. [Current Implementation Status](#18-current-implementation-status)
+19. [Hardware Integration Requirements](#19-hardware-integration-requirements)
+20. [UNO Q Compatibility and Limitations](#20-uno-q-compatibility-and-limitations)
+21. [BMP280 Integration Status](#21-bmp280-integration-status)
+22. [Security and Privacy](#22-security-and-privacy)
+23. [Known Limitations](#23-known-limitations)
+24. [Roadmap](#24-roadmap)
+25. [Contribution Guidelines](#25-contribution-guidelines)
+26. [License and Third-Party Attribution](#26-license-and-third-party-attribution)
 
 ---
 
-## 1. Overview & Introduction
+## 1. What Is AVYUKT?
 
-**AVYUKT** is a proposed cooperative road-hazard detection and early-warning network designed specifically for Indian road conditions. Its core principle is straightforward: **a hazard observed at one roadside point should become timely, relevant information for road users approaching that segment — before they arrive inside the danger zone.**
+**AVYUKT** is a cooperative road-hazard detection and early-warning prototype. A roadside camera node watches a calibrated lane segment for **reduced visibility** (fog/haze) and **stationary vehicles/obstructions**, sends short-lived structured events over HTTP to a backend API, and a rider's browser app speaks a warning when a confirmed hazard lies ahead in their direction of travel.
 
-Rather than requiring in-vehicle V2X hardware across India's diverse, legacy fleet, AVYUKT proposes pairing roadside camera observation nodes (anchored on the **Arduino UNO Q (`ABX00162`)** dual-brain edge board) with a direction-aware backend and rider warning surfaces.
-
-**What this README documents today:**
-- **Verified:** Official Arduino UNO Q (`ABX00162`) hardware specifications, voltage domains, headers, and published Indian road-accident statistics (MoRTH 2022–2023).
-- **Proposed / Planned:** All software modules, computer vision pipelines, network protocols, event schemas, backend services, mobile warnings, public map UI, and unfinalized external hardware selections (camera, power supply, cellular modem, optional sensors).
-- **Not Present in Repo:** Source code, firmware sketches, trained models, test suites, screenshots, and bench measurements.
+It operates without requiring in-vehicle V2X hardware across legacy vehicles and two-wheelers.
 
 ---
 
-## 2. The Real-World Road-Safety Problem
+## 2. Problem Statement
 
 Published figures from the Ministry of Road Transport and Highways (MoRTH) *Road Accidents in India* reports illustrate the scale of road trauma in India:
 
@@ -71,365 +70,442 @@ Published figures from the Ministry of Road Transport and Highways (MoRTH) *Road
 | Total injuries | 4,43,366 | 4,62,825 |
 | Accidents in foggy / misty weather *(MoRTH/PIB)* | ~34,262 | *(verify in full 2023 table)* |
 
-Two recurring real-world hazard patterns compound risk on Indian highways, expressways, and arterial roads:
-- **Deteriorating visibility:** Dense winter fog across northern/central corridors, heavy monsoon rain, dust, smoke, and night glare abruptly compress human stopping sight distance.
-- **Stationary lane obstructions:** Stalled, unlit, or improperly parked heavy commercial vehicles, breakdowns, or debris occupying active travel lanes — frequently contributing to severe rear-end (*"hit from back"*) collisions and multi-vehicle pile-ups.
+Two recurring hazard patterns sharply compress reaction time:
+- **Deteriorating visibility:** Dense fog, haze, rain, smoke, or dust reduce stopping sight distance.
+- **Stationary lane obstructions:** Stalled or stopped vehicles inside active travel lanes create severe rear-end collision risks, especially when visibility is poor.
 
 ---
 
-## 3. Why AVYUKT Is Needed
+## 3. Project Objectives
 
-When visibility falls rapidly or a heavy vehicle stalls inside a travel lane, drivers and two-wheeler riders often have **no automated advance notice** beyond line of sight. Static warning boards cannot adapt to sudden fog banks or a breakdown that occurred minutes ago.
-
-AVYUKT aims to close the gap between **automated local observation** and **timely, lane-direction-specific advance warning** — focusing on high-risk road segments without waiting for full fleet replacement with factory V2X radios.
-
----
-
-## 4. Existing Approaches & the Specific Gap
-
-Comparable road-safety and hazard-warning systems **already exist** globally and in India. AVYUKT does not claim to be the first hazard-alert concept; it targets a specific operational gap:
-
-| Approach | Examples | Strengths | Operational Gap AVYUKT Targets |
-| :--- | :--- | :--- | :--- |
-| **Crowdsourced navigation** | Waze, Google Maps | Broad smartphone reach, no roadside hardware | Depends on human reporting; can lag during sudden fog walls or on low-traffic night stretches with unlit stalled vehicles |
-| **Telecom & highway-authority alerts** | NHAI telecom-based fog/hazard alerts, *Rajmargyatra* app, 1033 helpline, VMS boards | Wide coverage via existing 4G/5G networks; institutional backing | Often zone- or corridor-level advisories rather than continuous lane-level stationary obstruction detection at specific camera sites |
-| **Dedicated V2X / C-ITS** | EU C-ITS / DENM, US USDOT CV Pilots, Japan VICS / ITS Spot, India draft V2V frameworks (e.g., AIS-230 context) | Low-latency direct vehicle/infrastructure messaging | Requires on-board units (OBUs) inside vehicles; near-term retrofit across legacy cars, trucks, auto-rickshaws, and two-wheelers is slow |
-| **AVYUKT *(Proposed)*** | Roadside edge-vision node + direction-aware cooperative alerts | Automated camera observation, no driver reporting needed, no vehicle OBU required | Targets automated visibility + stationary-obstruction events pushed to approaching smartphone users with strict TTL expiry *(unproven until built & field-tested)* |
+1. Detect degraded visibility relative to a clear-weather reference frame without falsely flagging camera faults (covered lens, frozen stream, darkness, glare, defocus) as clear roads.
+2. Detect objects stopped inside a calibrated lane polygon with temporal confirmation and queue suppression (3+ stopped vehicles treated as a possible queue).
+3. Publish short-lived, expiring hazard events with node heartbeats over authenticated HTTP, buffering updates when offline.
+4. Match hazards strictly to riders approaching ahead in the affected direction (while treating visibility degradation as affecting all directions ahead).
+5. Deliver concise visual and spoken warnings via a browser app that explicitly discloses coverage, staleness, and outages — never implying "clear road" on silence.
+6. Provide an authenticated operations console showing node health, camera state, resource metrics, optional BMP280 context, and event state history.
 
 ---
 
-## 5. Proposed Solution
+## 4. Key Features
 
-AVYUKT connects four logical layers into a single cooperative loop *(all software layers are currently **Proposed / Not Yet Implemented**)*:
+### Implemented in software today
+- **Camera ingestion & health monitoring (`edge/avyukt_edge/camera/`):**
+  - Supports video file replay (`VideoFileSource`) and network MJPEG/RTSP streams (`NetworkStreamSource`, live stream untested).
+  - Bounded frame queue with stale-frame dropping and exponential backoff reconnection.
+  - Detects `ONLINE`, `DEGRADED` (`LOW_DETAIL`, low FPS, suspected freeze), `DISCONNECTED`, `FROZEN`, `UNDEREXPOSED`, and `OVEREXPOSED`.
+  - Redacts credentials and query tokens in logged camera URLs (`redact_url`).
+- **Relative visibility analyser (`edge/avyukt_edge/visibility.py`):**
+  - Compares per-block contrast, gradient, and brightness against a saved clear-weather reference (`setup_node`).
+  - Outputs `CLEAR`, `REDUCED`, `SEVERE`, or `UNKNOWN` with trend (`IMPROVING`, `STABLE`, `DETERIORATING`, `UNKNOWN`) and hysteresis/smoothing.
+  - Distinguishes defocus/blur and night/dark scenes (`UNKNOWN`) from fog.
+- **Stationary obstruction detector & tracker (`edge/avyukt_edge/detection.py`, `obstruction.py`):**
+  - Runs `YOLOX-nano` ONNX via OpenCV DNN (`cv2.dnn.readNetFromONNX`) on CPU for COCO lane-blocking classes (`person`, `bicycle`, `car`, `motorcycle`, `bus`, `truck`, `cat`, `dog`, `horse`, `sheep`, `cow`).
+  - IoU overlap tracker with ground-contact shift threshold, lane polygon overlap check, `CANDIDATE` (5 s) → `CONFIRMED` (15 s) staging, queue suppression (`queue_size=3`), and fog-safe suppression (does not clear an obstruction hidden by severe fog).
+- **Event ledger & offline-safe publisher (`edge/avyukt_edge/events.py`, `publisher.py`):**
+  - Deduplicated event keys, 60 s expiry renewed every 15 s while active, `CLEARED` transitions when safe.
+  - Background HTTP sender with bounded backlog (`max_pending=100`), newest-version coalescing, expiry dropping, and exponential backoff with jitter.
+  - Sends heartbeats every 5 s with camera health, FPS, median/P95 latency, CPU %, RSS memory MB, publish counters, and optional BMP280 `sensor` reading.
+- **Backend API & SQLite storage (`backend/avyukt_backend/`):**
+  - FastAPI factory (`avyukt_backend.app:from_environment`) with strict Pydantic validation (`extra="forbid"`, `allow_inf_nan=False`).
+  - Bearer token auth with constant-time comparison (`hmac.compare_digest`), per-node ownership check, minimum 16-char distinct secrets.
+  - In-memory sliding-window rate limiting, body-size guard (16 KB), `Content-Length` check, security headers (`CSP`, `nosniff`, `no-referrer`, `no-store`).
+  - SQLite WAL-mode storage with bounding-box spatial lookup, 7-day retention sweep, `event_state_history`, and `EXPIRED` transitions.
+  - Direction-aware matching (`matching.py`): drops events >1 km away, behind rider, or opposite carriageway (>90° off for directional hazards); marks poor GPS, low speed (<2.5 m/s), uncertain heading, or unknown direction as `UNCERTAIN` (alert only within 500 m); alerts only `CONFIRMED` events with confidence ≥ 0.4.
+- **Rider web app (`/`) & operations console (`/console`):**
+  - Static HTML/CSS/ES modules served directly by FastAPI (no bundler required).
+  - Rider app supports live geolocation or **Simulate a ride**, displays GPS/feed/camera coverage states, speaks each alert once (re-announcing only on worsening severity, e.g., `REDUCED` → `SEVERE`), and announces feed/GPS outages.
+  - Operations console authenticates with `AVYUKT_ADMIN_TOKEN` and displays node health cards and the latest 100 events with full state history.
 
-1. **Roadside Observation Node:** An Arduino UNO Q (`ABX00162`) paired with a roadside camera (interface TBD: USB UVC or MIPI-CSI via carrier) observes a calibrated road segment continuously.
-2. **Edge Screening & Temporal Confirmation:** Frame quality checks, visibility estimation, and stationary-obstruction tracking run locally on the Debian Linux MPU; transient false cues are suppressed before emitting an event.
-3. **Direction-Aware Backend:** Validates node identity and event schema, enforces mandatory expiry (`expires_at`), deduplicates active hazards, and matches only road users approaching along the affected direction.
-4. **Rider Warning & Public Map:** Delivers concise, time-bounded warnings to approaching mobile users and renders active/degraded status on a read-only public hazard map.
-
----
-
-## 6. Three Core Capabilities
-
-| # | Capability | Goal *(Proposed)* | Implementation Status |
-| :---: | :--- | :--- | :--- |
-| **1** | **Visibility Intelligence** | Detect and classify deteriorating road visibility (fog, mist, heavy rain, smoke, haze, dust) and expose degraded-confidence state when optics are impaired | **Planned** (algorithm/model TBD; no metrics yet) |
-| **2** | **Stationary Lane Obstruction Detection** | Identify vehicles or obstructions that remain stationary inside a calibrated travel lane beyond a minimum dwell duration | **Planned** (detector/tracker TBD; no metrics yet) |
-| **3** | **Cooperative, Direction-Aware Rider Warnings** | Deliver fresh, geographically relevant alerts only to road users approaching the affected road segment and carriageway, expiring stale alerts automatically | **Planned** (backend/app TBD; not implemented) |
-
----
-
-## 7. Complete System Architecture
-
-![AVYUKT Proposed System Architecture](docs/images/system-architecture.png)
-
-*Editable Mermaid source:* [`docs/diagrams/system-architecture.mmd`](docs/diagrams/system-architecture.mmd) · *Deep dive:* [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
-
-The system separates **edge vision compute** (`Qualcomm Dragonwing QRB2210` MPU running Debian Linux), **real-time health/status handling** (`STM32U585` MCU running Zephyr OS / Arduino sketches via `Bridge RPC`), **encrypted network transport** (Wi-Fi 5 onboard or external cellular backhaul TBD), and **geospatial direction-aware fan-out** in the backend.
-
----
-
-## 8. Hardware Architecture
-
-![AVYUKT Hardware Block Diagram](docs/images/hardware-block.png)
-
-*Editable Mermaid source:* [`docs/diagrams/hardware-block.mmd`](docs/diagrams/hardware-block.mmd) · *Full hardware reference:* [`docs/HARDWARE.md`](docs/HARDWARE.md)
-
-### Verified Reference Board — Arduino UNO Q (`SKU: ABX00162`)
-
-Specifications verified against [official Arduino UNO Q documentation](https://docs.arduino.cc/hardware/uno-q/) and the [`ABX00162` datasheet](https://docs.arduino.cc/resources/datasheets/ABX00162-datasheet.pdf):
-
-| Subsystem | Official Specification |
-| :--- | :--- |
-| **MPU** | Qualcomm® Dragonwing™ QRB2210 — Quad-core Arm® Cortex®-A53 @ 2.0 GHz |
-| **GPU / ISP** | Adreno™ 702 GPU @ 845 MHz; dual ISPs (up to 25 MP @ 30 fps) |
-| **MCU** | STMicroelectronics STM32U585 — Cortex®-M33 @ 160 MHz (2 MB Flash, 786 KB SRAM) |
-| **RAM / Storage** | 2 GB LPDDR4 + 16 GB eMMC **or** 4 GB LPDDR4 + 32 GB eMMC *(variant TBD)* |
-| **OS** | Debian Linux (MPU, Docker/Compose supported) · Zephyr OS / Arduino sketches (MCU) |
-| **Inter-Processor Link** | Arduino **Bridge RPC** (IPC) |
-| **Wireless** | Dual-band Wi-Fi® 5 (2.4/5 GHz) + Bluetooth® 5.1 (`WCBN3536A`) |
-| **USB-C®** | USB Host/Device, 5 V / 3 A PD input contract *(does not negotiate 9/12/20 V)*, DisplayPort out via dongle |
-| **Power Inputs** | `USB-C VBUS` (5 V / 3 A max) or `VIN` (7 V – 24 V DC → onboard buck → Diode-OR onto `5V_SYS`) |
-| **Onboard UI** | 4× RGB LEDs, 8×13 blue LED matrix, 1× user push-button |
+### Not yet implemented / hardware-dependent
+- Physical camera stream testing (phone IP camera MJPEG/RTSP).
+- Arduino UNO Q (`ABX00162`) deployment, benchmarking, and MCU `Bridge` firmware.
+- BMP280 I²C sketch and Python `Bridge` writer (the edge software reads the JSON file only).
+- Real road footage dataset, ground-truth labels, and precision/recall evaluation.
+- HTTPS/TLS termination (backend serves plain HTTP; deploy behind a reverse proxy for real use).
+- Native mobile app (background alerts) and road-map matching (parallel roads, flyovers).
 
 ---
 
-## 9. Circuit Diagram & Wiring Explanation
+## 5. Actual Implemented Architecture
 
-![AVYUKT Proposed Hardware and Wiring Schematic](docs/images/circuit-wiring.png)
-
-*Editable vector schematic:* [`docs/diagrams/circuit-wiring.svg`](docs/diagrams/circuit-wiring.svg) · *Safety details:* [`docs/HARDWARE.md`](docs/HARDWARE.md)
-
-### Camera Interface Note (No Fake GPIO Wiring)
-- **Preferred Option (Proposed / TBD):** A **USB UVC camera** connects to the UNO Q **`USB-C®` Host port** through a **powered USB-C hub** (differential USB data + 5 V `VBUS` + `GND`) and is accessed by Debian Linux (`V4L2`, `/dev/video*`). It is **not** wired to GPIO pins.
-- **Alternative Option (Unfinalized):** A **MIPI-CSI camera** requires the bottom **`JMEDIA`** high-speed header (1.8 V MPU domain) via a compatible adapter/carrier (such as the UNO Media Carrier).
-
-### Verified Pin-Mapping Summary
-
-| Connector | Voltage Domain | Key Pins / Signals | Proposed AVYUKT Role | Status |
-| :--- | :--- | :--- | :--- | :--- |
-| **`USB-C®`** | 5 V / 3 A PD + USB Host | `VBUS`, `GND`, USB differential data | Primary USB UVC camera hub &/or bench power | **Proposed (TBD)** |
-| **`VIN`** | 7 V – 24 V DC | `VIN`, `GND` *(with external fuse + TVS recommended)* | Field DC input → onboard buck → `5V_SYS` | **Proposed (TBD)** |
-| **`QWIIC1`** | **3.3 V** (`I2C4`) | `1: GND`, `2: 3.3V`, `3: SDA (PD13)`, `4: SCL (PD12)` | Optional environmental / visibility / RTC sensor | **Optional / TBD** |
-| **`JDIGITAL`** | **3.3 V** MCU logic | `D0 (PB7 RX)`, `D1 (PB6 TX)`; `D3` *NOT 5 V-tolerant* | Optional 3.3 V UART GNSS or cellular modem | **Optional / TBD** |
-| **`JANALOG`** | **3.3 V** MCU logic | `A0 (PA4)` & `A1 (PA5)` *NOT 5 V-tolerant* | Unused / reserved | **Unused** |
-| **`JSPI`** | **3.3 V** (`SPI2`) | `MISO (PC2)`, `MOSI (PC3)`, `SCK (PD1)`, `5V_SYS`, `MCU_RST`, `GND` | Shared with `JDIGITAL` SPI2 — unused | **Unused** |
-| **`JMEDIA`** | **1.8 V** MPU (bottom) | MIPI-CSI / MIPI-DSI *(exact pins per `ABX00162` datasheet)* | Alternative CSI camera via carrier board | **Unfinalized** |
-| **`JMISC`** | Mixed **1.8 V / 3.3 V** | MCU `PSSI`, `SDMMC1`, `TRACE`, audio, power rails | Not used in baseline proposal | **Unused** |
-| **`JCTL`** | **1.8 V ONLY** MPU | `1: GND`, `2: SE4_UART_TX` *(debug console)* | **1.8 V serial adapter only — never 3.3 V/5 V!** | **Debug Only** |
-
-> **All external connections above are unverified on bench.** No PCB or finalized BOM exists yet.
-
----
-
-## 10. Software Architecture
-
-![AVYUKT Proposed Software Component Architecture](docs/images/software-architecture.png)
-
-*Editable Mermaid source:* [`docs/diagrams/software-architecture.mmd`](docs/diagrams/software-architecture.mmd)
-
-- **Edge MPU (Debian Linux):** Video capture adapter → frame quality gate → visibility analyzer → stationary obstruction tracker → temporal confirmation engine → event serializer/signer → bounded local retry queue → TLS transport client.
-- **Edge MCU (Zephyr / Arduino):** `Bridge RPC` server, heartbeat/fault monitor, onboard `8×13` LED matrix / RGB status driver, optional `QWIIC1` sensor reader.
-- **Backend Platform *(Stack TBD)*:** Authenticated ingestion gateway, event validator & deduplicator, geospatial event store, node health monitor, direction-aware matcher, TTL expiry worker, alert dispatcher, read-only public map API.
-- **Client Surfaces *(Stack TBD)*:** Rider mobile app (approaching-hazard warnings) and public hazard map web UI.
-
----
-
-## 11. End-to-End Data Flow
-
-![AVYUKT Proposed End-to-End Data Flow](docs/images/data-flow.png)
-
-*Editable Mermaid source:* [`docs/diagrams/data-flow.mmd`](docs/diagrams/data-flow.mmd)
-
-Step-by-step operational scenario:
-1. A roadside camera observes a calibrated road segment with known coordinates and travel direction.
-2. Incoming frames pass a quality gate rejecting corrupt, frozen, occluded, or severely glared inputs.
-3. Proposed CV modules assess visibility cues and detect potential stationary lane obstructions.
-4. Multi-frame temporal confirmation and minimum dwell-time checks suppress transient false alarms.
-5. A structured JSON event is generated with location, lane bearing, confidence, observation timestamp, and expiry (`expires_at`).
-6. The backend authenticates the node, validates schema/clock skew, and deduplicates overlapping alerts.
-7. Geospatial and direction-aware matching identifies approaching road users inside the upstream corridor matching the hazard bearing (skipping opposite-carriageway traffic).
-8. Relevant riders receive a concise warning with hazard type, approximate distance, freshness, and confidence.
-9. Subsequent clear frames resolve the event — or missing refreshes automatically expire it once `expires_at` passes.
-
----
-
-## 12. Hazard Event Lifecycle
-
-![AVYUKT Proposed Hazard Event Lifecycle](docs/images/event-lifecycle.png)
-
-*Editable Mermaid source:* [`docs/diagrams/event-lifecycle.mmd`](docs/diagrams/event-lifecycle.mmd)
-
-Every event follows an explicit state machine: `Candidate` → `Confirming` → `Active` (with optional `Corroborated` state if adjacent nodes confirm) → `Resolved` or `Expired` → `Archived`. If a node loses its heartbeat or suffers a camera fault while an event is active, the event transitions to `StaleUnknown` rather than silently reporting the road as clear.
-
----
-
-## 13. Event Communication & Data Schema
-
-![AVYUKT Proposed Network Communication Sequence](docs/images/network-communication.png)
-
-*Editable Mermaid source:* [`docs/diagrams/network-communication.mmd`](docs/diagrams/network-communication.mmd)
-
-Draft event schema (`v0.1-draft` — **illustrative placeholder, not live telemetry**):
-
-```json
-{
-  "schema_version": "0.1-draft",
-  "event_id": "0194f000-0000-7000-8000-000000000000",
-  "node_id": "avyukt-node-placeholder-001",
-  "event_type": "stationary_obstruction",
-  "sub_type": "stalled_vehicle",
-  "severity": "high",
-  "location": {
-    "lat": 0.0,
-    "lon": 0.0,
-    "coordinate_source": "static_calibrated_node",
-    "lane_id": "lane_2_outbound",
-    "road_heading_deg": 90.0,
-    "heading_tolerance_deg": 35.0,
-    "position_uncertainty_m": 10.0
-  },
-  "visibility": {
-    "level": "normal",
-    "estimated_range_m": null
-  },
-  "confidence": 0.0,
-  "confirmation": {
-    "frames_confirmed": 0,
-    "dwell_duration_s": 0
-  },
-  "observed_at": "2026-01-01T00:00:00Z",
-  "emitted_at": "2026-01-01T00:00:01Z",
-  "expires_at": "2026-01-01T00:02:00Z",
-  "status": "active",
-  "delayed_delivery": false,
-  "frame_health": {
-    "quality_ok": true,
-    "occlusion_suspected": false
-  }
-}
+```text
+Video source (demo clip / file / MJPEG or RTSP URL)
+  -> edge/avyukt_edge/node.py
+       CameraReader (bounded queue, health checks, reconnect)
+         -> VisibilityAnalyser (clear-weather reference comparison)
+         -> YoloxDetector (OpenCV DNN, yolox_nano.onnx)
+              -> ObstructionMonitor (lane polygon, stationary tracking, queue filter)
+         -> EventLedger + Publisher (HTTP POST, 5s heartbeat, bounded retry queue)
+         -> optional SensorFile (BMP280 JSON contract)
+  -> HTTP JSON (Authorization: Bearer <node key>)
+  -> backend/avyukt_backend/app.py (FastAPI)
+       Store (SQLite WAL: nodes, events, event_state_history)
+       matching.py (distance, bearing, direction, uncertainty rules)
+  -> Browser clients (served from backend/avyukt_backend/static/)
+       /         Rider web app (POST /api/v1/events/nearby every 2 s, speech synthesis)
+       /console  Operations console (GET /api/v1/nodes, GET /api/v1/events)
 ```
 
-See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md#6-network-communication--draft-event-schema) for validation and expiry rules.
+For the full **implemented** vs **target hardware** architecture (including preserved diagrams under `docs/diagrams/` and `docs/images/`), see [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 ---
 
-## 14. Repository Structure
+## 6. Technology Stack
 
-Actual contents of this repository right now:
+| Layer | Implemented Technology | Notes |
+| :--- | :--- | :--- |
+| **Edge runtime** | Python 3.11 | Tested on Python 3.11.9 (Windows 11) |
+| **Computer vision** | `opencv-python-headless` (`>=4.10,<6`), `numpy` (`>=1.26`) | Runs `yolox_nano.onnx` on CPU via OpenCV DNN |
+| **Process metrics** | `psutil` (`>=5.9`) | Reports CPU % and RSS memory MB in heartbeats |
+| **Backend API** | `fastapi` (`>=0.115,<1`), `uvicorn` (`>=0.34,<1`) | Pydantic v2 validation, OpenAPI docs disabled |
+| **Database** | SQLite (Python stdlib `sqlite3`, WAL mode) | Single-file persistence; 7-day event retention |
+| **Frontend** | Plain HTML, CSS, ES modules (`rider.js`, `console.js`) | No build step; Web Speech API for voice alerts |
+| **Testing** | `pytest` (`>=8`), `httpx` (`>=0.28`), Node.js `node --test` | 124 Python tests + 6 JS tests |
+| **Target edge board** | Arduino UNO Q (`ABX00162`) | Reference docs verified; **not yet tested** |
+
+---
+
+## 7. Repository Structure
 
 ```text
 AVYUKT/
-├── README.md                                # Project overview, architecture, hardware & roadmap
+├── README.md
+├── .gitignore
+├── .env.example                 # Environment variable template (no real secrets)
+├── pytest.ini                   # pytest test paths and pythonpath
+├── requirements-dev.txt         # Combined edge + backend + test dependencies
+├── config/
+│   └── node.example.json        # Example roadside node configuration
+├── backend/
+│   ├── requirements.txt
+│   ├── avyukt_backend/
+│   │   ├── app.py               # FastAPI app factory, routes, auth, rate limits
+│   │   ├── matching.py          # Distance, bearing, direction, uncertainty rules
+│   │   ├── schemas.py           # Strict Pydantic request models
+│   │   ├── store.py             # SQLite WAL storage and retention sweep
+│   │   └── static/              # Rider web app (/) and operations console (/console)
+│   └── tests/
+│       ├── test_api.py
+│       ├── test_matching.py
+│       └── rider-logic.test.mjs
+├── edge/
+│   ├── requirements.txt
+│   ├── avyukt_edge/
+│   │   ├── node.py              # Node entrypoint and Pipeline orchestration
+│   │   ├── camera/              # config, frames, health, reader, sources
+│   │   ├── visibility.py        # Reference-based relative visibility analyser
+│   │   ├── detection.py         # YOLOX-nano ONNX OpenCV DNN wrapper
+│   │   ├── obstruction.py       # Overlap tracker and stationary lane filter
+│   │   ├── events.py            # Event lifecycle ledger
+│   │   ├── publisher.py         # Background HTTP sender and retry queue
+│   │   ├── sensors.py           # Optional BMP280 JSON file reader
+│   │   ├── setup_node.py        # Clear-weather reference calibration CLI
+│   │   └── check_camera.py      # Standalone clip/stream health check CLI
+│   ├── scripts/
+│   │   └── make_synthetic_clip.py
+│   └── tests/                   # 7 pytest modules
+├── scripts/
+│   ├── make_demo_clip.py        # Generates drawn demo.avi and clear.avi
+│   └── run_demo.py              # Full demo orchestrator (--serve to keep running)
 └── docs/
-    ├── ARCHITECTURE.md                      # Detailed proposed system, software, schema & failure handling
-    ├── HARDWARE.md                          # Verified Arduino UNO Q specs, pin map, safety & proposed BOM
-    ├── diagrams/                            # Editable diagram sources
-    │   ├── system-architecture.mmd
-    │   ├── data-flow.mmd
-    │   ├── hardware-block.mmd
-    │   ├── software-architecture.mmd
-    │   ├── event-lifecycle.mmd
-    │   ├── network-communication.mmd
-    │   └── circuit-wiring.svg
-    └── images/                              # Rendered PNG images used by Markdown docs
-        ├── system-architecture.png
-        ├── data-flow.png
-        ├── hardware-block.png
-        ├── software-architecture.png
-        ├── event-lifecycle.png
-        ├── network-communication.png
-        └── circuit-wiring.png
+    ├── ARCHITECTURE.md          # Implemented + target architecture
+    ├── API.md                   # Endpoints, schemas, error codes, matching rules
+    ├── BENCHMARKS.md            # Recorded single-run laptop metrics & caveats
+    ├── HARDWARE.md              # Arduino UNO Q specs, pin safety, BMP280 contract
+    ├── LIMITATIONS.md           # Redirect/summary pointing to SAFETY_AND_LIMITATIONS.md
+    ├── PLAN.md                  # Phase status and engineering decisions
+    ├── SAFETY_AND_LIMITATIONS.md
+    ├── TESTING.md               # Verified test runs and pending hardware matrix
+    ├── diagrams/                # Editable Mermaid (.mmd) and SVG sources
+    └── images/                  # Rendered architecture & wiring PNGs
 ```
 
-No `src/`, `firmware/`, `backend/`, `mobile/`, `models/`, or `tests/` directories exist yet.
+Not committed to Git (ignored by `.gitignore`): `.venv/`, `.env`, `*.db`, `*.db-*`, `models/`, `samples/`, `clips/`, and `/config/*.json` (except `node.example.json`).
 
 ---
 
-## 15. Technology Stack
+## 8. Installation Prerequisites
 
-Only the **Arduino UNO Q (`ABX00162`)** reference platform and its onboard software capabilities are confirmed. All AVYUKT application-layer technologies remain **TBD**:
+- **Python 3.11** (tested on Python 3.11.9 on Windows 11).
+- **Node.js** (required only to run `backend/tests/rider-logic.test.mjs`).
+- **`curl`** or a browser to download the public YOLOX assets (not committed to Git).
+- **Network access** during initial dependency and asset installation.
 
-| Layer | Technology / Component | Status |
+---
+
+## 9. Environment Configuration
+
+The application reads environment variables directly from `os.environ` (it does not auto-load `.env` files). See [`.env.example`](.env.example) for the complete template.
+
+| Variable | Used by | Requirement | Description |
+| :--- | :--- | :--- | :--- |
+| `AVYUKT_NODE_KEYS` | Backend | Required | Comma-separated `NODE_ID=KEY` pairs. Every key must be ≥ 16 characters and unique. |
+| `AVYUKT_ADMIN_TOKEN` | Backend | Required | Admin bearer token for `/console`, `GET /api/v1/nodes`, and `GET /api/v1/events`. Must be ≥ 16 characters and distinct from all node keys. |
+| `AVYUKT_DATABASE` | Backend | Optional | SQLite database path. Defaults to `avyukt.db`. |
+| `AVYUKT_NODE_KEY` | Edge node | Required | Secret matching this node's entry in `AVYUKT_NODE_KEYS`. |
+| `AVYUKT_CAMERA_URL` | Edge node / `check_camera` | Required unless `--file` is passed | Live MJPEG or RTSP camera URL. |
+
+---
+
+## 10. Installation Instructions
+
+Run every command from the project root directory.
+
+### Windows (PowerShell)
+
+```powershell
+py -3.11 -m venv .venv
+.venv\Scripts\python -m pip install -r requirements-dev.txt
+```
+
+Download the two external Apache 2.0 assets (not committed to Git):
+
+```powershell
+New-Item -ItemType Directory -Force -Path models, samples | Out-Null
+curl.exe -L -o models/yolox_nano.onnx https://github.com/Megvii-BaseDetection/YOLOX/releases/download/0.1.1rc0/yolox_nano.onnx
+curl.exe -L -o samples/dog.jpg https://raw.githubusercontent.com/Megvii-BaseDetection/YOLOX/main/assets/dog.jpg
+```
+
+### Quick end-to-end demo (no camera needed)
+
+Run the automated ~2-minute demo check (generates `clips/demo.avi` and `clips/clear.avi` if missing, calibrates, starts backend and edge node as separate processes, checks rider alerts, prints pass/fail):
+
+```powershell
+.venv\Scripts\python scripts\run_demo.py
+```
+
+Keep the demo running interactively (`--loop` replays the clip until Ctrl+C):
+
+```powershell
+.venv\Scripts\python scripts\run_demo.py --serve
+```
+
+The script prints the rider URL, console URL, and the path to the temporary admin token file (`clips\demo-run\admin-token.txt`), which is deleted when the script exits.
+
+---
+
+## 11. How to Run the Backend
+
+Use your own randomly generated keys (≥ 16 characters each, all distinct).
+
+```powershell
+cd backend
+$env:AVYUKT_NODE_KEYS = "NODE-01=<your-node-key-min-16-chars>"
+$env:AVYUKT_ADMIN_TOKEN = "<your-admin-token-min-16-chars>"
+$env:AVYUKT_DATABASE = "avyukt.db"
+..\.venv\Scripts\python -m uvicorn --factory avyukt_backend.app:from_environment --no-access-log
+```
+
+Add `--host 0.0.0.0` only when connecting a node from another device on a trusted private network. Do not expose plain HTTP directly to the public internet.
+
+---
+
+## 12. How to Run the Edge / Video Processing Pipeline
+
+1. **Create node config:** Copy `config/node.example.json` to `config/node.json` and update `node_id`, `latitude`, `longitude`, `road_direction_deg` (direction of travel in degrees from north), `lane_polygon`, `visibility_region`, and `backend_url`.
+2. **Calibrate clear-weather visibility reference:** Record at least 10–15 s in clear weather, then run:
+   ```powershell
+   cd edge
+   ..\.venv\Scripts\python -m avyukt_edge.setup_node --config ../config/node.json --file <clear-clip.avi>
+   ```
+   Inspect the generated `lane_preview.png` (red = `lane_polygon`, blue = `visibility_region`). Re-run whenever the camera moves.
+3. **Optional standalone camera health check:**
+   ```powershell
+   cd edge
+   ..\.venv\Scripts\python -m avyukt_edge.check_camera --file <clip.avi>
+   # or, with AVYUKT_CAMERA_URL set:
+   ..\.venv\Scripts\python -m avyukt_edge.check_camera --seconds 30
+   ```
+4. **Start the edge node:**
+   ```powershell
+   cd edge
+   $env:AVYUKT_NODE_KEY = "<your-node-key-min-16-chars>"
+   # Live stream (untested on real phone stream):
+   $env:AVYUKT_CAMERA_URL = "http://<phone-ip>:<port>/video"
+   ..\.venv\Scripts\python -m avyukt_edge.node --config ../config/node.json
+   # Or replay a recorded clip:
+   ..\.venv\Scripts\python -m avyukt_edge.node --config ../config/node.json --file <clip.avi> --loop
+   ```
+
+---
+
+## 13. How to Access the Rider Web Application
+
+Open `http://127.0.0.1:8000/` in a browser.
+
+- Click **Simulate a ride** to test against the demo clip without GPS.
+- Click **Start ride** for live browser geolocation (browsers require `HTTPS` or `localhost`; for an untested USB bench test on Android, `adb reverse tcp:8000 tcp:8000` lets the phone open `http://localhost:8000`).
+- Keep the page open with the screen on. Background tabs are paused by mobile browsers.
+
+---
+
+## 14. How to Access the Operations Console
+
+Open `http://127.0.0.1:8000/console` and enter the admin token:
+- When using `scripts\run_demo.py --serve`, read the ephemeral token from the file path printed in stdout (`clips\demo-run\admin-token.txt`).
+- When running the backend directly, enter your `AVYUKT_ADMIN_TOKEN`.
+
+The console displays each node's online status, camera state/reasons, FPS, median/P95 latency, CPU %, memory MB, publish/reject counters, visibility class/trend, optional BMP280 status, and the latest 100 events with state transitions.
+
+---
+
+## 15. How to Run Tests
+
+```powershell
+# Python unit and integration tests (edge + backend)
+.venv\Scripts\python -m pytest -v
+
+# Rider UI decision & announcement logic tests
+node --test backend/tests/rider-logic.test.mjs
+```
+
+See [`docs/TESTING.md`](docs/TESTING.md) for verified test run outputs (124/124 Python tests and 6/6 JS tests passed on 2026-12-23) and the list of tests still pending hardware and real footage.
+
+---
+
+## 16. Configuration Options
+
+`config/node.example.json` fields (parsed by `NodeConfig.load` in `edge/avyukt_edge/node.py`):
+
+| Key | Purpose |
+| :--- | :--- |
+| `node_id` | Unique identifier matching `AVYUKT_NODE_KEYS` |
+| `label` | Human-readable label shown in the operations console |
+| `latitude`, `longitude` | Fixed camera location (decimal degrees) |
+| `road_direction_deg` | Travel direction of watched lane, `[0, 360)` degrees from north (or `null`) |
+| `backend_url` | Base HTTP(S) URL of the backend |
+| `model` | Path to `yolox_nano.onnx` (resolved relative to config file) |
+| `visibility_reference` | Path to saved clear-weather reference JSON |
+| `visibility_region` | Normalized `[[x, y], ...]` polygon (`0–1`) for visibility checks |
+| `lane_polygon` | Normalized `[[x, y], ...]` polygon (`0–1`) for active lane obstruction |
+| `sensor_file` | Optional path to BMP280 JSON file (`null` to disable) |
+| `visibility_confirm_s` | Seconds of poor visibility before publishing (default `5.0`) |
+| `obstruction` | Overrides for `ObstructionConfig` (`candidate_s`, `confirm_s`, `max_shift`, `min_lane_overlap`, `min_hit_ratio`, `min_confidence`, `lost_after_s`, `match_iou`, `queue_size`) |
+| `visibility` | Overrides for `VisibilityConfig` (`clear_above`, `severe_below`, `hysteresis`, `smoothing_s`, `min_samples`, `trend_window_s`, `trend_min_s`, `trend_per_s`, `blur_ratio`, `min_brightness_ratio`) |
+
+All camera health thresholds live in `edge/avyukt_edge/camera/config.py`, and backend matching/rate-limit defaults live in `backend/avyukt_backend/matching.py` and `app.py`. **All thresholds are uncalibrated starting points.**
+
+---
+
+## 17. API Overview and Example Requests
+
+Full contract, error codes, and event state rules are in [`docs/API.md`](docs/API.md). OpenAPI/Swagger UI is intentionally disabled (`docs_url=None, redoc_url=None, openapi_url=None`).
+
+| Method & Route | Auth | Purpose |
 | :--- | :--- | :--- |
-| Edge Hardware | Arduino UNO Q (`QRB2210` + `STM32U585`) | **Selected (reference)** |
-| Edge OS | Debian Linux (MPU) · Zephyr OS / Arduino sketches (MCU) · `Bridge RPC` | **Provided by board** |
-| Camera Capture | USB UVC (`V4L2`) *or* MIPI-CSI (`libcamera` via `JMEDIA` carrier) | **TBD** |
-| Computer Vision | Visibility estimator + object detector/tracker | **TBD (no model committed)** |
-| Network Transport | Onboard Wi-Fi 5 or USB 4G/LTE modem; HTTPS/REST or MQTT over TLS | **TBD** |
-| Backend & Database | Ingestion API + geospatial store + TTL worker | **TBD** |
-| Rider Mobile App | Native / cross-platform / PWA | **TBD** |
-| Public Hazard Map | Web mapping frontend | **TBD** |
+| `GET /api/v1/health` | Open | Backend & SQLite liveness check |
+| `POST /api/v1/events` | Bearer node key | Create, renew, or close a hazard event |
+| `POST /api/v1/nodes/heartbeat` | Bearer node key | Report node & camera health (every 5 s) |
+| `POST /api/v1/events/nearby` | Open (rate limited) | Query hazards ahead of a rider (position not stored) |
+| `GET /api/v1/nodes` | Bearer admin token | Current status of all nodes |
+| `GET /api/v1/events` | Bearer admin token | Latest 100 events with state history |
+| `GET /`, `GET /console` | Open / token in UI | Rider web app and operations console |
 
-*(No badges are shown for unchosen frameworks, databases, or cloud vendors.)*
-
----
-
-## 16. Hardware Requirements & Proposed BOM
-
-No finalized BOM or field enclosure design is committed yet. Summary:
-
-- **Reference board (selected):** Arduino UNO Q (`ABX00162`, 2/16 GB or 4/32 GB variant TBD)
-- **Camera (TBD):** USB UVC camera *or* MIPI-CSI module + UNO Media Carrier
-- **USB expansion (proposed):** Powered USB-C hub (PD pass-through + external 5 V supply)
-- **Power (TBD):** Bench 5 V/3 A USB-C PD *or* field 7–24 V DC regulated supply + inline fuse & polarity/TVS protection
-- **Backhaul (TBD):** Onboard Wi-Fi 5 *or* external USB 4G/LTE modem + SIM
-- **Optional (TBD):** `QWIIC1` environmental/visibility/RTC sensor, GNSS module
-- **Mechanical (TBD):** Weatherproof enclosure (target IP65+), optical window, sunhood, desiccant, UV-rated cabling
-
-See the full BOM table and environmental considerations in [`docs/HARDWARE.md`](docs/HARDWARE.md#6-proposed-bill-of-materials-bom).
-
----
-
-## 17. Installation & Setup
-
-> **Not Applicable Yet — No Code in Repository.**
-> Because no application source code, dependency manifests (`requirements.txt`, `package.json`, `pyproject.toml`), firmware sketches, or Dockerfiles have been pushed yet, there are no build or install commands to execute.
-
-To clone the current documentation repository:
+Example requests (illustrative placeholders):
 
 ```bash
-git clone https://github.com/SUBHA22-CODER/AVYUKT.git
-cd AVYUKT
+# Health check
+curl http://127.0.0.1:8000/api/v1/health
+
+# Rider nearby query (position is used in memory only, never stored)
+curl -X POST http://127.0.0.1:8000/api/v1/events/nearby \
+  -H "Content-Type: application/json" \
+  -d '{"latitude":22.5780,"longitude":88.3639,"accuracy_m":8,"heading_deg":180,"speed_mps":14}'
+
+# Operations console node list
+curl http://127.0.0.1:8000/api/v1/nodes \
+  -H "Authorization: Bearer <admin-token>"
 ```
 
-*(Install and environment setup instructions will be added alongside the first executable edge, backend, and client commits.)*
+---
+
+## 18. Current Implementation Status
+
+| Phase / Component | Status |
+| :--- | :--- |
+| Camera reader, bounded queue, health checks, URL redaction | Implemented; tested on synthetic/drawn clips; live phone stream **untested** |
+| Visibility analyser & reference calibration | Implemented; **accuracy unmeasured** on real fog/weather |
+| YOLOX-nano obstruction detection & stationary tracking | Implemented; **accuracy unmeasured** on real road footage |
+| Event ledger, offline retry queue & heartbeat publisher | Implemented; unit-tested with fakes |
+| FastAPI backend, SQLite WAL store, auth & rate limiting | Implemented; API-tested via `TestClient` |
+| Direction-aware matching (straight-line, no road map) | Implemented; unit-tested |
+| Rider web app (`/`) & speech alerts | Implemented; JS logic tested; real phone GPS/audio **untested** |
+| Operations console (`/console`) | Implemented; returns HTTP 200 locally |
+| End-to-end demo script (`scripts/run_demo.py`) | Implemented; laptop run logged 2026-12-22 (drawn clip) |
+| Arduino UNO Q deployment & MCU `Bridge` sketch | **Not implemented / not tested** |
+| BMP280 sensor reading (file consumer) | Reader implemented & unit-tested; **hardware/sketch not built** |
+| HTTPS deployment & reverse proxy | **Not implemented** |
 
 ---
 
-## 18. How to Run the Project
+## 19. Hardware Integration Requirements
 
-> **Not Yet Runnable.** There are currently no runnable edge binaries, API servers, Docker stacks, mobile apps, or simulation scripts in this repository.
-
-When implementation begins, expected local run targets (per architecture) will include:
-1. Edge video-pipeline prototype (recorded video replay first, then live camera on Arduino UNO Q).
-2. Backend ingestion API + geospatial matcher + TTL expiry worker.
-3. Rider alert client and read-only public hazard map.
+The target roadside hardware platform is the **Arduino UNO Q (`ABX00162`)** paired with a USB UVC camera (via powered USB-C hub) or MIPI-CSI camera (via `JMEDIA` carrier), regulated power (USB-C 5 V / 3 A or fused 7–24 V DC on `VIN`), network backhaul (Wi-Fi 5 or USB 4G/LTE modem), and a weatherproof outdoor enclosure. **No hardware has been wired, enclosed, or bench-tested yet.** See [`docs/HARDWARE.md`](docs/HARDWARE.md) for verified specs, pin-safety warnings, and proposed BOM.
 
 ---
 
-## 19. Testing & Evaluation Plan
+## 20. UNO Q Compatibility and Limitations
 
-> **NOT VERIFIED:** No automated tests, field trials, latency benchmarks, or model accuracy measurements have been run. Zero test metrics are reported.
-
-Planned evaluation categories before any pilot claim:
-- **Unit & contract tests:** Event schema validation, expiry bounds, clock-skew rejection, deduplication keys, direction-bearing math.
-- **Vision evaluation:** Held-out Indian road footage spanning clear day, dusk/night headlight glare, dense fog, monsoon rain, dust, and stationary vs slow-moving traffic (reporting false positives per hour and missed detections).
-- **Hardware soak tests:** Multi-hour power draw, thermal throttling, USB camera reconnect, and offline ring-buffer recovery on physical Arduino UNO Q hardware.
-- **End-to-end latency & alert relevance:** Measure camera-to-rider alert latency and verify opposite-carriageway suppression with controlled GPS jitter.
+- The edge software uses standard Python 3.11 + `opencv-python-headless` + `numpy` + `psutil` with CPU ONNX inference, making it compatible in principle with Debian Linux on the Qualcomm QRB2210 MPU (2 GB or 4 GB variant).
+- **Performance is unmeasured on the UNO Q.** At 5 sampled frames/s, P95 processing time must remain comfortably below 200 ms. See [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md) for laptop-only measurements.
+- On the UNO Q, both I²C buses (`Wire` on `D20`/`D21` and `Wire1` on 3.3 V Qwiic) belong to the STM32U585 microcontroller, so Python on Linux cannot access sensors directly without a `Bridge` service.
 
 ---
 
-## 20. Failure Handling & Limitations
+## 21. BMP280 Integration Status
 
-| Scenario | Planned Mitigation | Honest Limitation |
-| :--- | :--- | :--- |
-| **Stale events** | Mandatory `expires_at` TTL + expiry sweep worker | Brief lag possible between real clearance and sweep |
-| **Duplicate alerts** | Deduplication key + client cooldown/coalescing | Multi-node overlap clustering still TBD |
-| **Wrong road direction** | Compare rider bearing vs calibrated `road_heading_deg` | Flyovers and parallel service roads may overlap |
-| **Poor GPS accuracy** | Check `accuracy_m` before suppressing/targeting | Urban canyons and dense foliage degrade phone GPS |
-| **Network outage** | Bounded local eMMC retry queue; drop expired events | Offline nodes cannot warn riders until link returns |
-| **Camera failure / occlusion** | Frozen/dark/blur frame gate emits `node_health_degraded` | Rain droplets, mud, or tampering blind RGB optics |
-| **Dense fog / severe glare** | Low-visibility & reduced-confidence flag | Optical-only cameras lose object range in zero visibility |
-| **No alert shown** | UI must communicate coverage/freshness state | **No AVYUKT alert does NOT mean a road is safe** |
+- **Software side (implemented):** `edge/avyukt_edge/sensors.py` (`SensorFile`) safely reads a JSON file referenced by `sensor_file` (`{"sensor_id", "temperature_c", "pressure_hpa", "timestamp"}`), validates staleness (`max_age_s=120`) and datasheet limits (`-40..85 °C`, `300..1100 hPa`), reports `OK`/`STALE`/`IMPLAUSIBLE`/`UNAVAILABLE` in heartbeats, and never blocks or crashes camera processing.
+- **Hardware / firmware side (not implemented):** No microcontroller sketch or Python `Bridge` writer exists yet, and no BMP280 has been wired.
+- **Scope:** BMP280 reports temperature and pressure only — **not humidity or visibility** — and is **never** used to decide a hazard.
 
 ---
 
-## 21. Security & Privacy
+## 22. Security and Privacy
 
-Planned controls (not yet implemented):
-- TLS 1.2+ transport for node uploads and client delivery (evaluate mTLS / device certs per node).
-- Unique revocable per-node credentials; **no secrets, API keys, or tokens committed to Git**.
-- Strict ingestion schema validation, rate limiting, and timestamp/replay bounds.
-- **Privacy by minimization:** Roadside nodes process video locally and emit structured hazard metadata only (no continuous raw video, faces, or license plates stored or transmitted). Proposed rider location/heading sharing is opt-in, coarse, and ephemeral.
-
----
-
-## 22. Development Roadmap
-
-- [x] **Phase 0 — Design & Documentation:** Repository architecture, verified Arduino UNO Q hardware reference, editable Mermaid/SVG diagrams, draft event schema, and honesty/safety boundaries.
-- [ ] **Phase 1 — Hardware Bench Bring-Up:** Acquire Arduino UNO Q + chosen camera/hub/supply; verify `V4L2`/`libcamera`, power draw, thermal envelope, and `Bridge RPC` heartbeat.
-- [ ] **Phase 2 — Edge CV Prototype:** Replay recorded footage, build frame-quality gate, baseline visibility classifier, stationary-obstruction tracker, and temporal confirmation.
-- [ ] **Phase 3 — Backend & Event Lifecycle:** Implement ingestion API, schema validation, node auth, geospatial store, TTL expiry, and direction-aware matching with tests.
-- [ ] **Phase 4 — Rider App & Public Map:** Build minimal alert surface, opt-in heading/location matching, freshness indicators, and read-only hazard map.
-- [ ] **Phase 5 — Controlled Evaluation:** Measure precision/recall, false-positive rate, latency, failure recovery, and weatherproofing before any roadside pilot.
+- **Secrets:** No real credentials are committed. Node keys and the admin token must be ≥ 16 chars and distinct, validated at startup using constant-time comparison.
+- **Transport:** Backend speaks plain HTTP; **HTTPS via a reverse proxy is required** outside a private test network.
+- **Rate limits & headers:** Sliding-window limits (`120 req/min` per node, `600 req/min` per rider IP — behind a reverse proxy forward client IPs carefully), 16 KB POST body limit, CSP/`nosniff`/`no-referrer`/`no-store`.
+- **Privacy:** Rider positions are sent via `POST` (not URLs), never echoed in validation errors, and never stored. Events expire and are deleted after 7 days. The edge node does not store video. Camera URLs are redacted in logs.
 
 ---
 
-## 23. Contribution Guidelines
+## 23. Known Limitations
 
-Contributions are welcome once the initial codebase lands (and documentation PRs are welcome now):
-1. Keep changes minimal and scoped; do not invent unverified benchmarks, pin numbers, or hardware claims.
-2. Clearly label any proposed design as **Proposed / TBD** until verified by code, tests, or bench measurements.
-3. Update matching diagram sources under `docs/diagrams/` alongside rendered PNGs under `docs/images/`.
-4. Never commit API keys, credentials, Wi-Fi passwords, or raw identifiable road video.
+- **Unknown real-world accuracy:** No labelled Indian road footage exists yet; no precision, recall, or false-alarm figures can be claimed.
+- **Relative visibility only:** Cannot estimate visibility distance in metres; night scenes, rapid onset fog, rain/dust/haze, and blur can degrade or return `UNKNOWN`.
+- **Limited obstruction classes:** `YOLOX-nano` (COCO) detects people, animals, and vehicles only — **not rocks, fallen trees, potholes, or debris**. Queues (≥ 3 stopped vehicles) are suppressed; 1–2 vehicles at a red light can trigger.
+- **No road map matching:** Straight-line distance and heading cannot distinguish parallel roads, flyovers, or sharp bends.
+- **Browser rider app constraints:** Mobile browsers pause background tabs; screen must stay on.
+- **Full details:** Read [`docs/SAFETY_AND_LIMITATIONS.md`](docs/SAFETY_AND_LIMITATIONS.md).
 
 ---
 
-## 24. License & Acknowledgements
+## 24. Roadmap
 
-- **License:** **TBD — No `LICENSE` file exists in this repository yet.** Do not assume permissive or copyleft reuse rights until the repository owner adds a license.
-- **Acknowledgements:**
-  - Hardware specifications referenced from official [Arduino UNO Q documentation](https://docs.arduino.cc/hardware/uno-q/) and the [`ABX00162` datasheet](https://docs.arduino.cc/resources/datasheets/ABX00162-datasheet.pdf).
-  - Road-accident statistics referenced from published Ministry of Road Transport and Highways (MoRTH) *Road Accidents in India* (2022–2023) summaries via PIB/MoRTH.
-  - Comparable system context references public documentation for NHAI fog-safety/telecom initiatives, EU C-ITS/DENM, USDOT CV Pilots, Japan VICS/ITS Spot, and crowdsourced navigation platforms.
+1. Connect a real phone IP camera (MJPEG/RTSP) and record clear + hazard footage from the mounted angle.
+2. Deploy and benchmark the edge pipeline on physical Arduino UNO Q hardware (latency, CPU, memory, thermal soak ≥ 30 min).
+3. Build a labelled evaluation dataset (separating tuning and held-out test clips) and report real precision/recall/false-alarm rates.
+4. Implement the BMP280 microcontroller sketch and atomic `Bridge` file writer (optional context).
+5. Put the backend behind HTTPS and test the rider web app on a real phone (on foot first).
+6. Evaluate map-matched road geometry, additional hazard classes, and native mobile background alerts.
+
+---
+
+## 25. Contribution Guidelines
+
+1. Keep changes minimal and strictly scoped; run `pytest` and `node --test` before opening a PR.
+2. Never commit secrets, `.env` files, API keys, local databases, personal data, or raw identifiable road footage.
+3. Never invent metrics, accuracy figures, or hardware test claims; clearly label unverified items as **NOT TESTED** or **Planned**.
+4. Update matching `docs/` pages (and `docs/diagrams/` + `docs/images/` when architecture changes).
+
+---
+
+## 26. License and Third-Party Attribution
+
+- **Project license:** **TBD — no `LICENSE` file exists in this repository yet.** Do not assume reuse rights until the repository owner adds one.
+- **External assets (not committed):**
+  - `yolox_nano.onnx` and `samples/dog.jpg` from [Megvii-BaseDetection/YOLOX](https://github.com/Megvii-BaseDetection/YOLOX) (**Apache License 2.0**).
+- **Hardware & statistical references:**
+  - Arduino UNO Q (`ABX00162`) specs and user manual: [docs.arduino.cc/hardware/uno-q](https://docs.arduino.cc/hardware/uno-q/)
+  - Road-accident statistics: Ministry of Road Transport and Highways (MoRTH), *Road Accidents in India* (2022–2023).

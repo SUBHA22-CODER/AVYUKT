@@ -1,0 +1,43 @@
+body { min-height: 100dvh; }
+main { min-height: 100dvh; max-width: 760px; margin: 0 auto; padding: 24px; display: flex; flex-direction: column; }
+
+#setup { justify-content: center; gap: 22px; }
+#setup h1 { font-size: clamp(3.5rem, 19vw, 8rem); line-height: .85; letter-spacing: -.02em; }
+#setup h1::after { content: ""; display: block; height: 10px; margin-top: 22px;
+  background: repeating-linear-gradient(90deg, var(--warn) 0 48px, transparent 48px 76px); }
+#setup p { font-size: 1.15rem; line-height: 1.45; max-width: 34em; }
+#setup .small { color: var(--muted); font-size: 1rem; }
+.actions { display: flex; flex-wrap: wrap; gap: 14px; }
+
+#simulated { background: var(--paint); color: #17191a; text-align: center; font-weight: 700;
+  padding: 6px; margin: -24px -24px 18px; letter-spacing: .06em; }
+#ride { gap: 20px; }
+#status { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; margin: 0; }
+#status div { border-top: 5px solid var(--line); padding-top: 8px; }
+#status dt { font-size: .95rem; color: var(--muted); }
+#status dd { margin: 0; font-size: 1.15rem; font-weight: 700; }
+#status [data-level=good] { border-color: var(--good); }
+#status [data-level=bad] { border-color: var(--bad); }
+#status [data-level=warn] { border-color: var(--warn); }
+
+#board { flex: 1; display: grid; grid-template-columns: 92px 1fr; gap: 24px; align-items: stretch; }
+#road { position: relative; min-height: 260px; border-inline: 4px solid var(--line);
+  background: linear-gradient(var(--line), var(--line)) no-repeat center / 0 0,
+  repeating-linear-gradient(0deg, var(--paint) 0 22px, transparent 22px 48px) center / 5px 100% no-repeat; }
+#marker { position: absolute; left: 50%; width: 46px; height: 46px; margin: -23px;
+  background: var(--warn); border: 4px solid #17191a; border-radius: 6px; rotate: 45deg; transition: top .8s linear; }
+#message { align-self: center; }
+#headline { font-size: clamp(2.4rem, 9.5vw, 5rem); line-height: .98; letter-spacing: -.01em; overflow-wrap: anywhere; }
+#detail { margin-top: 16px; font-size: clamp(1.2rem, 4.4vw, 1.7rem); line-height: 1.25; }
+
+/* Glanceable states: the whole screen changes, not just a badge. */
+body[data-screen=alert] { background: var(--warn); color: #17191a; }
+body[data-screen=alert] #marker { background: #17191a; border-color: var(--warn); }
+body[data-screen=alert] #road { border-color: #17191a; }
+body[data-screen=alert] :is(#status dt, #status dd) { color: #17191a; }
+body[data-screen=alert] #status div { border-color: #17191a; }
+body[data-screen=unavailable] { background:
+  repeating-linear-gradient(135deg, var(--asphalt) 0 40px, var(--asphalt-2) 40px 80px); }
+body[data-screen=unavailable] #road { opacity: .3; }
+@media (prefers-reduced-motion: reduce) { #marker { transition: none; } }
+@media (max-width: 420px) { #board { grid-template-columns: 60px 1fr; gap: 16px; } }

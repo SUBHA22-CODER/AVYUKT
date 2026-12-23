@@ -1,0 +1,21 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+.venv-*/
+.env
+*.db
+*.db-*
+*.pem
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+/models/
+/samples/
+# Recorded road footage and local demo artifacts may contain personal data or ephemeral tokens; never commit them.
+clips/
+# Per-installation settings. Commit only *.example.json.
+/config/*.json
+!/config/*.example.json
