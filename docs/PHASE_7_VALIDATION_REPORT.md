@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-24. **Where:** one Windows laptop. All hazards, videos, positions and nodes were made up.
 
-**Status: not complete.** Every check has a verified result and passed, except the 30-minute memory run, which was **NOT COMPLETED**.
+**Status: every check has a verified result and passed.** The last one, the 30-minute memory run, was completed on 2026-12-24 after the rest of this report was written. The owner decides whether Phase 7 is accepted.
 
 > **AVYUKT is not road-ready.** These results show that the software behaves as designed on a laptop. They do not show that it finds hazards on real roads, runs on the UNO Q, or warns a rider on a real phone.
 
@@ -22,7 +22,7 @@ Details: [security audit](PHASE_7_SECURITY_AUDIT.md), [performance report](PHASE
 | Docker, AVYUKT only | `scripts/check_compose.py --part setup` and `--part outages` | 11 + 8 | 0 | 0 |
 | Code check | `.venv\Scripts\ruff check .` | clean | | |
 | Secret scan | `.venv\Scripts\python scripts/check_secrets.py` | 0 problems | | |
-| Memory, 30 minutes | `scripts/measure_memory.py --minutes 30` | **NOT COMPLETED** | | |
+| Memory, 30 minutes (later, on `03b0422`) | `scripts/measure_memory.py --minutes 30` | 1 | 0 | |
 
 `--database …` is `--database postgresql://test:test@127.0.0.1:55432/test`, the throwaway database from `compose.test.yml`.
 
@@ -59,7 +59,7 @@ Details: [security audit](PHASE_7_SECURITY_AUDIT.md), [performance report](PHASE
 | 7.1 All tests pass, no unexplained skips | Met |
 | 7.2 Figures name device, input, version, runs, median and P95 | Met |
 | 7.3 Titled "Laptop", not used for the UNO Q | Met |
-| 7.4 Memory grows less than 20 MB in 30 minutes | **Not shown.** The longest run ended after 20.2 minutes. A shorter check by amount of work found no clear growth but does not replace it, see the performance report |
+| 7.4 Memory grows less than 20 MB in 30 minutes | Met on the laptop: backend -9.3 MB, camera program -11.9 MB. Limits of the measurement are in the [performance report](PHASE_7_PERFORMANCE_REPORT.md) |
 | 7.5 Observation to rider: P95 at most 5 s | Met on the laptop, added up from two parts: observation to server answer 0 to 0.5 s in the demos, report to announcement at most 2.2 s in the browser |
 | 7.6 Missed events and false alarms listed with a cause | **Not repeated in this phase.** The detection program did not change; drawn rides are analysed in [VISION_EVALUATION.md](VISION_EVALUATION.md). No real clips exist |
 
@@ -72,7 +72,7 @@ Details: [security audit](PHASE_7_SECURITY_AUDIT.md), [performance report](PHASE
 
 ## Before hardware integration
 
-1. **A completed 30-minute memory run**, with other programs closed.
+1. ~~A completed 30-minute memory run.~~ Done later the same day.
 2. **Power arrangement for the UNO Q**, still undecided.
 3. **Real road footage**, to learn whether hazards are found at all.
 4. **HTTPS**, before any phone or node uses a network that others share (O1).

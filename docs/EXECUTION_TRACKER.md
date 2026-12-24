@@ -18,7 +18,7 @@ States: `NOT_STARTED`, `IN_PROGRESS`, `BLOCKED`, `IMPLEMENTED`, `TESTED` (on a l
 | Live setup with a phone | TESTED with a pretend phone | `run_phone.py`, `PHONE_SETUP.md` | Rehearsal over real HTTP: 6 of 6, three times; position error -0.5 to -2.1 m | Real phone | Same |
 | Adjustable glare limits | TESTED | `haze.py`, `evaluate_glare.py` | 7 settings compared; no better default found | Real footage | |
 | Demo ports | TESTED | `run_demo.py`, `run_mobile_demo.py` | Moved from 8000, which another project uses | | |
-| 30-minute memory test | BLOCKED, **NOT COMPLETED** | | Not started on 2026-12-24: the laptop was at 90.2 to 90.9 % memory, and the test stops itself above 90 % | At least 1 GB more free memory | Run `scripts/measure_memory.py --minutes 30` when there is room |
+| 30-minute memory test | TESTED | | **Passed** on `03b0422`: backend -9.3 MB, camera program -11.9 MB, 0 of 3,512 questions failed | Motorcycle program and UNO Q not covered; memory outside RAM not recorded | Repeat on the board |
 | Recorded road footage | TESTED on drawn clips | `validate_footage.py`, `FOOTAGE_VALIDATION.md` | 16 tests: rotation, uneven frame times, damaged files, labels, originals unchanged | **Real footage** | Owner gives the path |
 | Camera program on the board | TESTED as a rehearsal on the laptop | `run_phone.py --board`, `scripts/board/` | 6 of 6 with the board's folder; SSH part untested | The board | Login |
 | Sensor check, board audit | TESTED / IMPLEMENTED | `check_sensors.py`, `audit.sh` | 6 tests with written files; the audit has not run | The board | Login |

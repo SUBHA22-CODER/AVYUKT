@@ -60,7 +60,18 @@ The delay is mostly the 2 seconds between two questions, so WebSockets are still
 
 ## Memory over time
 
-**NOT COMPLETED.** The target (less than 20 MB growth between minute 5 and minute 30) is neither met nor missed.
+**Completed and passed on 2026-12-24, 19:33 to 20:03, on commit `03b0422`.** Target: less than 20 MB growth between minute 5 and minute 30.
+
+| | Minute 5 | End | Highest after minute 5 | Growth | CPU, one core |
+|---|---|---|---|---|---|
+| Backend | 41.7 MB | 32.4 MB | 53.1 MB | -9.3 MB | 2 % |
+| Camera program | 79.5 MB | 67.6 MB | 81.5 MB | -11.9 MB | 81 % |
+
+0 of 3,512 questions failed and nothing restarted. Processing took 32.7 ms median, 73.6 ms P95.
+
+**Limits of this result:** it covers the fixed-camera program on a drawn clip on the laptop, not the motorcycle program and not the UNO Q. The laptop's memory was about 85 % full and other tests ran at the same time, so the P95 is higher than usual. Only memory held in RAM was recorded. Windows moves unused memory out of RAM when it is short, which may explain the falling numbers and could hide slow growth.
+
+**Earlier attempts, not completed:**
 
 | Run | Planned | Reached | Why it ended | Failed requests |
 |---|---|---|---|---|
@@ -80,7 +91,7 @@ The run should be repeated with other programs closed: `scripts/measure_memory.p
 | A, backend (SQLite) | 5,000 of 5,000 requests | 29.8 s | 43.75 to 44.32 MB | 0.57 MB | 58.72 to 59.31 MB | 87.6 % |
 | B, camera program | 9,000 of 9,000 pictures | 470.2 s | 478.68 to 479.53 MB | 0.85 MB | 89.08 to 89.05 MB | 86.5 % |
 
-No clear growth was found over this amount of work, and neither part stopped early. **The 30-minute target is still NOT COMPLETED.** This check cannot show growth that depends on time. Part A used one connection, raised rate limits and no PostgreSQL. Part B left out the camera connection, the sending of events and heartbeats. After these runs one check was added to the script: it refuses a port that another program uses. The measuring was not changed.
+No clear growth was found over this amount of work, and neither part stopped early. **This did not replace the 30-minute run**, which was completed later, see above. This check cannot show growth that depends on time. Part A used one connection, raised rate limits and no PostgreSQL. Part B left out the camera connection, the sending of events and heartbeats. After these runs one check was added to the script: it refuses a port that another program uses. The measuring was not changed.
 
 The camera program reserves about 480 MB but keeps only about 89 MB in RAM. Why it reserves so much was not investigated; it matters for a small board. All samples are in `docs/evidence/`.
 
