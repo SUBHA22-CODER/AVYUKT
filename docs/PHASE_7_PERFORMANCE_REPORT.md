@@ -52,7 +52,7 @@ The first gain comes from comparing only neighbouring reports. The others come f
 
 | Measurement | Result |
 |---|---|
-| Report to announcement, 40 measurements | median 1.3 s, P95 2.1 s, maximum 2.2 s |
+| Report to announcement, 40 measurements | median 1.2 s, P95 2.1 s, maximum 2.2 s |
 | Questions to the server | 5 in 10 s, as designed |
 | 200 hazards on the map and in the list | longest pause 58 ms in four runs of 10 s |
 
