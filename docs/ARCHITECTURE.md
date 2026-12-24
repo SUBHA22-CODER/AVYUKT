@@ -1,5 +1,7 @@
 # AVYUKT — Architecture
 
+> This describes the original **fixed-camera** prototype. The target design, with a motorcycle-mounted camera as the main mode, is in [SYSTEM_ARCHITECTURE.md](./SYSTEM_ARCHITECTURE.md).
+
 > **Status:** Software MVP implemented and tested on synthetic/drawn inputs. Hardware deployment on the **Arduino UNO Q (`ABX00162`)**, live phone camera streaming, BMP280 microcontroller firmware, and HTTPS reverse-proxy deployment are **not yet implemented or tested**.
 
 ---

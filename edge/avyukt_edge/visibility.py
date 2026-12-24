@@ -114,7 +114,7 @@ class VisibilityReference:
         if len(measured) < 10:
             raise ValueError("calibration needs at least 10 clear frames")
         contrast, gradient, brightness = (
-            np.median(np.stack(part), axis=0) for part in zip(*measured)
+            np.median(np.stack(part), axis=0) for part in zip(*measured, strict=True)
         )
         used = contrast >= _MIN_REFERENCE_STD
         if region:

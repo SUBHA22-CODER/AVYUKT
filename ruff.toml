@@ -1,0 +1,12 @@
+line-length = 100
+target-version = "py311"
+
+[lint]
+# Mistakes and likely bugs. Import order and formatting are left alone, so that
+# existing files are not rewritten.
+select = ["E", "F", "W", "B"]
+
+[lint.per-file-ignores]
+# F811, F401: pytest fixtures are imported by name and then used as arguments.
+# B023, E731, E501: harmless in short tests, and the original tests stay as they were.
+"**/tests/*" = ["F811", "F401", "B023", "E731", "E501"]

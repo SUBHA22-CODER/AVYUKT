@@ -70,7 +70,45 @@ Keys are passed in `Authorization: Bearer <key>`. Each node key can only write f
 }
 ```
 
-### `POST /api/v1/events`
+### `POST /api/v1/events`, format 2.0
+
+```json
+{
+  "schema_version": "2.0",
+  "event_id": "0b8f3c1e-6a0e-4a55-9a52-6a1f2f2b7c01",
+  "node_id": "NODE-01",
+  "camera_id": "camera-1",
+  "event_type": "stationary_obstruction",
+  "source_type": "roadside_camera",
+  "severity": "HIGH",
+  "latitude": 22.5726,
+  "longitude": 88.3639,
+  "location_quality": "NODE_POSITION",
+  "location_accuracy_m": null,
+  "road_direction_deg": 180.0,
+  "affects_all_directions": false,
+  "confidence": 0.69,
+  "validation_state": "CONFIRMED",
+  "object_label": "car",
+  "lane_occupied": true,
+  "detector_version": "yolox_nano",
+  "evidence": {},
+  "simulated": false,
+  "observed_at": "2026-12-24T00:00:00+00:00",
+  "created_at": "2026-12-24T00:00:00+00:00",
+  "expires_at": "2026-12-24T00:01:00+00:00"
+}
+```
+
+- `event_type` may also be `camera_health` or `node_health`. These need `health_state` and are never shown to riders.
+- `location_quality` is `ESTIMATED`, `NODE_POSITION` or `UNKNOWN`. With `UNKNOWN`, both coordinates must be `null`, and the event never reaches a rider. Coordinates are never guessed.
+- `evidence` holds up to 20 small measured values. It never holds images.
+- `severity` is `LOW` for candidates, `HIGH` for severe visibility or a confirmed obstruction in the lane, and `MEDIUM` otherwise.
+- **Mobile heartbeats** (`"mode": "mobile"`) must not contain a position. The server refuses one that does.
+
+### Older format 1.0
+
+Still accepted. It has no `severity`, `location_quality`, `camera_id`, `evidence` or `simulated`; the server fills these in.
 
 ```json
 {

@@ -53,7 +53,9 @@
 
 ## 1. What Is AVYUKT?
 
-**AVYUKT** is a cooperative road-hazard detection and early-warning prototype. A roadside camera node watches a calibrated lane segment for **reduced visibility** (fog/haze) and **stationary vehicles/obstructions**, sends short-lived structured events over HTTP to a backend API, and a rider's browser app speaks a warning when a confirmed hazard lies ahead in their direction of travel.
+**AVYUKT** is a cooperative road-hazard detection and early-warning system for motorcycle riders. **The main target is a smartphone camera mounted on a motorcycle**, warning the riders who come behind. That mode is under development; see [`docs/SYSTEM_ARCHITECTURE.md`](docs/SYSTEM_ARCHITECTURE.md) and the honest progress record in [`docs/DEVELOPMENT_LOG.md`](docs/DEVELOPMENT_LOG.md).
+
+**What works today is the optional fixed-camera mode.** A roadside camera node watches a calibrated lane segment for **reduced visibility** (fog/haze) and **stationary vehicles/obstructions**, sends short-lived structured events over HTTP to a backend API, and a rider's browser app speaks a warning when a confirmed hazard lies ahead in their direction of travel.
 
 It operates without requiring in-vehicle V2X hardware across legacy vehicles and two-wheelers.
 
@@ -360,7 +362,18 @@ The console displays each node's online status, camera state/reasons, FPS, media
 node --test backend/tests/rider-logic.test.mjs
 ```
 
-See [`docs/TESTING.md`](docs/TESTING.md) for verified test run outputs (124/124 Python tests and 6/6 JS tests passed on 2026-12-23) and the list of tests still pending hardware and real footage.
+See [`docs/TESTING.md`](docs/TESTING.md) for verified test run outputs (latest results are in [`docs/DEVELOPMENT_LOG.md`](docs/DEVELOPMENT_LOG.md)) and the list of tests still pending hardware and real footage.
+
+Checks that also run on GitHub (`.github/workflows/checks.yml`):
+
+```powershell
+.venv\Scripts\ruff check .
+.venv\Scripts\python scripts/check_secrets.py
+```
+
+To develop without a sensor, run `python -m avyukt_edge.mock_bmp280 --output <file>` and set `sensor_file` to that file. Its values are invented and marked `simulated`.
+
+Logs are one JSON object per line. Set `AVYUKT_LOG_FORMAT=text` for short terminal output.
 
 ---
 
@@ -372,6 +385,10 @@ See [`docs/TESTING.md`](docs/TESTING.md) for verified test run outputs (124/124 
 | :--- | :--- |
 | `node_id` | Unique identifier matching `AVYUKT_NODE_KEYS` |
 | `label` | Human-readable label shown in the operations console |
+| `mode` | `roadside` (fixed camera, default) or `mobile` (motorcycle). A mobile node refuses fixed-camera settings such as position, lane polygon and visibility reference. See `config/mobile.example.json` |
+| `camera_id` | Name of the camera on this node (default `camera-1`) |
+| `sample_fps` | Frames analysed per second (default `5`, maximum `30`) |
+| `simulated` | `true` marks every event and heartbeat as not real. The demo sets it |
 | `latitude`, `longitude` | Fixed camera location (decimal degrees) |
 | `road_direction_deg` | Travel direction of watched lane, `[0, 360)` degrees from north (or `null`) |
 | `backend_url` | Base HTTP(S) URL of the backend |

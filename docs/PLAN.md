@@ -1,5 +1,8 @@
 # Status and plan
 
+> **Superseded on 2026-12-24** by [IMPLEMENTATION_PLAN.md](./IMPLEMENTATION_PLAN.md) and
+> [DEVELOPMENT_LOG.md](./DEVELOPMENT_LOG.md). Kept as the record of the first prototype.
+
 The project folder was empty on 2026-12-22. Everything here was built from the
 specification.
 
