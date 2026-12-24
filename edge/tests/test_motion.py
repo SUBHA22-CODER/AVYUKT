@@ -186,3 +186,12 @@ def test_car_keeping_pace_that_slowly_comes_into_view_is_not_stationary():
     for seed in range(10):
         found = hidden_ride(Road(14, [Thing(20, 14)]), lower_part_hidden, seed)
         assert Motion.STATIONARY not in found
+
+
+def test_shaking_steady_vehicle_keeps_its_identity():
+    """Prediction must not turn noise in the box into a lost track."""
+    extra = 0
+    for seed in range(20):
+        road = Road(14, [Thing(25, 14)], shake_deg=0.6, lean_deg=6, seed=seed)
+        extra += len({i for _, i, _ in ride(road, seed=seed, noise_px=1.5)}) - 1
+    assert extra <= 2

@@ -70,8 +70,10 @@ class Tracker:
 
     def _match(self, tracks, detections, now):
         """Best overlap first. Returns what was left over on both sides."""
-        boxes = [t.predict(now) for t in tracks]
-        pairs = sorted(((iou(b, d.box), i, j) for i, b in enumerate(boxes)
+        # The prediction helps when frames are far apart, but it also carries the
+        # noise forward. So a track may match where it was or where it should be.
+        boxes = [(t.box, t.predict(now)) for t in tracks]
+        pairs = sorted(((max(iou(b, d.box) for b in pair), i, j) for i, pair in enumerate(boxes)
                         for j, d in enumerate(detections)), reverse=True)
         used_t, used_d = set(), set()
         for overlap, i, j in pairs:
