@@ -1,0 +1,163 @@
+{
+  "kind": "offline replay",
+  "created": "2026-12-24T22:50:39+05:30",
+  "camera": "moving",
+  "sample_fps": 5,
+  "detector": "yolox_nano",
+  "speed_available": false,
+  "mount": "passenger",
+  "camera_place": {
+    "hfov_deg": 65,
+    "height_m": 1.2,
+    "horizon": 0.42
+  },
+  "camera_measured": false,
+  "videos": [
+    {
+      "video": "WhatsApp Video 2026-12-24 at 22.44.20 (1).mp4",
+      "status": "PROCESSED",
+      "sha256": "fa94cf39980122736204d835e2013379408c10fe9d8d21b0ba93223dbf3bd700",
+      "rotation_deg": 0,
+      "nominal_fps": 30.0,
+      "damage": [],
+      "size": [
+        478,
+        850
+      ],
+      "annotated": true,
+      "original_unchanged": true,
+      "frames_in_file": 1136,
+      "frames_read": 1136,
+      "frames_analysed": 190,
+      "duration_s": 37.828,
+      "camera_states": {
+        "ONLINE": 188,
+        "UNDEREXPOSED": 2
+      },
+      "camera_reasons": {
+        "UNDEREXPOSED": 2
+      },
+      "visibility": {
+        "UNKNOWN": 170,
+        "CLEAR": 20
+      },
+      "visibility_unknown_reasons": {
+        "COLLECTING_SAMPLES": 21,
+        "TOO_DARK": 126,
+        "GLARE": 6,
+        "HORIZON_NOT_IN_VIEW": 15,
+        "CAMERA_UNDEREXPOSED": 2
+      },
+      "detections": {
+        "bus": {
+          "count": 2,
+          "p5": 0.538,
+          "median": 0.594,
+          "p95": 0.649,
+          "mean": 0.594
+        },
+        "car": {
+          "count": 36,
+          "p5": 0.362,
+          "median": 0.495,
+          "p95": 0.805,
+          "mean": 0.543
+        },
+        "dog": {
+          "count": 2,
+          "p5": 0.379,
+          "median": 0.465,
+          "p95": 0.55,
+          "mean": 0.465
+        },
+        "motorcycle": {
+          "count": 15,
+          "p5": 0.406,
+          "median": 0.489,
+          "p95": 0.651,
+          "mean": 0.516
+        },
+        "person": {
+          "count": 130,
+          "p5": 0.375,
+          "median": 0.537,
+          "p95": 0.818,
+          "mean": 0.569
+        }
+      },
+      "motion_reasons": {
+        "NO_SPEED": 366
+      },
+      "decisions": {
+        "UNCERTAIN": 366
+      },
+      "camera_motion": {
+        "measured_share": 0.91,
+        "horizon_shift_px": {
+          "count": 172,
+          "p5": 15.613,
+          "median": 67.775,
+          "p95": 120.993,
+          "mean": 74.762
+        },
+        "roll_between_frames_deg": {
+          "count": 172,
+          "p5": 0.015,
+          "median": 0.469,
+          "p95": 1.862,
+          "mean": 1.836
+        },
+        "sharpness": {
+          "count": 190,
+          "p5": 0.725,
+          "median": 168.148,
+          "p95": 632.734,
+          "mean": 211.494
+        }
+      },
+      "speed_known_share": 0.0,
+      "telemetry": null,
+      "events": {},
+      "event_updates": 0,
+      "possible_duplicates": 0,
+      "processing_ms": {
+        "count": 190,
+        "p5": 49.478,
+        "median": 57.039,
+        "p95": 72.909,
+        "mean": 59.805
+      },
+      "processing_fps": 16.7,
+      "whole_run_fps": 12.0,
+      "cpu_percent_of_one_core": 260,
+      "memory_peak_mb": 140
+    }
+  ],
+  "ground_truth": null,
+  "stopped_vehicles_not_measured": [],
+  "scenarios": {
+    "normal_daytime": "NOT TESTED",
+    "heavy_traffic": "NOT TESTED",
+    "parked_vehicles": "NOT TESTED",
+    "stationary_obstruction": "NOT TESTED",
+    "shadows": "NOT TESTED",
+    "sun_or_glare": "NOT TESTED",
+    "low_light": "NOT TESTED",
+    "motion_blur": "NOT TESTED",
+    "reduced_visibility": "NOT TESTED"
+  },
+  "problems": [
+    {
+      "seen": "WhatsApp Video 2026-12-24 at 22.44.20 (1).mp4: upright picture",
+      "do": "Film sideways. In an upright picture the angle of view and the horizon differ, so distances are wrong"
+    },
+    {
+      "seen": "WhatsApp Video 2026-12-24 at 22.44.20 (1).mp4: 366 sightings could not be judged without speed, so no stopped vehicle can be reported",
+      "do": "Record the position with the video and pass --telemetry, or use --camera fixed if the camera stood still"
+    },
+    {
+      "seen": "WhatsApp Video 2026-12-24 at 22.44.20 (1).mp4: visibility UNKNOWN in 170 of 190 frames (COLLECTING_SAMPLES 21, TOO_DARK 126, GLARE 6, HORIZON_NOT_IN_VIEW 15, CAMERA_UNDEREXPOSED 2)",
+      "do": "Look at these frames in the annotated video"
+    }
+  ]
+}

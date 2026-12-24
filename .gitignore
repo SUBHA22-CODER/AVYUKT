@@ -20,3 +20,4 @@ clips/
 # Per-installation settings. Commit only *.example.json.
 /config/*.json
 !/config/*.example.json
+/video clips/

@@ -1,22 +1,16 @@
 # BMP280, temperature and pressure
 
-**Status: BLOCKED** (2026-12-24). The board refuses the login. **There is no physical reading.**
+**Status: PARTIALLY_VERIFIED** (2026-12-24). It measures. Missing: its reaction to warmth, and a comparison with a thermometer.
 
-| Check | Result | Passes if |
-|---|---|---|
-| Address | None | `0x76` or `0x77` answers |
-| Chip | None | Id register `0xD0` reads `0x58`. `0x60` would be a BME280 |
-| Temperature, pressure | None | Plausible for the room and the local height |
-| Stability | None | 60 s without a fault. Still air: within about 0.5 °C and 1 hPa |
-| Reaction | None | Temperature rises while a finger touches the sensor, then falls |
-| Errors | None | No `UNAVAILABLE` or `STALE` |
+| Check | Result |
+|---|---|
+| Address | `0x76` |
+| Chip | Accepted as a BMP280. The program refuses every id except `0x58` |
+| Temperature | 25.50 to 25.67 °C in 60 s, falling slowly and evenly |
+| Pressure | 1015.64 to 1015.68 hPa in 60 s |
+| Errors | 0 of 12 readings, one every 5.2 s, together with the BH1750 |
+| Start | One reading `starting` after switching on, then `OK` |
+| Reaction to a finger | **NOT_TESTED** |
+| Accuracy | **NOT_TESTED**, no thermometer |
 
-Limits for stability are this test's own choice, not from the datasheet.
-
-**Command, on the board, after the I²C scan and with the sensor app running:**
-
-```
-python3 -m avyukt_edge.check_sensors --file ~/ArduinoApps/avyukt-sensors/data/sensors.json --seconds 60
-```
-
-**Simulated only, not evidence for this sensor:** the conversion reproduces the datasheet's example, and faults were tested with a pretend bus.
+**Command, on the board:** `python3 -m avyukt_edge.check_sensors --file ~/ArduinoApps/avyukt-sensors/data/sensors.json --seconds 60`. [Later readings](../bmp280/2026-12-24-both-sensors.txt)

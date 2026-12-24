@@ -1,6 +1,6 @@
 # AVYUKT — Hardware Reference, Pin Safety & BMP280 Contract
 
-> **Status: see [HARDWARE_VERIFICATION_REPORT.md](./HARDWARE_VERIFICATION_REPORT.md). Only an LED test has run on the board; the sensors are wired according to the owner, not verified.** Board facts are referenced from official **Arduino UNO Q (`SKU: ABX00162`)** documentation (`docs.arduino.cc/hardware/uno-q/`, `ABX00162-datasheet.pdf`, and the UNO Q user manual). Check official docs again before wiring.
+> **Status: see [HARDWARE_VERIFICATION_REPORT.md](./HARDWARE_VERIFICATION_REPORT.md). Both sensors delivered readings on 2026-12-24.** Board facts are referenced from official **Arduino UNO Q (`SKU: ABX00162`)** documentation (`docs.arduino.cc/hardware/uno-q/`, `ABX00162-datasheet.pdf`, and the UNO Q user manual). Check official docs again before wiring.
 
 ---
 
@@ -54,7 +54,7 @@ Both I²C buses belong to the STM32U585 microcontroller, so Python on Linux cann
 ```
 
 - **Implemented:** `SensorFile` parses the file, checks staleness (`max_age_s = 120 s`), checks BMP280 datasheet bounds (`-40..85 °C`, `300..1100 hPa`), reports `OK`/`STALE`/`IMPLAUSIBLE`/`UNAVAILABLE` in heartbeats, and never crashes or blocks camera processing.
-- **Written, not hardware-tested:** the microcontroller sketch for BMP280 and BH1750 and the Python `Bridge` writer, see [MCU_INTEGRATION.md](./MCU_INTEGRATION.md).
+- **Running on the board since 2026-12-24:** the microcontroller sketch for BMP280 and BH1750 and the Python `Bridge` writer, see [MCU_INTEGRATION.md](./MCU_INTEGRATION.md).
 - **BH1750 (light, optional):** read from an optional `light` part of the same file, only once a sensor has been found.
 - **Important:** The BMP280 measures temperature and pressure only — **not humidity or visibility** — and AVYUKT **never** uses it to decide on a hazard.
 

@@ -1,23 +1,6 @@
 # Hardware verification report
 
-**2026-12-24. The hardware is not verified.** The board refuses the login (`Permission denied (publickey,password)`), so nothing on it could be read today. No reading below is invented. Simulated tests are not counted.
-
-| Component | Test | Result | Evidence | Status |
-|---|---|---|---|---|
-| UNO Q | Board access | Answers on Wi-Fi, login refused | 24 Dec: pings 36 to 804 ms; again at 22:20; `SSH-2.0-OpenSSH_10.0p2 Debian-7`; host key the same as on 23 Dec | PARTIALLY_VERIFIED |
-| Power | Supply verification | Label and voltage unknown | Reported by the owner as a USB-C wall charger. Nothing measured. The first load test was stopped over the power supply | NOT_TESTED |
-| BMP280 | Real readings | None | Wiring reported by the owner | BLOCKED |
-| BH1750 | Real readings | None | It is not certain that it is connected | BLOCKED |
-| I²C | Actual device scan | Not run | Scanner tested only with a pretend bus on a laptop | BLOCKED |
-| MCU | Firmware execution | LED sketch ran | 23 Dec: written, read back and compared; the owner saw LED3 blink. Today's firmware is unknown | PARTIALLY_VERIFIED |
-| MCU-Linux | Communication | LED calls worked | 23 Dec: 1,000 of 1,000 calls correct, median 7.1 ms. No sensor message, timeout or restart tested | PARTIALLY_VERIFIED |
-| Phone camera | Real frames | None | 24 Dec: nothing answered on port 8080 of the hotspot | NOT_TESTED |
-| Phone GPS | Real location | None | | NOT_TESTED |
-| Edge | Actual processing | Not on the board | Runs on a laptop only | BLOCKED |
-| Backend | Actual event delivery | No event from hardware | Works with simulated events | BLOCKED |
-| Rider | Real warning pipeline | No real position or hazard | Works with simulated rides | BLOCKED |
-
-The ping times vary a lot. That is common on a phone hotspot, but the delay should be measured during the camera test.
+**The current status of every component is in [testing/test_summary.md](../testing/test_summary.md)**, with readings and logs. In short, on 2026-12-24: board, microcontroller and I²C work, both sensors deliver real readings, and camera, phone and supply voltage are not tested.
 
 ## What cannot be verified
 

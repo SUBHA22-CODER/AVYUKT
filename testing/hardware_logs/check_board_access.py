@@ -46,6 +46,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--network", help="first three numbers, if the board is elsewhere")
     args = parser.parse_args()
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     print(datetime.now().astimezone().isoformat(timespec="seconds"))
     networks = [args.network] if args.network else own_networks()
     with ThreadPoolExecutor(64) as pool:

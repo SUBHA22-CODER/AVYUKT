@@ -27,7 +27,8 @@ States: `NOT_STARTED`, `IN_PROGRESS`, `BLOCKED`, `IMPLEMENTED`, `TESTED` (on a l
 | Curves, slow riding, sideways camera, unmeasured camera | TESTED in simulation | `mobile.py`, `motion.py`, `location.py` | 26 tests | Real rides | Mounted footage |
 | Phone telemetry | TESTED with written files | `telemetry.py` | Included above | No app sends motion sensors live | Choose a recording app |
 | Start by itself on the board | NOT_STARTED | | | | After the login works |
-| Reach the board | BLOCKED | | No USB connection; SSH refuses without password or key | | Owner installs a key |
+| Reach the board | HARDWARE_VERIFIED | | Login with a key | | |
+| BMP280, BH1750, microcontroller link | HARDWARE_VERIFIED for reading | `mcu/avyukt-sensors` | 12 of 12 real readings each | Reaction to warmth and light, long run | Owner touches and covers the sensors |
 
 ## Final checks on 2026-12-24, laptop, simulated input
 
@@ -47,13 +48,13 @@ One mobile demo run failed with `401`, because two demos were started on one por
 |---|---|---|
 | 1 | Software modules / hardware connections | TESTED / BLOCKED |
 | 2 | Unfinished implementation | IN_PROGRESS |
-| 3 | Real BMP280 and BH1750 readings | BLOCKED: board not reachable |
+| 3 | Real BMP280 and BH1750 readings | HARDWARE_VERIFIED: 25.5 °C, 1015.7 hPa, 16.7 lx |
 | 4 | Phone camera stream | BLOCKED: needs the phone |
 | 5 | Microcontroller to Linux | HARDWARE_VERIFIED for the LED test only (2026-12-23), not for sensors |
 | 6 | Edge to backend | TESTED |
 | 7 | Database | TESTED on SQLite and PostgreSQL |
 | 8 | Relevance and rider warning | TESTED |
-| 9 | Dashboard with actual data | BLOCKED: only simulated data exists |
+| 9 | Dashboard with actual data | Real sensor values reach the backend; the camera is still simulated |
 | 10 | End-to-end demonstration | TESTED as simulation; BLOCKED with hardware |
 | 11 | Faults fixed and tests repeated | TESTED |
 | 12 | Final validation report | NOT_STARTED: needs 3, 4, 9 and 10 |

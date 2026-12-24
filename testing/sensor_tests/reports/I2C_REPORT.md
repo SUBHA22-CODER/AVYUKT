@@ -1,20 +1,23 @@
 # I²C bus and wiring
 
-**Status: BLOCKED** (2026-12-24, 22:20 +05:30). The board refuses the login, so no scan was run and **no address was detected**.
+**Status: VERIFIED** (2026-12-24, 22:47 +05:30), by a scan on the real microcontroller.
 
 | Question | Answer |
 |---|---|
-| Board reachable | Yes. Host key is the known one ([log](../../hardware_logs/2026-12-24-board-access.txt)) |
-| Devices found | None looked for |
-| Expected | `0x76` or `0x77` (BMP280), `0x23` or `0x5C` (BH1750). No conflict between them is possible |
-| Wiring | D20 SDA, D21 SCL, reported by the owner. Not verified, nothing was rewired |
+| Devices found | `0x23` (BH1750) and `0x76` (BMP280), nothing else ([output](../i2c_scan/2026-12-24-scan.txt)) |
+| Conflict | None, the addresses differ |
+| Bus | `Wire`, D20 SDA, D21 SCL. No Linux bus was scanned |
+| Wiring | Works. Nothing was rewired |
 
-**Bus:** the header pins belong to the microcontroller (`Wire`). Linux cannot reach them, so no Linux bus is scanned.
+**Command, on the board:** `arduino-app-cli app start --no-prepare --verbose ~/ArduinoApps/avyukt-i2c-scanner`, then `arduino-app-cli monitor`.
 
-## Test, once the login works
+## Recovery audit before flashing
 
-1. `scripts/board/audit.sh`, read only: power messages, installed packages, present sketch.
-2. Recovery audit: compare the board's base firmware with the package's copy. **If they differ, starting any app would rewrite it, and the test stops here.**
-3. Run `mcu/avyukt-i2c-scanner` once. Output goes to `testing/sensor_tests/i2c_scan/`.
+| Check | Result |
+|---|---|
+| What an upload writes | The sketch area from `0x08100000`. The base firmware only if it differs from the package's `.elf` file |
+| Base firmware on the chip | Identical to that file: 0 of 265,460 bytes different, before the upload |
+| Full backup | 2 MB, read before the upload, kept on the board and on the laptop. SHA-256 starts with `5dee21ec`. Restoring it was never tried |
+| Way back | LED test app, proven on 2026-12-23 |
 
-Verified if both expected addresses answer. Way back: the LED test app, proven on 2026-12-23.
+My first comparison said STOP. It used the package's `.bin` file, which differs from the `.elf` in one byte. The upload does not use the `.bin`. Repeat with `testing/hardware_logs/backup_mcu.sh` and `compare_base.py`.

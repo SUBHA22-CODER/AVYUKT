@@ -1,18 +1,14 @@
 # BH1750, light
 
-**Status: BLOCKED** (2026-12-24). The board refuses the login. **There is no physical reading.** It is also not certain that this sensor is connected.
+**Status: PARTIALLY_VERIFIED** (2026-12-24). It measures. Missing: a clear change when it is covered and lit. As the chip has no identity register, that change is the real proof.
 
-| Check | Result | Passes if |
-|---|---|---|
-| Address | None | `0x23` or `0x5C` answers |
-| Start | None | Accepts its commands and returns two bytes |
-| Light | None | Near 0 when covered, higher in the room, higher again under a lamp |
-| Stability | None | 60 s of constant light without a fault |
+| Check | Result |
+|---|---|
+| Address | `0x23` |
+| Light | 15.8 to 17.5 lx, plausible for a room in the evening |
+| Stability | 16.7 lx in 12 of 12 readings in 60 s, together with the BMP280 |
+| Errors | 0 |
+| Reaction to hand and lamp | **NOT_TESTED** |
+| Accuracy | **NOT_TESTED**, no light meter |
 
-The chip has no identity register. The address together with light values that follow the lamp and the hand is the only evidence.
-
-**Command:** the same as for the BMP280, both sensors are read together:
-
-```
-python3 -m avyukt_edge.check_sensors --file ~/ArduinoApps/avyukt-sensors/data/sensors.json --seconds 60
-```
+Same command and [log](../bmp280/2026-12-24-both-sensors.txt) as the BMP280: both are read together.

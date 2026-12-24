@@ -1,6 +1,6 @@
 # Microcontroller and sensors
 
-> **Status: not hardware-tested.** The Python side is unit-tested. The sketches were compiled for a laptop against a pretend I²C bus. They have **not** been compiled for the UNO Q, flashed, or used with a real sensor.
+> **Status, 2026-12-24: works on the UNO Q** with a real BMP280 at `0x76` and BH1750 at `0x23`. Faults, restarts and long runs were tested only with a pretend bus. See [the test summary](../testing/test_summary.md).
 
 ## The path
 
