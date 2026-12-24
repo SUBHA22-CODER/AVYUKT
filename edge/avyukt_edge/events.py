@@ -18,6 +18,37 @@ def severity(state, visibility_class=None, lane_occupied=None) -> str:
     return "MEDIUM"
 
 
+def event_payload(node, event_type, state, confidence, observed_at, expires_at,
+                  detector_version, event_id=None, **details) -> dict:
+    """One event in format 2.0. details replaces any of the defaults below."""
+    everyone = event_type == "visibility_degradation"
+    return {
+        "schema_version": "2.0",
+        "event_id": event_id or str(uuid.uuid4()),
+        "node_id": node["node_id"],
+        "camera_id": node.get("camera_id"),
+        "event_type": event_type,
+        "severity": severity(
+            state, details.get("visibility_class"), details.get("lane_occupied")),
+        "source_type": "roadside_camera",
+        "latitude": node.get("latitude"),
+        "longitude": node.get("longitude"),
+        "location_quality": "NODE_POSITION",
+        "simulated": node.get("simulated", False),
+        "road_direction_deg": None if everyone else node.get("road_direction_deg"),
+        "affects_all_directions": everyone,
+        "confidence": confidence,
+        "validation_state": state,
+        "detector_version": detector_version,
+        "observed_at": _iso(observed_at),
+        "created_at": _iso(observed_at),
+        "expires_at": _iso(expires_at),
+        "visibility_class": None,
+        "object_label": None,
+        "lane_occupied": None,
+    } | details
+
+
 @dataclass
 class _Entry:
     event_id: str
@@ -51,32 +82,9 @@ class EventLedger:
         signature = (state, details.get("visibility_class"))
         if entry and entry.signature == signature and now - entry.sent_at < self._renew:
             return
-        everyone = event_type == "visibility_degradation"
-        payload = {
-            "schema_version": "2.0",
-            "event_id": entry.event_id if entry else str(uuid.uuid4()),
-            "node_id": self._node["node_id"],
-            "camera_id": self._node.get("camera_id"),
-            "event_type": event_type,
-            "severity": severity(
-                state, details.get("visibility_class"), details.get("lane_occupied")),
-            "source_type": "roadside_camera",
-            "latitude": self._node["latitude"],
-            "longitude": self._node["longitude"],
-            "location_quality": "NODE_POSITION",
-            "simulated": self._node.get("simulated", False),
-            "road_direction_deg": None if everyone else self._node["road_direction_deg"],
-            "affects_all_directions": everyone,
-            "confidence": confidence,
-            "validation_state": state,
-            "detector_version": detector_version,
-            "observed_at": _iso(now),
-            "created_at": _iso(now),
-            "expires_at": _iso(now + self._ttl),
-            "visibility_class": None,
-            "object_label": None,
-            "lane_occupied": None,
-        } | details
+        payload = event_payload(
+            self._node, event_type, state, confidence, now, now + self._ttl,
+            detector_version, entry.event_id if entry else None, **details)
         self._entries[key] = _Entry(
             payload["event_id"], signature, now, now + self._ttl, payload
         )

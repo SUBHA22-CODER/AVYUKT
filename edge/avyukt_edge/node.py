@@ -1,4 +1,4 @@
-"""Roadside node: camera in, hazard events and heartbeats out.
+"""Node, fixed or on a motorcycle: camera in, hazard events and heartbeats out.
 
     python -m avyukt_edge.node --config ../config/node.json
 
@@ -27,6 +27,9 @@ from .camera import (
 )
 from .detection import YoloxDetector
 from .events import EventLedger
+from .location import LocationFile, RecordedLocation
+from .mobile import MobilePipeline
+from .motion import CameraGeometry
 from .obstruction import ObstructionConfig, ObstructionMonitor
 from .publisher import HttpTransport, Publisher
 from .sensors import SensorFile
@@ -66,6 +69,10 @@ class NodeConfig:
     visibility_reference: Path | None = None
     model: Path | None = None
     sensor_file: Path | None = None
+    # Mobile only: hfov_deg, height_m and horizon, and the file with the phone's GPS.
+    camera: dict | None = None
+    location_file: Path | None = None
+    detector_runtime: str = "opencv"
     visibility_confirm_s: float = 5.0
     obstruction: ObstructionConfig = ObstructionConfig()
     visibility: VisibilityConfig = VisibilityConfig()
@@ -84,9 +91,12 @@ class NodeConfig:
             wrong = [n for n in FIXED_CAMERA_ONLY if getattr(self, n) is not None]
             if wrong:
                 raise ValueError(f"only a fixed camera can use: {', '.join(wrong)}")
+            CameraGeometry(**(self.camera or {}))
             return
         if self.mode != "roadside":
             raise ValueError("mode must be 'roadside' or 'mobile'")
+        if self.camera is not None or self.location_file is not None:
+            raise ValueError("camera and location_file are for a moving camera only")
         if self.latitude is None or self.longitude is None:
             raise ValueError("a roadside node needs latitude and longitude")
         if not (-90 <= self.latitude <= 90 and -180 <= self.longitude <= 180):
@@ -108,7 +118,7 @@ class NodeConfig:
         path = Path(path)
         data = json.loads(path.read_text(encoding="utf-8"))
         data = {"latitude": None, "longitude": None} | data
-        for name in ("visibility_reference", "model", "sensor_file"):
+        for name in ("visibility_reference", "model", "sensor_file", "location_file"):
             if data.get(name):
                 data[name] = path.parent / data[name]
         data["obstruction"] = ObstructionConfig(**data.get("obstruction", {}))
@@ -221,9 +231,15 @@ class Pipeline:
 
 
 class Node:
-    def __init__(self, config: NodeConfig, source, transport):
+    def __init__(self, config: NodeConfig, source, transport, location=None):
+        """location replaces the settings' location_file, for recorded rides."""
         self._cfg = config
-        detector = YoloxDetector(config.model) if config.model else None
+        mobile = config.mode == "mobile"
+        detector = None
+        if config.model:
+            # A moving camera also uses weak detections, to keep hold of an object.
+            detector = YoloxDetector(config.model, min_score=0.1 if mobile else 0.35,
+                                     runtime=config.detector_runtime)
         reference = (
             VisibilityReference.load(config.visibility_reference)
             if config.visibility_reference else None
@@ -231,7 +247,13 @@ class Node:
         self._detector_version = detector.version if detector else None
         self._reader = CameraReader(source, CameraConfig(sample_fps=config.sample_fps))
         self._publisher = Publisher(transport, self.heartbeat)
-        self._pipeline = Pipeline(config, self._publisher.publish, detector, reference)
+        if mobile:
+            if location is None and config.location_file:
+                location = LocationFile(config.location_file)
+            self._pipeline = MobilePipeline(
+                config, self._publisher.publish, detector, location)
+        else:
+            self._pipeline = Pipeline(config, self._publisher.publish, detector, reference)
         self._sensor = SensorFile(config.sensor_file) if config.sensor_file else None
         self._process = psutil.Process()
         self._process.cpu_percent()  # the first call only sets the baseline
@@ -297,6 +319,7 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--config", required=True)
     parser.add_argument("--file", help="recorded clip to play in real time")
+    parser.add_argument("--location", help="recorded fixes that belong to --file (mobile only)")
     parser.add_argument("--loop", action="store_true", help="repeat --file until stopped")
     args = parser.parse_args(argv)
     key, url = os.environ.get("AVYUKT_NODE_KEY"), os.environ.get("AVYUKT_CAMERA_URL")
@@ -311,7 +334,10 @@ def main(argv=None) -> int:
             VideoFileSource(args.file, realtime=True, loop=args.loop)
             if args.file else NetworkStreamSource(url)
         )
-        node = Node(config, source, HttpTransport(config.backend_url, key))
+        if args.location and not (args.file and config.mode == "mobile"):
+            raise ValueError("--location needs --file and a mobile node")
+        location = RecordedLocation(args.location) if args.location else None
+        node = Node(config, source, HttpTransport(config.backend_url, key), location)
     except (OSError, ValueError, TypeError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 2

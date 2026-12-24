@@ -83,10 +83,10 @@ class Road:
         x0, x1 = thing.across - thing.width / 2, thing.across + thing.width / 2
         top = CAMERA_HEIGHT - thing.height
         p = self.project(t, [[x, y, z] for x in (x0, x1) for y in (top, CAMERA_HEIGHT)])
-        (l, u), (r, d) = p.min(0), p.max(0)
-        if r < 5 or l > W - 5 or d < 5 or u > H - 5:
+        (left, u), (r, d) = p.min(0), p.max(0)
+        if r < 5 or left > W - 5 or d < 5 or u > H - 5:
             return None
-        return max(l, 0), max(u, 0), min(r, W), min(d, H)
+        return max(left, 0), max(u, 0), min(r, W), min(d, H)
 
     def frame(self, t):
         rays = np.stack(np.meshgrid((np.arange(W) - W / 2) / FOCAL,
@@ -143,9 +143,17 @@ class Road:
             source[8:24, 8:62] = 110
             alpha = np.ones((60, 70), np.float32)
         h, w = source.shape[:2]
-        m = cv2.getPerspectiveTransform(np.float32([[0, 0], [w, 0], [w, h], [0, h]]), corners)
+        # Work on the part of the picture the thing covers.
+        left, up = np.maximum(np.floor(corners.min(0)).astype(int) - 2, 0)
+        right, low = np.minimum(np.ceil(corners.max(0)).astype(int) + 3, (W, H))
+        if right <= left or low <= up:
+            return
         flags = cv2.INTER_AREA if corners[1, 0] - corners[0, 0] < w else cv2.INTER_LINEAR
-        picture = cv2.warpPerspective(source.astype(np.float32), m, (W, H), flags=flags)
-        mask = cv2.warpPerspective(alpha.astype(np.float32), m, (W, H), flags=flags)
-        image[:] = image * (1 - mask[..., None]) + picture * mask[..., None]
-        depth[mask > 0.5] = z
+        corners = corners - np.float32([left, up])
+        size = (int(right - left), int(low - up))
+        m = cv2.getPerspectiveTransform(np.float32([[0, 0], [w, 0], [w, h], [0, h]]), corners)
+        picture = cv2.warpPerspective(source.astype(np.float32), m, size, flags=flags)
+        mask = cv2.warpPerspective(alpha.astype(np.float32), m, size, flags=flags)
+        part = image[up:low, left:right]
+        part[:] = part * (1 - mask[..., None]) + picture * mask[..., None]
+        depth[up:low, left:right][mask > 0.5] = z
