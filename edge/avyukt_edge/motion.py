@@ -70,6 +70,8 @@ class JudgeConfig:
     # Half the lane, less the overlap an object needs before it matters.
     path_half_width_m: float = 1.25
     edge_px: float = 3.0
+    # A nearing object keeps its shape. One coming out from behind another does not.
+    max_shape_change: float = 0.25  # of height divided by width, within the window
     box_error_px: float = 1.5  # expected error of a box height
 
 
@@ -83,6 +85,7 @@ class _Sample:
     metres_per_pixel: float
     below_horizon_px: float  # where the object meets the road
     expected_below_px: float  # the same, if it had the typical height
+    log_shape: float
 
 
 class Judge:
@@ -118,6 +121,10 @@ class Judge:
             return Sighting(Motion.UNKNOWN, "FEW_SAMPLES", len(samples))
         if samples[-1].travelled - samples[0].travelled < cfg.min_travel_m:
             return Sighting(Motion.UNKNOWN, "BIKE_TOO_SLOW", len(samples))
+        times = np.array([a.time for a in samples])
+        trend = np.polyfit(times - times[0], [a.log_shape for a in samples], 1)[0]
+        if abs(trend) * (times[-1] - times[0]) > cfg.max_shape_change:
+            return Sighting(Motion.UNKNOWN, "SHAPE_CHANGES", len(samples))
         return self._decide(samples, *self._scale(contacts))
 
     @staticmethod
@@ -145,7 +152,8 @@ class Judge:
                        ((x1 + x2) / 2 - width / 2) / focal * range_m,
                        (x2 - x1) / 2 / focal * range_m, range_m / (y2 - y1),
                        y2 - self._geometry.horizon * height - horizon_offset_px,
-                       focal * self._geometry.height_m / range_m)
+                       focal * self._geometry.height_m / range_m,
+                       float(np.log((y2 - y1) / max(x2 - x1, 1.0))))
 
     def _decide(self, samples, scale, scale_error) -> Sighting:
         cfg = self._cfg

@@ -158,3 +158,31 @@ def test_measured_shake_is_removed_from_the_road_contact():
             result = judge.update(track, 14 * t, (W, H), horizon_offset_px=shift)
         ranges.append(result.range_m)
     assert ranges[0] == pytest.approx(ranges[1])
+
+
+def hidden_ride(road, hide, seed=0):
+    """Like ride(), but hide(t, box) may cut the box or return None."""
+    rng, tracker, judge, found = np.random.default_rng(seed), Tracker(), Judge(GEOMETRY), set()
+    for t in np.arange(0, 5, 0.2):
+        box = road.box(road.things[0], t)
+        box = hide(t, box) if box else None
+        seen = [Detection("car", 0.8, tuple(np.array(box) + rng.normal(0, 1, 4)))] if box else []
+        for track in tracker.update(seen, t):
+            if track.last_seen == t:
+                found.add(judge.update(track, road.travelled(t), (W, H)).motion)
+    return found
+
+
+def test_stopped_car_hidden_for_a_moment_is_still_found():
+    found = hidden_ride(Road(14, [Thing(62)]), lambda t, box: None if 1 < t < 2 else box)
+    assert Motion.STATIONARY in found
+
+
+def test_car_keeping_pace_that_slowly_comes_into_view_is_not_stationary():
+    """Its box grows because less of it is hidden, not because it gets closer."""
+    def lower_part_hidden(t, box):
+        x1, y1, x2, y2 = box
+        return x1, y1, x2, y1 + (y2 - y1) * min(1, 0.4 + 0.15 * t)
+    for seed in range(10):
+        found = hidden_ride(Road(14, [Thing(20, 14)]), lower_part_hidden, seed)
+        assert Motion.STATIONARY not in found
