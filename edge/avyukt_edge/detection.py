@@ -29,14 +29,64 @@ class Detector(Protocol):
     def detect(self, image: np.ndarray) -> list[Detection]: ...
 
 
-class YoloxDetector:
-    """YOLOX exported to ONNX, run by OpenCV on the CPU."""
+def non_max_suppression(corners, scores, iou_limit) -> list[int]:
+    """Indexes of the boxes to keep, best first. Same result as OpenCV's NMSBoxes."""
+    order = np.argsort(-scores, kind="stable")
+    areas = np.prod(corners[:, 2:] - corners[:, :2], axis=1)
+    keep = []
+    while len(order):
+        best, rest = order[0], order[1:]
+        keep.append(int(best))
+        overlap = np.minimum(corners[best, 2:], corners[rest, 2:]) - np.maximum(
+            corners[best, :2], corners[rest, :2])
+        shared = np.prod(np.maximum(overlap, 0), axis=1)
+        order = rest[shared <= iou_limit * (areas[best] + areas[rest] - shared)]
+    return keep
 
-    def __init__(self, model_path, min_score=0.35, nms_iou=0.45, input_size=416):
+
+class OpenCvRuntime:
+    """Needs an OpenCV that was built with its dnn module."""
+
+    def __init__(self, path):
+        self._net = cv2.dnn.readNetFromONNX(str(path))
+
+    def __call__(self, batch):
+        self._net.setInput(batch)
+        return self._net.forward()
+
+
+class OrtRuntime:
+    """ONNX Runtime. Needed on the UNO Q, whose OpenCV has no dnn module."""
+
+    def __init__(self, path, threads=2):
+        import onnxruntime
+        onnxruntime.disable_telemetry_events()
+        options = onnxruntime.SessionOptions()
+        options.intra_op_num_threads = threads
+        self._session = onnxruntime.InferenceSession(
+            str(path), options, providers=["CPUExecutionProvider"])
+        self._input = self._session.get_inputs()[0].name
+
+    def __call__(self, batch):
+        return self._session.run(None, {self._input: batch})[0]
+
+
+RUNTIMES = {"opencv": OpenCvRuntime, "onnxruntime": OrtRuntime}
+
+
+class YoloxDetector:
+    """YOLOX exported to ONNX, run on the CPU by a replaceable runtime."""
+
+    def __init__(self, model_path, min_score=0.35, nms_iou=0.45, input_size=416,
+                 runtime="opencv"):
         path = Path(model_path)
         if not path.is_file():
             raise FileNotFoundError(f"detector model not found: {path}")
-        self._net = cv2.dnn.readNetFromONNX(str(path))
+        if isinstance(runtime, str):
+            if runtime not in RUNTIMES:
+                raise ValueError(f"detector runtime must be one of: {', '.join(RUNTIMES)}")
+            runtime = RUNTIMES[runtime](path)
+        self._run = runtime
         self._size = input_size
         self._min_score = min_score
         self._nms_iou = nms_iou
@@ -54,8 +104,8 @@ class YoloxDetector:
         resized = cv2.resize(image, (round(width * scale), round(height * scale)))
         padded = np.full((self._size, self._size, 3), 114, np.uint8)
         padded[: resized.shape[0], : resized.shape[1]] = resized
-        self._net.setInput(cv2.dnn.blobFromImage(padded))
-        return self._decode(self._net.forward()[0], scale, width, height)
+        batch = padded.transpose(2, 0, 1)[None].astype(np.float32)
+        return self._decode(self._run(batch)[0], scale, width, height)
 
     def _decode(self, output, scale, width, height):
         classes = list(LANE_CLASSES)
@@ -71,13 +121,10 @@ class YoloxDetector:
         size = np.exp(output[:, 2:4]) * stride / scale
         corners = np.concatenate([centre - size / 2, centre + size / 2], 1)
         corners = corners.clip(0, [width, height, width, height])
-        boxes = np.concatenate([corners[:, :2], corners[:, 2:] - corners[:, :2]], 1)
         # Suppressing across classes stops one vehicle being both car and truck.
-        chosen = cv2.dnn.NMSBoxes(
-            boxes.tolist(), score.tolist(), self._min_score, self._nms_iou
-        )
+        chosen = non_max_suppression(corners, score, self._nms_iou)
         return [
             Detection(LANE_CLASSES[classes[best[i]]], float(score[i]),
                       tuple(float(v) for v in corners[i]))
-            for i in np.array(chosen).flatten()
+            for i in chosen
         ]
