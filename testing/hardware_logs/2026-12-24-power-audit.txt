@@ -1,0 +1,151 @@
+
+== time
+2026-12-24T18:09:41+00:00
+2026-12-24 17:51:43
+ 18:09:41 up 17 min,  2 users,  load average: 0.08, 0.17, 0.29
+
+== starts, newest last
+IDX BOOT ID                          FIRST ENTRY                 LAST ENTRY
+ -7 2a2fad36fb3b424593c4c80670afc390 Wed 2026-12-23 16:45:15 UTC Wed 2026-12-23 19:01:11 UTC
+ -6 d9785463c1734a7797cbe6f9e6ac74d5 Wed 2026-12-23 19:01:42 UTC Wed 2026-12-23 19:29:14 UTC
+ -5 6a804cb76f224d3eb1592c05e83ce0c8 Wed 2026-12-23 19:30:03 UTC Thu 2026-12-24 06:39:57 UTC
+ -4 837aad00773e4df5af8b6b691560fb37 Thu 2026-12-24 06:43:10 UTC Thu 2026-12-24 11:23:34 UTC
+ -3 e6d5d2291265488b8d32a194f048ca85 Thu 2026-12-24 11:38:31 UTC Thu 2026-12-24 12:38:08 UTC
+ -2 8ba934ceb5a74392853c470acc25ee37 Thu 2026-12-24 12:38:20 UTC Thu 2026-12-24 15:02:10 UTC
+ -1 224adc57ed2b40e599d4ffb94c07a414 Thu 2026-12-24 15:03:15 UTC Thu 2026-12-24 17:44:44 UTC
+  0 d7b5f6b2f75d40a9b7a09b4ad0e3bf66 Thu 2026-12-24 17:48:34 UTC Thu 2026-12-24 18:09:41 UTC
+
+== each start: clock at start, repair, orderly end, kernel faults
+-7 |  | repair 0 | orderly end 0 | faults 12
+-6 | system clock to 1970-01-01T00:00:11 | repair 1 | orderly end 0 | faults 6
+-5 | system clock to 1970-01-01T00:00:11 | repair 1 | orderly end 0 | faults 12
+-4 | system clock to 1970-01-01T00:00:11 | repair 1 | orderly end 0 | faults 6
+-3 | system clock to 1970-01-01T00:00:11 | repair 1 | orderly end 0 | faults 12
+-2 | system clock to 1970-01-01T00:27:46 | repair 1 | orderly end 0 | faults 12
+-1 | system clock to 1970-01-01T00:00:11 | repair 1 | orderly end 0 | faults 12
+0 | system clock to 1970-01-01T00:00:12 | repair 1 | orderly end 6 | faults 42
+
+== previous start: kernel messages at warning level or above
+      6 Uno kernel: q6asm-dai ab00000.remoteproc:glink-edge:apr:service@7:dais: DEBUG: q6asm_dai_prepare: pcm size 19200 period 2 period_sz 2400 vs 9600 rate 48000 ch 2
+      4 Uno kernel: q6asm-dai ab00000.remoteproc:glink-edge:apr:service@7:dais: DEBUG: q6asm_dai_prepare: pcm size 491520 period 8 period_sz 1920 vs 61440 rate 48000 ch 8
+      2 Uno kernel: q6routing ab00000.remoteproc:glink-edge:apr:service@8:routing: Found Matching Copp 0x0
+      2 Uno kernel: q6asm-dai ab00000.remoteproc:glink-edge:apr:service@7:dais: DEBUG: q6asm_dai_prepare: pcm size 53760 period 8 period_sz 3360 vs 6720 rate 48000 ch 1
+      2 Uno kernel: bcdVersion must be 0x0100, stored in Little Endian order. Userspace driver should be fixed, accepting 0x0001 for compatibility.
+      1 Uno systemd-journald[250]: File /var/log/journal/a3cfdcbfa9ad463e89f8a1f9bd9a5dd4/system.journal corrupted or uncleanly shut down, renaming and replacing.
+      1 Uno kernel: va_macro a730000.codec: qcom,dmic-sample-rate dt entry missing
+      1 Uno kernel: PM: genpd: Not disabling unused power domains
+      1 Uno kernel: pm4125_codec 1c40000.spmi:pmic@0:codec: missing qcom,mbhc-buttons-vthreshold-microvolt entry
+      1 Uno kernel:  MultiMedia1: ASoC: no backend DAIs enabled for MultiMedia1, possibly missing ALSA mixer-based routing or UCM profile
+      1 Uno kernel: msm_dsi 5e94000.dsi: supply refgen not found, using dummy regulator
+      1 Uno kernel: clk: Not disabling unused clocks
+      1 Uno kernel: Bluetooth: hci0: Frame reassembly failed (-84)
+      1 Uno kernel: ath10k_snoc c800000.wifi: unhandled tx completion status 5
+      1 Uno kernel: ath10k_snoc c800000.wifi: supply vdd-3.3-ch1 not found, using dummy regulator
+      1 Uno kernel: adreno 5900000.gpu: supply vdd not found, using dummy regulator
+      1 Uno kernel: adreno 5900000.gpu: supply vddcx not found, using dummy regulator
+
+== previous start: last 12 kernel messages
+Dec 24 17:18:50 Uno kernel: vethfe33974: renamed from eth0
+Dec 24 17:18:51 Uno kernel: br-07fd732041f1: port 1(veth104de2b) entered disabled state
+Dec 24 17:18:51 Uno kernel: veth104de2b (unregistering): left allmulticast mode
+Dec 24 17:18:51 Uno kernel: veth104de2b (unregistering): left promiscuous mode
+Dec 24 17:18:51 Uno kernel: br-07fd732041f1: port 1(veth104de2b) entered disabled state
+Dec 24 17:20:36 Uno kernel: br-df25b0a9ceca: port 1(vethc73400a) entered blocking state
+Dec 24 17:20:36 Uno kernel: br-df25b0a9ceca: port 1(vethc73400a) entered disabled state
+Dec 24 17:20:36 Uno kernel: vethc73400a: entered allmulticast mode
+Dec 24 17:20:36 Uno kernel: vethc73400a: entered promiscuous mode
+Dec 24 17:20:36 Uno kernel: eth0: renamed from veth60620ca
+Dec 24 17:20:36 Uno kernel: br-df25b0a9ceca: port 1(vethc73400a) entered blocking state
+Dec 24 17:20:36 Uno kernel: br-df25b0a9ceca: port 1(vethc73400a) entered forwarding state
+
+== all starts: power, heat, watchdog, USB
+      1 17:49:00 Uno kernel: usb_vbus: disabling
+
+== reason for the start, if the boot loader passes one on
+ls: cannot open directory '/sys/fs/pstore': Permission denied
+
+== crash records
+ls: cannot access '/var/crash': No such file or directory
+/var/lib/systemd/coredump:
+total 8
+drwxr-xr-x  2 root root 4096 Dec 10  2025 .
+drwxr-xr-x 13 root root 4096 Dec 10  2025 ..
+
+/var/lib/systemd/pstore:
+total 8
+drwxr-xr-x  2 root root 4096 Dec 10  2025 .
+drwxr-xr-x 13 root root 4096 Dec 10  2025 ..
+
+== watchdog, status files only
+/sys/class/watchdog/watchdog0
+  identity qcom_wdt
+  state inactive
+  status 0x0
+  bootstatus 0
+  timeout 30
+
+== power supply, USB-C, hwmon, ADC interfaces
+/sys/class/power_supply:
+
+/sys/class/typec:
+port0
+
+/sys/class/usb_power_delivery:
+
+/sys/class/usb_role:
+4e00000.usb-role-switch
+/sys/class/hwmon/hwmon0 mapss_thermal
+temp1_input 
+/sys/class/hwmon/hwmon1 video_thermal
+temp1_input 
+/sys/class/hwmon/hwmon10 ath10k_hwmon
+temp1_input 
+/sys/class/hwmon/hwmon2 wlan_thermal
+temp1_input 
+/sys/class/hwmon/hwmon3 cpuss0_thermal
+temp1_input 
+/sys/class/hwmon/hwmon4 cpuss1_thermal
+temp1_input 
+/sys/class/hwmon/hwmon5 mdm0_thermal
+temp1_input 
+/sys/class/hwmon/hwmon6 mdm1_thermal
+temp1_input 
+/sys/class/hwmon/hwmon7 gpu_thermal
+temp1_input 
+/sys/class/hwmon/hwmon8 hm_center_thermal
+temp1_input 
+/sys/class/hwmon/hwmon9 camera_thermal
+temp1_input 
+
+== thermal zones: value and limits, thousandths of a degree
+mapss-thermal 36600 | passive 90000 | passive 95000 | critical 110000
+video-thermal 35700 | passive 90000 | passive 95000 | critical 110000
+wlan-thermal 35700 | passive 90000 | passive 95000 | critical 110000
+cpuss0-thermal 37300 | passive 90000 | passive 95000 | critical 110000
+cpuss1-thermal 37300 | passive 90000 | passive 95000 | critical 110000
+mdm0-thermal 35400 | passive 90000 | passive 95000 | critical 110000
+mdm1-thermal 36600 | passive 90000 | passive 95000 | critical 110000
+gpu-thermal 35400 | passive 90000 | passive 95000 | critical 110000
+hm-center-thermal 37600 | passive 90000 | passive 95000 | critical 110000
+camera-thermal 35400 | passive 90000 | passive 95000 | critical 110000
+
+== cooling devices in use
+devfreq-5900000.gpu 0 of 3
+ath10k_thermal 0 of 100
+
+== processor clock
+/sys/devices/system/cpu/cpufreq/policy0 now 1420800 min 300000 max 2016000 schedutil
+
+== memory, storage
+               total        used        free      shared  buff/cache   available
+Mem:            3669         615        2345          41         897        3054
+Swap:           1834           0        1834
+Filesystem       Size  Used Avail Use% Mounted on
+/dev/mmcblk0p68  9.8G  7.8G  1.5G  85% /
+/dev/mmcblk0p69   18G  1.6G   16G   9% /home/arduino
+
+== time service
+NTPSynchronized=yes
+TimeUSec=Thu 2026-12-24 18:09:43 UTC
+Dec 24 17:48:34 Uno kernel: rtc-pm8xxx 1c40000.spmi:pmic@0:rtc@6000: setting system clock to 1970-01-01T00:00:12 UTC (12)
+Dec 24 17:52:27 Uno systemd-timesyncd[293]: Initial clock synchronization to Thu 2026-12-24 17:52:27.551610 UTC.

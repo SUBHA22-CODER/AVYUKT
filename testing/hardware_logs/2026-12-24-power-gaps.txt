@@ -1,0 +1,57 @@
+kernel start 23 18:10:23 | last line 23 19:01:11 | time synced True | clock chip ? | since the last line before: -
+kernel start 23 19:04:39 | last line 23 19:29:14 | time synced True | clock chip 11 s | since the last line before: 208 s
+kernel start 24 05:09:25 | last line 24 06:39:57 | time synced True | clock chip 11 s | since the last line before: 34811 s
+kernel start 24 08:22:39 | last line 24 11:23:34 | time synced True | clock chip 11 s | since the last line before: 6162 s
+kernel start 24 12:11:10 | last line 24 12:38:08 | time synced True | clock chip 11 s | since the last line before: 2856 s
+kernel start 24 12:38:45 | last line 24 15:02:10 | time synced True | clock chip 1666 s | since the last line before: 37 s
+kernel start 24 16:31:41 | last line 24 17:44:44 | time synced True | clock chip 11 s | since the last line before: 5372 s
+kernel start 24 17:51:43 | last line 24 18:22:16 | time synced True | clock chip 12 s | since the last line before: 419 s
+== lines the 'faults' filter counted, this start and the one before
+start -1
+      6 kernel: q6asm-dai ab00000.remoteproc:glink-edge:apr:service@7:dais: DEBUG: q6asm_dai_prepare: pcm size 19200 period 2 period_sz 2400 vs 9600 rate 4800
+      4 kernel: q6asm-dai ab00000.remoteproc:glink-edge:apr:service@7:dais: DEBUG: q6asm_dai_prepare: pcm size 491520 period 8 period_sz 1920 vs 61440 rate 48
+      2 kernel: q6asm-dai ab00000.remoteproc:glink-edge:apr:service@7:dais: DEBUG: q6asm_dai_prepare: pcm size 53760 period 8 period_sz 3360 vs 6720 rate 4800
+start 0
+     21 kernel: q6asm-dai ab00000.remoteproc:glink-edge:apr:service@7:dais: DEBUG: q6asm_dai_prepare: pcm size 19200 period 2 period_sz 2400 vs 9600 rate 4800
+     14 kernel: q6asm-dai ab00000.remoteproc:glink-edge:apr:service@7:dais: DEBUG: q6asm_dai_prepare: pcm size 491520 period 8 period_sz 1920 vs 61440 rate 48
+      7 kernel: q6asm-dai ab00000.remoteproc:glink-edge:apr:service@7:dais: DEBUG: q6asm_dai_prepare: pcm size 53760 period 8 period_sz 3360 vs 6720 rate 4800
+== lines the 'orderly end' filter counted, this start
+Dec 24 17:48:46 Uno systemd[659]: Reached target shutdown.target - Shutdown.
+Dec 24 17:49:10 Uno systemd[1179]: Reached target shutdown.target - Shutdown.
+Dec 24 17:55:57 Uno systemd[1283]: Reached target shutdown.target - Shutdown.
+Dec 24 17:56:19 Uno systemd[1430]: Reached target shutdown.target - Shutdown.
+Dec 24 17:56:42 Uno systemd[1539]: Reached target shutdown.target - Shutdown.
+Dec 24 17:57:21 Uno systemd[1648]: Reached target shutdown.target - Shutdown.
+== USB-C port, standard files
+data_role: host [device]
+port_type: [sink]
+power_operation_mode: default
+power_role: [sink]
+preferred_role: 
+supported_accessory_modes: none
+uevent: DEVTYPE=typec_port
+TYPEC_PORT=port0
+usb_power_delivery_revision: 0.0
+usb_typec_revision: 0.0
+vconn_source: no
+waiting_for_supplier: 0
+data_role
+device
+port_type
+power
+power_operation_mode
+power_role
+preferred_role
+subsystem
+supplier:platform:1615000.phy
+supplier:platform:4e00000.usb
+supported_accessory_modes
+uevent
+usb_power_delivery_revision
+usb_typec_revision
+vconn_source
+waiting_for_supplier
+cat: '/sys/class/usb_role/*/role': No such file or directory
+== USB devices
+== last saved sensor reading before the loss
+2026-12-24 17:49:33.959286036 +0000 /home/arduino/avyukt-test/check/reaction.txt
