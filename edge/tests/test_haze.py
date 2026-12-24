@@ -122,3 +122,11 @@ def test_a_sky_that_is_brighter_near_the_horizon_is_not_glare():
         image[sky] += (60 * np.clip(rows, 0, 1) - 40)[np.nonzero(sky)[0], None]
         result = analyser.update(np.clip(image, 0, 255).astype(np.uint8), t)
     assert result.visibility is C.CLEAR
+
+
+def test_the_glare_check_can_be_switched_off_for_comparison():
+    from avyukt_edge.haze import HazeConfig
+    image = headlight(Road(14).frame(1), 200, 0.2)
+    assert HazeAnalyser(GEOMETRY).measure(image) == (None, "GLARE")
+    loss, reason = HazeAnalyser(GEOMETRY, HazeConfig(glare_check=False)).measure(image)
+    assert reason is None and loss > 0.039  # the old fault

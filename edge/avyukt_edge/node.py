@@ -27,6 +27,7 @@ from .camera import (
 )
 from .detection import YoloxDetector
 from .events import EventLedger
+from .haze import HazeConfig
 from .health_events import HealthReporter, camera_fault, location_fault
 from .location import LocationFile, RecordedLocation
 from .mobile import MobilePipeline
@@ -74,6 +75,7 @@ class NodeConfig:
     # Mobile only: hfov_deg, height_m and horizon, and the file with the phone's GPS.
     camera: dict | None = None
     location_file: Path | None = None
+    haze: HazeConfig | None = None
     detector_runtime: str = "opencv"
     # Keeps unsent events through a restart. Without it they are in memory only.
     queue_file: Path | None = None
@@ -99,8 +101,8 @@ class NodeConfig:
             return
         if self.mode != "roadside":
             raise ValueError("mode must be 'roadside' or 'mobile'")
-        if self.camera is not None or self.location_file is not None:
-            raise ValueError("camera and location_file are for a moving camera only")
+        if any(v is not None for v in (self.camera, self.location_file, self.haze)):
+            raise ValueError("camera, location_file and haze are for a moving camera only")
         if self.latitude is None or self.longitude is None:
             raise ValueError("a roadside node needs latitude and longitude")
         if not (-90 <= self.latitude <= 90 and -180 <= self.longitude <= 180):
@@ -125,6 +127,8 @@ class NodeConfig:
         for name in ("visibility_reference", "model", "sensor_file", "location_file", "queue_file"):
             if data.get(name):
                 data[name] = path.parent / data[name]
+        if data.get("haze") is not None:
+            data["haze"] = HazeConfig(**data["haze"])
         data["obstruction"] = ObstructionConfig(**data.get("obstruction", {}))
         data["visibility"] = VisibilityConfig(**data.get("visibility", {}))
         return cls(**data)

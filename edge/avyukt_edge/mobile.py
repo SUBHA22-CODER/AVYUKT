@@ -52,7 +52,7 @@ class MobilePipeline:
         self._publish, self._detector, self._location = publish, detector, location
         geometry = CameraGeometry(**(config.camera or {}))
         self._tracker, self._judge = Tracker(), Judge(geometry)
-        self._shake, self._haze = ShakeEstimator(geometry), HazeAnalyser(geometry)
+        self._shake, self._haze = ShakeEstimator(geometry), HazeAnalyser(geometry, config.haze)
         self._odometer, self._travelled = Odometer(), 0.0
         # For the heartbeat. It says how well the position is known, never where.
         self.location_state = "UNKNOWN" if location else "NOT_CONFIGURED"

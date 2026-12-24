@@ -90,3 +90,26 @@ def test_sensor_values_change_no_hazard_result():
     import inspect
     assert "sensor" not in inspect.getsource(Pipeline).lower()
     assert CONFIG.sensor_file is None
+
+
+def test_glare_limits_can_be_set_and_are_used(tmp_path):
+    from avyukt_edge.mobile import MobilePipeline
+    config = load(tmp_path, MOBILE | {"haze": {"glare_min_area": 0.05, "glare_check": False}})
+    used = MobilePipeline(config, print)._haze._cfg
+    assert (used.glare_min_area, used.glare_check) == (0.05, False)
+    assert used.severe_above == 0.039  # the others keep their defaults
+
+
+@pytest.mark.parametrize("bad", [
+    {"glare_min_area": 0}, {"glare_min_area": 2}, {"glare_soft_share": 1.5}, {"glare_brightness": -1},
+    {"reduced_above": 0.05}, {"smoothing_s": 0}, {"glare_check": "no"}, {"unknown": 1},
+])
+def test_bad_haze_settings_are_refused(tmp_path, bad):
+    with pytest.raises((ValueError, TypeError)):
+        load(tmp_path, MOBILE | {"haze": bad})
+
+
+def test_haze_settings_are_for_a_moving_camera_only(tmp_path):
+    with pytest.raises(ValueError, match="moving camera"):
+        load(tmp_path, {"node_id": "N", "latitude": 1, "longitude": 1, "backend_url": "http://x",
+                        "haze": {"glare_min_area": 0.05}})

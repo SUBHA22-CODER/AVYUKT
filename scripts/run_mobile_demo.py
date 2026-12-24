@@ -92,7 +92,7 @@ def check(base, admin, nodes):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--port", type=int, default=8000)
+    parser.add_argument("--port", type=int, default=8020)
     parser.add_argument("--database", help="PostgreSQL server to use instead of a SQLite file")
     args = parser.parse_args()
     model = ROOT / "models" / "yolox_nano.onnx"

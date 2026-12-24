@@ -186,7 +186,7 @@ def check(base, node_process, config, admin):
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--serve", action="store_true", help="repeat the clip until Ctrl+C")
-    parser.add_argument("--port", type=int, default=8000)
+    parser.add_argument("--port", type=int, default=8010)
     parser.add_argument("--database", help="PostgreSQL server to use instead of a SQLite file")
     args = parser.parse_args()
     with demo_database(args.database, WORK / "demo.db") as database:

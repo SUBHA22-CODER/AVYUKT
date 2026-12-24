@@ -33,6 +33,23 @@ class HazeConfig:
     far_m: float = 60.0
     min_sky: float = 60.0
     min_difference: float = 6.0  # grey levels between road and sky
+    # Glare gives UNKNOWN. A larger area or share makes the check less sensitive: fewer
+    # foggy pictures are lost to a lamp, and more lamps are taken for fog.
+    glare_check: bool = True
+    glare_brightness: float = 6.0  # grey levels brighter than the sky
+    glare_min_area: float = 0.02  # of the picture
+    glare_soft_share: float = 0.33  # of the outline, 0 to 1
+
+    def __post_init__(self):
+        if not isinstance(self.glare_check, bool):
+            raise ValueError("glare_check must be true or false")
+        if not 0 < self.reduced_above < self.severe_above:
+            raise ValueError("need 0 < reduced_above < severe_above")
+        if self.smoothing_s <= 0 or self.min_samples < 1 or not 0 < self.near_m < self.far_m:
+            raise ValueError("haze windows and distances must be positive and in order")
+        if not (self.glare_brightness > 0 and 0 < self.glare_min_area < 1
+                and 0 < self.glare_soft_share < 1):
+            raise ValueError("glare limits are out of range")
 
 
 class HazeAnalyser:
@@ -85,7 +102,7 @@ class HazeAnalyser:
         sky = float(np.percentile(above, 75))
         if sky < cfg.min_sky:
             return None, "TOO_DARK"
-        if self._glare(grey, sky, int(horizon)):
+        if cfg.glare_check and self._glare(grey, sky, int(horizon)):
             return None, "GLARE"
         # Brightness of the road at each distance. The median ignores lane marks.
         focal = geometry.focal_px(image.shape[1]) * _WIDTH / image.shape[1]
@@ -124,15 +141,16 @@ class HazeAnalyser:
         Fog fades the road towards the brightness of the sky, never beyond it. A white
         vehicle can be brighter too, but it has a sharp outline and a glow has not.
         """
+        cfg = self._cfg
         smooth = cv2.blur(grey, (3, 3))
-        bright = (smooth > sky + self._cfg.min_difference).astype(np.uint8)
+        bright = (smooth > sky + cfg.glare_brightness).astype(np.uint8)
         count, labels, stats, _ = cv2.connectedComponentsWithStats(bright)
         road = np.zeros_like(bright)  # the middle, so that a leaning bike sees no sky in it
         road[horizon + 5:, _WIDTH * 3 // 8:-_WIDTH * 3 // 8] = 1
         slope = cv2.magnitude(cv2.Sobel(smooth, cv2.CV_32F, 1, 0, scale=1 / 8),
                               cv2.Sobel(smooth, cv2.CV_32F, 0, 1, scale=1 / 8))
         for i in range(1, count):
-            if stats[i, cv2.CC_STAT_AREA] < 0.02 * bright.size:
+            if stats[i, cv2.CC_STAT_AREA] < cfg.glare_min_area * bright.size:
                 continue
             area = (labels == i).astype(np.uint8)
             if (area & road).sum() < 10:  # a bright part of the sky ends at the horizon
@@ -140,7 +158,7 @@ class HazeAnalyser:
             inner = cv2.erode(area, np.ones((3, 3), np.uint8), borderValue=1)
             outline = slope[area > inner]
             height = float(smooth[area > 0].max()) - sky
-            if len(outline) and np.mean(outline < 0.12 * height) > 0.33:
+            if len(outline) and np.mean(outline < 0.12 * height) > cfg.glare_soft_share:
                 return True
         return False
 

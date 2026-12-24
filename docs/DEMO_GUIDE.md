@@ -4,16 +4,17 @@
 
 ## Before
 
-Install as in the [README](../README.md#10-installation-instructions). `models/yolox_nano.onnx` and `samples/dog.jpg` must be present. Port 8000 must be free, or add `--port 8010`.
+Install as in the [README](../README.md#10-installation-instructions). `models/yolox_nano.onnx` and `samples/dog.jpg` must be present. The demos use ports 8010, 8020 and 8040. They stay away from 8000, which other programs often use.
 
 ## Automatic check, about two minutes
 
 ```powershell
 .venv\Scripts\python scripts/run_demo.py          # roadside camera, 8 checks
 .venv\Scripts\python scripts/run_mobile_demo.py   # motorcycle camera, 8 checks
+.venv\Scripts\python scripts/run_phone.py --rehearse   # pretend phone over the network, 6 checks
 ```
 
-Run them one after the other, because both use port 8000. Each check prints `PASS` or `FAIL`, and the exit code is 0 only if all pass.
+They may run at the same time. Each check prints `PASS` or `FAIL`, and the exit code is 0 only if all pass.
 
 ## Live, with pages
 
@@ -21,8 +22,8 @@ Run them one after the other, because both use port 8000. Each check prints `PAS
 .venv\Scripts\python scripts/run_demo.py --serve
 ```
 
-1. **Dashboard:** open `http://127.0.0.1:8000/console`. The token is in the file named in the terminal.
-2. **Rider:** open `http://127.0.0.1:8000/` and choose *Simulate a ride*.
+1. **Dashboard:** open `http://127.0.0.1:8010/console`. The token is in the file named in the terminal.
+2. **Rider:** open `http://127.0.0.1:8010/` and choose *Simulate a ride*.
 3. Stop with Ctrl+C. Only the programs it started are stopped.
 
 | Step | Where it can be seen |
@@ -44,4 +45,4 @@ Run them one after the other, because both use port 8000. Each check prints `PAS
 
 ## With real hardware
 
-Not demonstrated yet. The order is: scanner, sensor app ([MCU_INTEGRATION.md](./MCU_INTEGRATION.md)), phone stream with `check_camera`, then the node on the board. Do not stage a hazard on a public road.
+Not demonstrated yet. The order is: scanner, sensor app ([MCU_INTEGRATION.md](./MCU_INTEGRATION.md)), phone stream ([PHONE_SETUP.md](./PHONE_SETUP.md)), then the node on the board. Do not stage a hazard on a public road.

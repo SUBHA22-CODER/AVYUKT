@@ -63,6 +63,20 @@ The fog thresholds were chosen on the same simulated fog, so these results are e
 
 **Headlight glare (added later, drawn pictures):** clear weather with a glowing lamp was called `SEVERE` fog in 20 of 80 cases. A glow is brighter than the sky, which fog never is, and has a soft outline, which a white vehicle has not. Such pictures now give `UNKNOWN`, and 5 of 80 are still `SEVERE`. The price: in dense fog with a glowing lamp, `SEVERE` is reported in 16 of 30 cases instead of 29, and the rest are `UNKNOWN`. A first version of this rule also mistook white vehicles for lamps; this evaluation showed it, and the rule was replaced.
 
+`python scripts/evaluate_glare.py` repeats this for several limits. Results as SEVERE / REDUCED / UNKNOWN / CLEAR:
+
+| Limit | Clear road with a lamp, 80 cases | Dense fog with a lamp, 30 cases |
+|---|---|---|
+| Check off | 20 / 14 / 37 / 9 | 29 / 0 / 1 / 0 |
+| Area 0.01 | 4 / 13 / 54 / 9 | 13 / 0 / 17 / 0 |
+| **Area 0.02, default** | 5 / 14 / 52 / 9 | 16 / 0 / 14 / 0 |
+| Area 0.04 | 7 / 14 / 50 / 9 | 19 / 0 / 11 / 0 |
+| Area 0.08 | 11 / 14 / 46 / 9 | 23 / 0 / 7 / 0 |
+| Soft outline 0.5 | 5 / 14 / 52 / 9 | 16 / 0 / 14 / 0 |
+| Soft outline 0.7 | 10 / 14 / 47 / 9 | 17 / 0 / 13 / 0 |
+
+Fewer false alarms always cost more missed fog. `UNKNOWN` sends no fog warning, so each one in the last column is a missed warning. Even with the default, 19 of 80 clear roads are still called foggy. The limits can be changed, see [PHONE_SETUP.md](./PHONE_SETUP.md).
+
  The method does not work at night and says so.
 
 ## Techniques compared

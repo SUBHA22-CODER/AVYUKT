@@ -99,6 +99,7 @@ No critical finding, and no way around a login, was found.
 | O9 | Low | Very slow connections are not cut off, and answers name the web server program | With the HTTPS arrangement |
 | O10 | Low | A stolen node holds unsent hazard positions, and its key, as readable files | Phase 8 |
 | O11 | Note | Commit author details are part of the git history and become public with a push | Decide before pushing |
+| O12 | Medium | The phone's video and positions cross the hotspot unencrypted (`receive_location.py`, added 2026-12-24). It needs a token of at least 16 characters, limits sizes, logs no position and keeps only the newest one | Private hotspot only; HTTPS before any other use |
 
 ## 7. What was tried
 

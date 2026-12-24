@@ -210,6 +210,7 @@ AVYUKT/
 │   │   ├── events.py            # Event lifecycle ledger
 │   │   ├── publisher.py         # Background HTTP sender and retry queue
 │   │   ├── sensors.py           # Optional BMP280 and BH1750 JSON file reader
+│   │   ├── receive_location.py  # Takes the phone's GPS position over the hotspot
 │   │   ├── mcu_sensors.py       # Checks and converts the microcontroller's messages
 │   │   ├── setup_node.py        # Clear-weather reference calibration CLI
 │   │   └── check_camera.py      # Standalone clip/stream health check CLI
@@ -224,6 +225,7 @@ AVYUKT/
 │   ├── run_integration.py       # One ride through every kind of failure
 │   ├── bad_network.py           # A connection that fails on purpose, for tests
 │   ├── check_compose.py         # Docker setup and outages
+│   ├── run_phone.py             # Everything with a phone as camera and GPS (--rehearse: pretend phone)
 │   └── run_demo.py              # Full demo orchestrator (--serve to keep running)
 └── docs/
     ├── ARCHITECTURE.md          # Implemented + target architecture
@@ -337,7 +339,7 @@ To copy an existing SQLite file into any PostgreSQL database, set `AVYUKT_DATABA
 
 ---
 
-For a guided demonstration see [`docs/DEMO_GUIDE.md`](docs/DEMO_GUIDE.md).
+For a guided demonstration see [`docs/DEMO_GUIDE.md`](docs/DEMO_GUIDE.md), for a phone [`docs/PHONE_SETUP.md`](docs/PHONE_SETUP.md).
 
 ## 12. How to Run the Edge / Video Processing Pipeline
 
@@ -370,7 +372,7 @@ For a guided demonstration see [`docs/DEMO_GUIDE.md`](docs/DEMO_GUIDE.md).
 
 ## 13. How to Access the Rider Web Application
 
-Open `http://127.0.0.1:8000/` in a browser.
+Open `http://127.0.0.1:8000/` in a browser. With `run_demo.py --serve` the port is 8010.
 
 - Click **Simulate a ride** to test against the demo clip without GPS.
 - Click **Start ride** for live browser geolocation (browsers require `HTTPS` or `localhost`; for an untested USB bench test on Android, `adb reverse tcp:8000 tcp:8000` lets the phone open `http://localhost:8000`).
@@ -441,6 +443,7 @@ Logs are one JSON object per line. Set `AVYUKT_LOG_FORMAT=text` for short termin
 | `label` | Human-readable label shown in the operations console |
 | `mode` | `roadside` (fixed camera, default) or `mobile` (motorcycle). A mobile node refuses fixed-camera settings such as position, lane polygon and visibility reference. See `config/mobile.example.json` |
 | `camera` | Mobile only: `hfov_deg` (horizontal view), `height_m` (above the road) and `horizon` (its height in the picture, 0 is the top). The horizon must be right to about 0.01 |
+| `haze` | Mobile only: limits for fog and glare, see [`docs/PHONE_SETUP.md`](docs/PHONE_SETUP.md) |
 | `location_file` | Mobile only: JSON file with the phone's latest position, speed and heading. Without it, stopped vehicles are never reported |
 | `queue_file` | File that keeps unsent events through a restart or power cut. Without it they are in memory only |
 | `detector_runtime` | `opencv` (default) or `onnxruntime`, which needs `edge/requirements-onnx.txt` |
