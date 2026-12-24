@@ -4,6 +4,7 @@
   "latitude": 22.5726,
   "longitude": 88.3639,
   "road_direction_deg": 180,
+  "queue_file": "../event-queue.db",
   "backend_url": "http://127.0.0.1:8000",
   "model": "../models/yolox_nano.onnx",
   "visibility_reference": "reference.json",

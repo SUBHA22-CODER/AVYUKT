@@ -116,3 +116,10 @@ def test_mobile_heartbeat_with_a_position_is_refused(client):
 
 def test_roadside_heartbeat_needs_a_position(client):
     assert code(beat(client, mode="roadside")) == (422, "INVALID_PAYLOAD")
+
+
+def test_same_event_sent_ten_times_is_stored_once(client):
+    answers = [send(client, event2()) for _ in range(10)]
+    assert [a.status_code for a in answers] == [201] + [200] * 9
+    stored = client.get("/api/v1/events", headers=ADMIN_AUTH).json()["events"]
+    assert [e["event_id"] for e in stored] == [ID]

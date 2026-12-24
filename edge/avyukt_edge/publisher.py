@@ -1,4 +1,4 @@
-"""Sends events and heartbeats, holding a bounded backlog while offline."""
+"""Sends events and heartbeats. Events wait in a queue until they are handled."""
 
 import json
 import logging
@@ -7,8 +7,9 @@ import threading
 import time
 import urllib.error
 import urllib.request
-from collections import OrderedDict
 from datetime import datetime, timezone
+
+from .queue import EventQueue
 
 log = logging.getLogger(__name__)
 
@@ -38,40 +39,46 @@ class HttpTransport:
 class Publisher:
     """Background sender. Only the newest version of each event is kept."""
 
-    def __init__(self, transport, heartbeat, heartbeat_s=5.0, max_pending=100,
-                 backoff_s=1.0, max_backoff_s=30.0):
+    def __init__(self, transport, heartbeat, heartbeat_s=5.0, max_pending=1000,
+                 backoff_s=1.0, max_backoff_s=30.0, queue=None):
         self._transport = transport
         self._heartbeat = heartbeat  # returns the current heartbeat payload
         self._heartbeat_s = heartbeat_s
-        self._max_pending = max_pending
         self._backoff_s, self._max_backoff_s = backoff_s, max_backoff_s
-        self._pending: OrderedDict[str, dict] = OrderedDict()
+        # "or" would be wrong here: an empty queue counts as false.
+        self._queue = EventQueue(max_events=max_pending) if queue is None else queue
         self._cond = threading.Condition()
         self._stopping = False
         self._thread = threading.Thread(target=self._run, name="publisher", daemon=True)
         self.failures = 0  # requests that got no usable answer
         self.rejected = 0  # events the backend refused
         self.discarded = 0  # events that expired or overflowed while waiting
+        self.reachable = None  # whether the last request got a usable answer
 
     @property
     def pending(self) -> int:
         with self._cond:
-            return len(self._pending)
+            return len(self._queue)
+
+    @property
+    def queue_problem(self) -> str | None:
+        return self._queue.problem
 
     def publish(self, event: dict) -> None:
         with self._cond:
-            self._pending[event["event_id"]] = event
-            self._pending.move_to_end(event["event_id"])
-            if len(self._pending) > self._max_pending:
-                self._pending.popitem(last=False)
-                self.discarded += 1
+            for event_id, reason in self._queue.put(event, datetime.now(timezone.utc)):
+                self._discard(event_id, reason)
             self._cond.notify()
+
+    def _discard(self, event_id, reason):
+        self.discarded += 1
+        log.warning("event dropped", extra={"event_id": event_id, "reason": reason})
 
     def start(self):
         self._thread.start()
 
     def stop(self, flush_s: float = 3.0):
-        """Give waiting events a short chance to be sent, then stop."""
+        """Give waiting events a short chance to be sent, then stop. The rest stay queued."""
         deadline = time.monotonic() + flush_s
         while self.pending and time.monotonic() < deadline:
             time.sleep(0.05)
@@ -79,6 +86,9 @@ class Publisher:
             self._stopping = True
             self._cond.notify()
         self._thread.join(timeout=10)
+        if not self._thread.is_alive():
+            with self._cond:
+                self._queue.close()
 
     def _run(self):
         next_heartbeat = 0.0
@@ -86,7 +96,7 @@ class Publisher:
         while True:
             with self._cond:
                 self._cond.wait_for(
-                    lambda: self._stopping or self._pending,
+                    lambda: self._stopping or len(self._queue),
                     max(0.0, next_heartbeat - time.monotonic()),
                 )
                 if self._stopping:
@@ -107,21 +117,22 @@ class Publisher:
     def _send_events(self) -> bool:
         while True:
             with self._cond:
-                if not self._pending or self._stopping:
+                item = None if self._stopping else self._queue.next()
+                if item is None:
                     return True
-                event_id, event = next(iter(self._pending.items()))
+                key, event = item
             if datetime.fromisoformat(event["expires_at"]) <= datetime.now(timezone.utc):
-                self.discarded += 1
+                self._discard(event["event_id"], "EXPIRED")
             else:
                 status = self._send("/api/v1/events", event)
                 if status is None:
                     return False
                 if status >= 400:
                     self.rejected += 1
+                    log.error("event dropped", extra={
+                        "event_id": event["event_id"], "reason": f"REFUSED_{status}"})
             with self._cond:
-                # A newer version may have been queued during the request.
-                if self._pending.get(event_id) is event:
-                    del self._pending[event_id]
+                self._queue.remove(key)
 
     def _send(self, path, payload) -> int | None:
         """Status code, or None if it is worth retrying."""
@@ -130,7 +141,11 @@ class Publisher:
         except OSError as error:
             log.warning("backend unreachable: %s", error)
             status = None
-        if status is None or status >= 500 or status == 429:
+        if status in (401, 403):
+            log.error("backend refused this node's key; events are kept", extra={"path": path})
+        # A wrong key can be corrected, so it is no reason to lose events.
+        self.reachable = not (status is None or status >= 500 or status in (401, 403, 429))
+        if not self.reachable:
             self.failures += 1
             return None
         if status >= 400:

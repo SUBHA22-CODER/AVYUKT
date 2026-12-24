@@ -17,7 +17,7 @@ from .camera import CameraState
 from .detection import VEHICLES
 from .events import event_payload
 from .haze import HazeAnalyser
-from .location import Odometer, position_ahead
+from .location import Odometer, distance_between, position_ahead
 from .motion import CameraGeometry, Judge, Motion, ShakeEstimator
 from .tracking import START_SCORE, Tracker
 from .visibility import VisibilityClass
@@ -37,6 +37,9 @@ class MobileConfig:
     # While fog lasts, report it again after this distance.
     visibility_repeat_m: float = 500.0
     queue_size: int = 3
+    # A second sighting this close to a reported one is taken to be the same object.
+    same_place_m: float = 20.0
+    same_place_s: float = 120.0
     # Allowance for the unmeasured delay between the phone and this program.
     camera_delay_s: float = 0.5
 
@@ -54,6 +57,7 @@ class MobilePipeline:
         self._connection = None
         self._agreed: Counter = Counter()
         self._reported: set[int] = set()
+        self._places = deque(maxlen=50)  # (time, latitude, longitude, state) of events
         self._poor_since = None
         self._fog_event = None  # (class, time sent, metres since then)
         self._latencies = deque(maxlen=200)
@@ -171,7 +175,15 @@ class MobilePipeline:
         # Weaker detections only helped to follow the object, so they do not count.
         confidence = float(np.mean([s for _, _, s in track.history if s >= START_SCORE]))
         unsure = queue or confidence < self._cfg.min_confidence
-        self._send("stationary_obstruction", "CANDIDATE" if unsure else "CONFIRMED",
+        state = "CANDIDATE" if unsure else "CONFIRMED"
+        here = (place["latitude"], place["longitude"])
+        for then, latitude, longitude, before in self._places:
+            if (now - then <= timedelta(seconds=self._cfg.same_place_s)
+                    and distance_between(*here, latitude, longitude) <= self._cfg.same_place_m
+                    and (before == "CONFIRMED" or state == "CANDIDATE")):
+                return
+        self._places.append((now, *here, state))
+        self._send("stationary_obstruction", state,
                    round(confidence, 3), now, self._cfg.obstruction_ttl_s,
                    self._detector.version, object_label=track.label, lane_occupied=True,
                    road_direction_deg=fix.heading_deg,

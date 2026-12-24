@@ -9,7 +9,8 @@ A record of what was built, what was tested and what does not work. Laptop, simu
 | 0 Documentation | Done |
 | 1 Foundation | Done, except that the GitHub checks have never run on GitHub |
 | 2 Vision | Built and tested in simulation. **Not complete:** no real road footage yet |
-| 3 to 9 | Not started |
+| 3 Event reliability | Done on a laptop. Not tested on the UNO Q |
+| 4 to 9 | Not started |
 
 ## Phase 1: Foundation (2026-12-24)
 
@@ -54,3 +55,38 @@ A record of what was built, what was tested and what does not work. Laptop, simu
 - The horizon setting must be right to about half a degree, and there is no tool yet to set it.
 - Nothing sends the phone's position to the node yet. The node reads it from a file.
 - Speed on the UNO Q has not been measured with this pipeline.
+
+## Phase 3: Event reliability (2026-12-24)
+
+**Built:** a disk queue for unsent events (`queue_file` setting), camera, network and queue health events, a logged reason for every dropped event, and a rule against reporting the same vehicle twice.
+
+| Criterion | Result | Evidence |
+|---|---|---|
+| 3.1 500 events survive a forced stop | Met | 450 delivered once each and 50 recorded as expired: `test_500_events_survive_a_killed_process` |
+| 3.2 Same event sent 10 times, stored once | Met | `test_same_event_sent_ten_times_is_stored_once` |
+| 3.3 Dropped events counted and logged with a reason | Met | `test_every_dropped_event_is_logged_with_a_reason` |
+| 3.4 Damaged queue file set aside, node keeps running | Met | Three tests with damaged files, plus unusable folder and full disk |
+| 3.5 Expired events never alert | Met | `test_event_expires_by_server_time` |
+| 3.6 One fault event, one recovery event | Met | `test_failure_and_recovery_make_one_event_each` |
+
+A real node was also killed while offline and restarted. Its waiting events arrived once each.
+
+**Values chosen, not yet confirmed by field use**
+
+| Setting | Value |
+|---|---|
+| Queue size | 1,000 events. Expired ones are dropped first, then the oldest |
+| Lifetime of motorcycle events | 10 minutes for vehicles, 5 for visibility |
+| Same vehicle | Within 20 m and 2 minutes |
+| Fault or recovery reported after | 5 seconds |
+
+**Behaviour changed:** a wrong node key no longer discards events. They wait until the key is corrected or they expire.
+
+**Fault found by testing and fixed:** the node silently used memory instead of the disk queue whenever that queue was empty.
+
+**Known gaps**
+
+- The backend still refuses events observed more than 2 minutes ago, so hazards found during a longer offline ride are recorded as refused. Phase 4 changes this.
+- If a fault starts and ends while offline, only the recovery is sent. It says how long the fault lasted.
+- The queue file holds hazard positions until they are sent. It is not encrypted.
+- "Full disk" was simulated with a database size limit. A real power cut was not tested; the process was killed instead.

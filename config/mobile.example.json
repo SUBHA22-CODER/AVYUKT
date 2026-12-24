@@ -4,6 +4,7 @@
   "mode": "mobile",
   "camera_id": "phone-1",
   "sample_fps": 5,
+  "queue_file": "../event-queue.db",
   "backend_url": "http://127.0.0.1:8000",
   "model": "../models/yolox_nano.onnx",
   "detector_runtime": "opencv",

@@ -115,3 +115,10 @@ def position_ahead(latitude, longitude, heading_deg, distance_m):
     north = math.degrees(distance_m * math.cos(angle) / EARTH_RADIUS_M)
     east = math.degrees(distance_m * math.sin(angle) / EARTH_RADIUS_M)
     return latitude + north, longitude + east / math.cos(math.radians(latitude))
+
+
+def distance_between(latitude1, longitude1, latitude2, longitude2) -> float:
+    """Metres, for points close together."""
+    north = math.radians(latitude2 - latitude1)
+    east = math.radians(longitude2 - longitude1) * math.cos(math.radians(latitude1))
+    return EARTH_RADIUS_M * math.hypot(north, east)

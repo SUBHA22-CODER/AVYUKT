@@ -157,3 +157,12 @@ def test_confirmed_events_are_always_strong_enough_to_warn_riders():
     [weak] = ride_with_scores([0.37])
     [strong] = ride_with_scores([0.45])
     assert (weak["validation_state"], strong["validation_state"]) == ("CANDIDATE", "CONFIRMED")
+
+
+def test_same_vehicle_followed_again_after_a_loss_is_not_reported_twice():
+    ride = Ride(Road(14, [Thing(60)]))
+    ride(2.6)
+    first = len(ride.sent)
+    ride.pipeline._tracker.reset()  # as after a short camera interruption
+    ride(1.6)
+    assert (first, len(ride.sent)) == (1, 1)

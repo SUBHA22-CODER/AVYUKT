@@ -388,6 +388,7 @@ Logs are one JSON object per line. Set `AVYUKT_LOG_FORMAT=text` for short termin
 | `mode` | `roadside` (fixed camera, default) or `mobile` (motorcycle). A mobile node refuses fixed-camera settings such as position, lane polygon and visibility reference. See `config/mobile.example.json` |
 | `camera` | Mobile only: `hfov_deg` (horizontal view), `height_m` (above the road) and `horizon` (its height in the picture, 0 is the top). The horizon must be right to about 0.01 |
 | `location_file` | Mobile only: JSON file with the phone's latest position, speed and heading. Without it, stopped vehicles are never reported |
+| `queue_file` | File that keeps unsent events through a restart or power cut. Without it they are in memory only |
 | `detector_runtime` | `opencv` (default) or `onnxruntime`, which needs `edge/requirements-onnx.txt` |
 | `camera_id` | Name of the camera on this node (default `camera-1`) |
 | `sample_fps` | Frames analysed per second (default `5`, maximum `30`) |

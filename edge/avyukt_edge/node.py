@@ -27,10 +27,12 @@ from .camera import (
 )
 from .detection import YoloxDetector
 from .events import EventLedger
+from .health_events import HealthReporter, camera_fault
 from .location import LocationFile, RecordedLocation
 from .mobile import MobilePipeline
 from .motion import CameraGeometry
 from .obstruction import ObstructionConfig, ObstructionMonitor
+from .queue import EventQueue
 from .publisher import HttpTransport, Publisher
 from .sensors import SensorFile
 from .visibility import (
@@ -73,6 +75,8 @@ class NodeConfig:
     camera: dict | None = None
     location_file: Path | None = None
     detector_runtime: str = "opencv"
+    # Keeps unsent events through a restart. Without it they are in memory only.
+    queue_file: Path | None = None
     visibility_confirm_s: float = 5.0
     obstruction: ObstructionConfig = ObstructionConfig()
     visibility: VisibilityConfig = VisibilityConfig()
@@ -118,7 +122,7 @@ class NodeConfig:
         path = Path(path)
         data = json.loads(path.read_text(encoding="utf-8"))
         data = {"latitude": None, "longitude": None} | data
-        for name in ("visibility_reference", "model", "sensor_file", "location_file"):
+        for name in ("visibility_reference", "model", "sensor_file", "location_file", "queue_file"):
             if data.get(name):
                 data[name] = path.parent / data[name]
         data["obstruction"] = ObstructionConfig(**data.get("obstruction", {}))
@@ -246,7 +250,12 @@ class Node:
         )
         self._detector_version = detector.version if detector else None
         self._reader = CameraReader(source, CameraConfig(sample_fps=config.sample_fps))
-        self._publisher = Publisher(transport, self.heartbeat)
+        self._publisher = Publisher(
+            transport, self.heartbeat, queue=EventQueue(config.queue_file))
+        self._health = HealthReporter({
+            "node_id": config.node_id, "camera_id": config.camera_id,
+            "latitude": config.latitude, "longitude": config.longitude,
+            "simulated": config.simulated}, self._publisher.publish)
         if mobile:
             if location is None and config.location_file:
                 location = LocationFile(config.location_file)
@@ -294,6 +303,13 @@ class Node:
             "sensor": self._sensor.read() if self._sensor else None,
         }
 
+    def _report_health(self, health) -> None:
+        now = datetime.now(timezone.utc)
+        self._health.update("camera", camera_fault(health.state), now)
+        offline = self._publisher.reachable is False
+        self._health.update("network", "BACKEND_UNREACHABLE" if offline else None, now)
+        self._health.update("queue", self._publisher.queue_problem, now)
+
     def run(self) -> None:
         """Run until the source ends or Ctrl+C."""
         self._reader.start()
@@ -302,6 +318,7 @@ class Node:
             while True:
                 frame = self._reader.get_frame(timeout=0.5)
                 health = self._reader.health()
+                self._report_health(health)
                 if frame is not None:
                     self._pipeline.process(frame, health)
                 elif not self._reader.running:
