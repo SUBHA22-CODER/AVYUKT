@@ -1,0 +1,494 @@
+{
+ "part": "a",
+ "started_utc": "2026-12-24T10:34:43+00:00",
+ "work_seconds": 29.8,
+ "total_seconds": 32.2,
+ "planned": 5000,
+ "done": 5000,
+ "unit": "requests",
+ "stopped": null,
+ "verdict": "NO CLEAR GROWTH",
+ "grown_mb_after_warm_up": 0.57,
+ "limits": {
+  "system_percent": 90,
+  "process_mb": 500,
+  "seconds": 300
+ },
+ "highest_system_percent": 87.6,
+ "after_batches": [
+  {
+   "at_s": 2.9,
+   "label": "after batch 1",
+   "system_percent": 87.6,
+   "system_available_mb": 2092,
+   "private_mb": 42.05,
+   "in_ram_mb": 57.68
+  },
+  {
+   "at_s": 6.1,
+   "label": "after batch 2",
+   "system_percent": 87.1,
+   "system_available_mb": 2171,
+   "private_mb": 43.65,
+   "in_ram_mb": 58.62
+  },
+  {
+   "at_s": 9.2,
+   "label": "after batch 3",
+   "system_percent": 87.0,
+   "system_available_mb": 2197,
+   "private_mb": 43.75,
+   "in_ram_mb": 58.72
+  },
+  {
+   "at_s": 12.2,
+   "label": "after batch 4",
+   "system_percent": 86.6,
+   "system_available_mb": 2272,
+   "private_mb": 43.73,
+   "in_ram_mb": 58.7
+  },
+  {
+   "at_s": 15.2,
+   "label": "after batch 5",
+   "system_percent": 86.5,
+   "system_available_mb": 2272,
+   "private_mb": 43.79,
+   "in_ram_mb": 58.77
+  },
+  {
+   "at_s": 18.1,
+   "label": "after batch 6",
+   "system_percent": 86.3,
+   "system_available_mb": 2322,
+   "private_mb": 43.67,
+   "in_ram_mb": 58.63
+  },
+  {
+   "at_s": 20.9,
+   "label": "after batch 7",
+   "system_percent": 85.9,
+   "system_available_mb": 2380,
+   "private_mb": 44.16,
+   "in_ram_mb": 59.13
+  },
+  {
+   "at_s": 23.9,
+   "label": "after batch 8",
+   "system_percent": 85.7,
+   "system_available_mb": 2409,
+   "private_mb": 44.16,
+   "in_ram_mb": 59.14
+  },
+  {
+   "at_s": 26.8,
+   "label": "after batch 9",
+   "system_percent": 85.9,
+   "system_available_mb": 2374,
+   "private_mb": 44.26,
+   "in_ram_mb": 59.26
+  },
+  {
+   "at_s": 29.8,
+   "label": "after batch 10",
+   "system_percent": 85.7,
+   "system_available_mb": 2411,
+   "private_mb": 44.32,
+   "in_ram_mb": 59.31
+  }
+ ],
+ "samples": [
+  {
+   "at_s": 0.0,
+   "label": "before batch 1",
+   "system_percent": 87.5,
+   "system_available_mb": 2114,
+   "private_mb": 41.92,
+   "in_ram_mb": 56.82
+  },
+  {
+   "at_s": 1.0,
+   "label": "interval",
+   "system_percent": 87.5,
+   "system_available_mb": 2103,
+   "private_mb": 41.64,
+   "in_ram_mb": 57.07
+  },
+  {
+   "at_s": 2.0,
+   "label": "interval",
+   "system_percent": 87.6,
+   "system_available_mb": 2091,
+   "private_mb": 41.87,
+   "in_ram_mb": 57.43
+  },
+  {
+   "at_s": 2.9,
+   "label": "after batch 1",
+   "system_percent": 87.6,
+   "system_available_mb": 2092,
+   "private_mb": 42.05,
+   "in_ram_mb": 57.68
+  },
+  {
+   "at_s": 2.9,
+   "label": "before batch 2",
+   "system_percent": 87.6,
+   "system_available_mb": 2096,
+   "private_mb": 42.05,
+   "in_ram_mb": 57.68
+  },
+  {
+   "at_s": 3.0,
+   "label": "interval",
+   "system_percent": 87.6,
+   "system_available_mb": 2099,
+   "private_mb": 42.21,
+   "in_ram_mb": 57.88
+  },
+  {
+   "at_s": 4.1,
+   "label": "interval",
+   "system_percent": 87.5,
+   "system_available_mb": 2106,
+   "private_mb": 43.32,
+   "in_ram_mb": 58.05
+  },
+  {
+   "at_s": 5.1,
+   "label": "interval",
+   "system_percent": 87.5,
+   "system_available_mb": 2114,
+   "private_mb": 43.5,
+   "in_ram_mb": 58.32
+  },
+  {
+   "at_s": 6.1,
+   "label": "interval",
+   "system_percent": 87.1,
+   "system_available_mb": 2171,
+   "private_mb": 43.65,
+   "in_ram_mb": 58.62
+  },
+  {
+   "at_s": 6.1,
+   "label": "after batch 2",
+   "system_percent": 87.1,
+   "system_available_mb": 2171,
+   "private_mb": 43.65,
+   "in_ram_mb": 58.62
+  },
+  {
+   "at_s": 6.1,
+   "label": "before batch 3",
+   "system_percent": 87.1,
+   "system_available_mb": 2171,
+   "private_mb": 43.65,
+   "in_ram_mb": 58.62
+  },
+  {
+   "at_s": 7.1,
+   "label": "interval",
+   "system_percent": 87.2,
+   "system_available_mb": 2159,
+   "private_mb": 43.52,
+   "in_ram_mb": 58.47
+  },
+  {
+   "at_s": 8.1,
+   "label": "interval",
+   "system_percent": 87.4,
+   "system_available_mb": 2133,
+   "private_mb": 43.66,
+   "in_ram_mb": 58.62
+  },
+  {
+   "at_s": 9.1,
+   "label": "interval",
+   "system_percent": 87.0,
+   "system_available_mb": 2191,
+   "private_mb": 43.54,
+   "in_ram_mb": 58.51
+  },
+  {
+   "at_s": 9.2,
+   "label": "after batch 3",
+   "system_percent": 87.0,
+   "system_available_mb": 2197,
+   "private_mb": 43.75,
+   "in_ram_mb": 58.72
+  },
+  {
+   "at_s": 9.2,
+   "label": "before batch 4",
+   "system_percent": 87.0,
+   "system_available_mb": 2197,
+   "private_mb": 43.75,
+   "in_ram_mb": 58.72
+  },
+  {
+   "at_s": 10.1,
+   "label": "interval",
+   "system_percent": 86.5,
+   "system_available_mb": 2273,
+   "private_mb": 43.77,
+   "in_ram_mb": 58.74
+  },
+  {
+   "at_s": 11.1,
+   "label": "interval",
+   "system_percent": 86.7,
+   "system_available_mb": 2253,
+   "private_mb": 43.69,
+   "in_ram_mb": 58.66
+  },
+  {
+   "at_s": 12.1,
+   "label": "interval",
+   "system_percent": 86.6,
+   "system_available_mb": 2270,
+   "private_mb": 43.72,
+   "in_ram_mb": 58.7
+  },
+  {
+   "at_s": 12.2,
+   "label": "after batch 4",
+   "system_percent": 86.6,
+   "system_available_mb": 2272,
+   "private_mb": 43.73,
+   "in_ram_mb": 58.7
+  },
+  {
+   "at_s": 12.2,
+   "label": "before batch 5",
+   "system_percent": 86.6,
+   "system_available_mb": 2272,
+   "private_mb": 43.73,
+   "in_ram_mb": 58.7
+  },
+  {
+   "at_s": 13.2,
+   "label": "interval",
+   "system_percent": 86.4,
+   "system_available_mb": 2298,
+   "private_mb": 43.95,
+   "in_ram_mb": 58.92
+  },
+  {
+   "at_s": 14.2,
+   "label": "interval",
+   "system_percent": 86.6,
+   "system_available_mb": 2265,
+   "private_mb": 43.78,
+   "in_ram_mb": 58.75
+  },
+  {
+   "at_s": 15.2,
+   "label": "after batch 5",
+   "system_percent": 86.5,
+   "system_available_mb": 2272,
+   "private_mb": 43.79,
+   "in_ram_mb": 58.77
+  },
+  {
+   "at_s": 15.2,
+   "label": "before batch 6",
+   "system_percent": 86.5,
+   "system_available_mb": 2272,
+   "private_mb": 43.79,
+   "in_ram_mb": 58.77
+  },
+  {
+   "at_s": 15.2,
+   "label": "interval",
+   "system_percent": 86.5,
+   "system_available_mb": 2272,
+   "private_mb": 43.79,
+   "in_ram_mb": 58.77
+  },
+  {
+   "at_s": 16.2,
+   "label": "interval",
+   "system_percent": 86.0,
+   "system_available_mb": 2367,
+   "private_mb": 43.62,
+   "in_ram_mb": 58.59
+  },
+  {
+   "at_s": 17.2,
+   "label": "interval",
+   "system_percent": 86.2,
+   "system_available_mb": 2333,
+   "private_mb": 43.84,
+   "in_ram_mb": 58.8
+  },
+  {
+   "at_s": 18.1,
+   "label": "after batch 6",
+   "system_percent": 86.3,
+   "system_available_mb": 2322,
+   "private_mb": 43.67,
+   "in_ram_mb": 58.63
+  },
+  {
+   "at_s": 18.1,
+   "label": "before batch 7",
+   "system_percent": 86.3,
+   "system_available_mb": 2322,
+   "private_mb": 43.67,
+   "in_ram_mb": 58.63
+  },
+  {
+   "at_s": 18.2,
+   "label": "interval",
+   "system_percent": 86.3,
+   "system_available_mb": 2321,
+   "private_mb": 43.79,
+   "in_ram_mb": 58.76
+  },
+  {
+   "at_s": 19.2,
+   "label": "interval",
+   "system_percent": 86.1,
+   "system_available_mb": 2343,
+   "private_mb": 43.89,
+   "in_ram_mb": 58.86
+  },
+  {
+   "at_s": 20.2,
+   "label": "interval",
+   "system_percent": 85.9,
+   "system_available_mb": 2384,
+   "private_mb": 43.88,
+   "in_ram_mb": 58.84
+  },
+  {
+   "at_s": 20.9,
+   "label": "after batch 7",
+   "system_percent": 85.9,
+   "system_available_mb": 2380,
+   "private_mb": 44.16,
+   "in_ram_mb": 59.13
+  },
+  {
+   "at_s": 20.9,
+   "label": "before batch 8",
+   "system_percent": 85.9,
+   "system_available_mb": 2380,
+   "private_mb": 44.16,
+   "in_ram_mb": 59.13
+  },
+  {
+   "at_s": 21.2,
+   "label": "interval",
+   "system_percent": 85.9,
+   "system_available_mb": 2374,
+   "private_mb": 43.81,
+   "in_ram_mb": 58.78
+  },
+  {
+   "at_s": 22.2,
+   "label": "interval",
+   "system_percent": 85.9,
+   "system_available_mb": 2386,
+   "private_mb": 43.75,
+   "in_ram_mb": 58.72
+  },
+  {
+   "at_s": 23.3,
+   "label": "interval",
+   "system_percent": 85.8,
+   "system_available_mb": 2391,
+   "private_mb": 43.75,
+   "in_ram_mb": 58.73
+  },
+  {
+   "at_s": 23.9,
+   "label": "after batch 8",
+   "system_percent": 85.7,
+   "system_available_mb": 2409,
+   "private_mb": 44.16,
+   "in_ram_mb": 59.14
+  },
+  {
+   "at_s": 23.9,
+   "label": "before batch 9",
+   "system_percent": 85.7,
+   "system_available_mb": 2409,
+   "private_mb": 44.16,
+   "in_ram_mb": 59.14
+  },
+  {
+   "at_s": 24.3,
+   "label": "interval",
+   "system_percent": 85.6,
+   "system_available_mb": 2427,
+   "private_mb": 43.74,
+   "in_ram_mb": 58.72
+  },
+  {
+   "at_s": 25.3,
+   "label": "interval",
+   "system_percent": 85.7,
+   "system_available_mb": 2423,
+   "private_mb": 43.75,
+   "in_ram_mb": 58.72
+  },
+  {
+   "at_s": 26.3,
+   "label": "interval",
+   "system_percent": 85.7,
+   "system_available_mb": 2421,
+   "private_mb": 43.81,
+   "in_ram_mb": 58.79
+  },
+  {
+   "at_s": 26.8,
+   "label": "after batch 9",
+   "system_percent": 85.9,
+   "system_available_mb": 2374,
+   "private_mb": 44.26,
+   "in_ram_mb": 59.26
+  },
+  {
+   "at_s": 26.8,
+   "label": "before batch 10",
+   "system_percent": 85.9,
+   "system_available_mb": 2374,
+   "private_mb": 44.26,
+   "in_ram_mb": 59.26
+  },
+  {
+   "at_s": 27.3,
+   "label": "interval",
+   "system_percent": 85.9,
+   "system_available_mb": 2375,
+   "private_mb": 43.94,
+   "in_ram_mb": 58.93
+  },
+  {
+   "at_s": 28.3,
+   "label": "interval",
+   "system_percent": 85.9,
+   "system_available_mb": 2379,
+   "private_mb": 43.91,
+   "in_ram_mb": 58.91
+  },
+  {
+   "at_s": 29.3,
+   "label": "interval",
+   "system_percent": 85.6,
+   "system_available_mb": 2428,
+   "private_mb": 44.04,
+   "in_ram_mb": 59.03
+  },
+  {
+   "at_s": 29.8,
+   "label": "after batch 10",
+   "system_percent": 85.7,
+   "system_available_mb": 2411,
+   "private_mb": 44.32,
+   "in_ram_mb": 59.31
+  }
+ ]
+}

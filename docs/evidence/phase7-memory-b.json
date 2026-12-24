@@ -1,0 +1,4142 @@
+{
+ "part": "b",
+ "started_utc": "2026-12-24T10:35:28+00:00",
+ "work_seconds": 470.2,
+ "total_seconds": 472.9,
+ "planned": 9000,
+ "done": 9000,
+ "unit": "pictures",
+ "stopped": null,
+ "verdict": "NO CLEAR GROWTH",
+ "grown_mb_after_warm_up": 0.85,
+ "limits": {
+  "system_percent": 90,
+  "process_mb": 500,
+  "seconds": 900
+ },
+ "highest_system_percent": 86.5,
+ "after_batches": [
+  {
+   "at_s": 48.1,
+   "label": "after batch 1",
+   "system_percent": 84.2,
+   "system_available_mb": 2661,
+   "private_mb": 478.23,
+   "in_ram_mb": 88.49,
+   "worker": {
+    "done": 900,
+    "passes": 3,
+    "video_s": 181,
+    "events": {
+     "stationary_obstruction CANDIDATE": 3,
+     "stationary_obstruction CONFIRMED": 5,
+     "stationary_obstruction CLEARED": 2,
+     "visibility_degradation CONFIRMED": 6,
+     "visibility_degradation CLEARED": 2
+    },
+    "ms": [
+     42.2,
+     53.6
+    ]
+   }
+  },
+  {
+   "at_s": 97.3,
+   "label": "after batch 2",
+   "system_percent": 82.4,
+   "system_available_mb": 2966,
+   "private_mb": 478.26,
+   "in_ram_mb": 88.58,
+   "worker": {
+    "done": 1800,
+    "passes": 5,
+    "video_s": 363,
+    "events": {
+     "stationary_obstruction CANDIDATE": 5,
+     "stationary_obstruction CONFIRMED": 10,
+     "stationary_obstruction CLEARED": 5,
+     "visibility_degradation CONFIRMED": 13,
+     "visibility_degradation CLEARED": 4
+    },
+    "ms": [
+     48.0,
+     87.9
+    ]
+   }
+  },
+  {
+   "at_s": 143.2,
+   "label": "after batch 3",
+   "system_percent": 83.0,
+   "system_available_mb": 2878,
+   "private_mb": 478.68,
+   "in_ram_mb": 89.08,
+   "worker": {
+    "done": 2700,
+    "passes": 8,
+    "video_s": 545,
+    "events": {
+     "stationary_obstruction CANDIDATE": 7,
+     "stationary_obstruction CONFIRMED": 14,
+     "stationary_obstruction CLEARED": 7,
+     "visibility_degradation CONFIRMED": 21,
+     "visibility_degradation CLEARED": 7
+    },
+    "ms": [
+     42.5,
+     70.4
+    ]
+   }
+  },
+  {
+   "at_s": 190.8,
+   "label": "after batch 4",
+   "system_percent": 82.8,
+   "system_available_mb": 2906,
+   "private_mb": 479.71,
+   "in_ram_mb": 89.1,
+   "worker": {
+    "done": 3600,
+    "passes": 10,
+    "video_s": 727,
+    "events": {
+     "stationary_obstruction CANDIDATE": 10,
+     "stationary_obstruction CONFIRMED": 19,
+     "stationary_obstruction CLEARED": 9,
+     "visibility_degradation CONFIRMED": 27,
+     "visibility_degradation CLEARED": 9
+    },
+    "ms": [
+     42.3,
+     55.5
+    ]
+   }
+  },
+  {
+   "at_s": 237.2,
+   "label": "after batch 5",
+   "system_percent": 83.4,
+   "system_available_mb": 2800,
+   "private_mb": 479.69,
+   "in_ram_mb": 89.09,
+   "worker": {
+    "done": 4500,
+    "passes": 12,
+    "video_s": 909,
+    "events": {
+     "stationary_obstruction CANDIDATE": 12,
+     "stationary_obstruction CONFIRMED": 24,
+     "stationary_obstruction CLEARED": 12,
+     "visibility_degradation CONFIRMED": 35,
+     "visibility_degradation CLEARED": 11
+    },
+    "ms": [
+     42.0,
+     54.7
+    ]
+   }
+  },
+  {
+   "at_s": 284.2,
+   "label": "after batch 6",
+   "system_percent": 84.0,
+   "system_available_mb": 2700,
+   "private_mb": 479.71,
+   "in_ram_mb": 89.07,
+   "worker": {
+    "done": 5400,
+    "passes": 15,
+    "video_s": 1091,
+    "events": {
+     "stationary_obstruction CANDIDATE": 15,
+     "stationary_obstruction CONFIRMED": 28,
+     "stationary_obstruction CLEARED": 14,
+     "visibility_degradation CONFIRMED": 42,
+     "visibility_degradation CLEARED": 14
+    },
+    "ms": [
+     43.0,
+     61.6
+    ]
+   }
+  },
+  {
+   "at_s": 330.4,
+   "label": "after batch 7",
+   "system_percent": 84.0,
+   "system_available_mb": 2708,
+   "private_mb": 479.7,
+   "in_ram_mb": 89.18,
+   "worker": {
+    "done": 6300,
+    "passes": 17,
+    "video_s": 1273,
+    "events": {
+     "stationary_obstruction CANDIDATE": 17,
+     "stationary_obstruction CONFIRMED": 34,
+     "stationary_obstruction CLEARED": 17,
+     "visibility_degradation CONFIRMED": 48,
+     "visibility_degradation CLEARED": 16
+    },
+    "ms": [
+     42.6,
+     57.5
+    ]
+   }
+  },
+  {
+   "at_s": 378.1,
+   "label": "after batch 8",
+   "system_percent": 84.3,
+   "system_available_mb": 2649,
+   "private_mb": 479.72,
+   "in_ram_mb": 89.19,
+   "worker": {
+    "done": 7200,
+    "passes": 19,
+    "video_s": 1454,
+    "events": {
+     "stationary_obstruction CANDIDATE": 19,
+     "stationary_obstruction CONFIRMED": 38,
+     "stationary_obstruction CLEARED": 19,
+     "visibility_degradation CONFIRMED": 57,
+     "visibility_degradation CLEARED": 18
+    },
+    "ms": [
+     42.3,
+     55.3
+    ]
+   }
+  },
+  {
+   "at_s": 424.2,
+   "label": "after batch 9",
+   "system_percent": 84.0,
+   "system_available_mb": 2707,
+   "private_mb": 479.65,
+   "in_ram_mb": 89.17,
+   "worker": {
+    "done": 8100,
+    "passes": 22,
+    "video_s": 1637,
+    "events": {
+     "stationary_obstruction CANDIDATE": 22,
+     "stationary_obstruction CONFIRMED": 43,
+     "stationary_obstruction CLEARED": 21,
+     "visibility_degradation CONFIRMED": 63,
+     "visibility_degradation CLEARED": 21
+    },
+    "ms": [
+     43.2,
+     60.9
+    ]
+   }
+  },
+  {
+   "at_s": 470.2,
+   "label": "after batch 10",
+   "system_percent": 84.2,
+   "system_available_mb": 2670,
+   "private_mb": 479.53,
+   "in_ram_mb": 89.05,
+   "worker": {
+    "done": 9000,
+    "passes": 24,
+    "video_s": 1818,
+    "events": {
+     "stationary_obstruction CANDIDATE": 24,
+     "stationary_obstruction CONFIRMED": 48,
+     "stationary_obstruction CLEARED": 24,
+     "visibility_degradation CONFIRMED": 70,
+     "visibility_degradation CLEARED": 23
+    },
+    "ms": [
+     42.1,
+     52.2
+    ]
+   }
+  }
+ ],
+ "samples": [
+  {
+   "at_s": 0.0,
+   "label": "before batch 1",
+   "system_percent": 86.4,
+   "system_available_mb": 2301,
+   "private_mb": 420.25,
+   "in_ram_mb": 60.37
+  },
+  {
+   "at_s": 1.0,
+   "label": "interval",
+   "system_percent": 86.5,
+   "system_available_mb": 2282,
+   "private_mb": 446.77,
+   "in_ram_mb": 89.96
+  },
+  {
+   "at_s": 2.0,
+   "label": "interval",
+   "system_percent": 86.3,
+   "system_available_mb": 2309,
+   "private_mb": 444.33,
+   "in_ram_mb": 87.72
+  },
+  {
+   "at_s": 3.0,
+   "label": "interval",
+   "system_percent": 86.0,
+   "system_available_mb": 2361,
+   "private_mb": 444.38,
+   "in_ram_mb": 87.9
+  },
+  {
+   "at_s": 4.0,
+   "label": "interval",
+   "system_percent": 85.9,
+   "system_available_mb": 2381,
+   "private_mb": 478.06,
+   "in_ram_mb": 88.24
+  },
+  {
+   "at_s": 5.0,
+   "label": "interval",
+   "system_percent": 85.6,
+   "system_available_mb": 2432,
+   "private_mb": 478.19,
+   "in_ram_mb": 88.38
+  },
+  {
+   "at_s": 6.0,
+   "label": "interval",
+   "system_percent": 85.5,
+   "system_available_mb": 2456,
+   "private_mb": 478.12,
+   "in_ram_mb": 88.31
+  },
+  {
+   "at_s": 7.0,
+   "label": "interval",
+   "system_percent": 85.4,
+   "system_available_mb": 2470,
+   "private_mb": 478.12,
+   "in_ram_mb": 88.31
+  },
+  {
+   "at_s": 8.0,
+   "label": "interval",
+   "system_percent": 85.0,
+   "system_available_mb": 2542,
+   "private_mb": 478.12,
+   "in_ram_mb": 88.32
+  },
+  {
+   "at_s": 9.1,
+   "label": "interval",
+   "system_percent": 84.9,
+   "system_available_mb": 2553,
+   "private_mb": 478.12,
+   "in_ram_mb": 88.31
+  },
+  {
+   "at_s": 10.1,
+   "label": "interval",
+   "system_percent": 84.9,
+   "system_available_mb": 2550,
+   "private_mb": 478.17,
+   "in_ram_mb": 88.36
+  },
+  {
+   "at_s": 11.1,
+   "label": "interval",
+   "system_percent": 84.8,
+   "system_available_mb": 2569,
+   "private_mb": 478.15,
+   "in_ram_mb": 88.34
+  },
+  {
+   "at_s": 12.1,
+   "label": "interval",
+   "system_percent": 84.7,
+   "system_available_mb": 2588,
+   "private_mb": 478.15,
+   "in_ram_mb": 88.34
+  },
+  {
+   "at_s": 13.1,
+   "label": "interval",
+   "system_percent": 84.4,
+   "system_available_mb": 2627,
+   "private_mb": 480.27,
+   "in_ram_mb": 90.45
+  },
+  {
+   "at_s": 14.1,
+   "label": "interval",
+   "system_percent": 84.3,
+   "system_available_mb": 2659,
+   "private_mb": 478.13,
+   "in_ram_mb": 88.31
+  },
+  {
+   "at_s": 15.1,
+   "label": "interval",
+   "system_percent": 84.1,
+   "system_available_mb": 2686,
+   "private_mb": 478.13,
+   "in_ram_mb": 88.32
+  },
+  {
+   "at_s": 16.1,
+   "label": "interval",
+   "system_percent": 84.1,
+   "system_available_mb": 2686,
+   "private_mb": 478.15,
+   "in_ram_mb": 88.33
+  },
+  {
+   "at_s": 17.1,
+   "label": "interval",
+   "system_percent": 84.2,
+   "system_available_mb": 2676,
+   "private_mb": 478.09,
+   "in_ram_mb": 88.27
+  },
+  {
+   "at_s": 18.2,
+   "label": "interval",
+   "system_percent": 84.1,
+   "system_available_mb": 2693,
+   "private_mb": 478.11,
+   "in_ram_mb": 88.3
+  },
+  {
+   "at_s": 19.2,
+   "label": "interval",
+   "system_percent": 84.1,
+   "system_available_mb": 2689,
+   "private_mb": 478.2,
+   "in_ram_mb": 88.39
+  },
+  {
+   "at_s": 20.2,
+   "label": "interval",
+   "system_percent": 84.0,
+   "system_available_mb": 2707,
+   "private_mb": 478.14,
+   "in_ram_mb": 88.33
+  },
+  {
+   "at_s": 21.2,
+   "label": "interval",
+   "system_percent": 84.0,
+   "system_available_mb": 2707,
+   "private_mb": 478.43,
+   "in_ram_mb": 88.67
+  },
+  {
+   "at_s": 22.2,
+   "label": "interval",
+   "system_percent": 84.0,
+   "system_available_mb": 2696,
+   "private_mb": 478.2,
+   "in_ram_mb": 88.44
+  },
+  {
+   "at_s": 23.2,
+   "label": "interval",
+   "system_percent": 84.1,
+   "system_available_mb": 2688,
+   "private_mb": 478.23,
+   "in_ram_mb": 88.47
+  },
+  {
+   "at_s": 24.2,
+   "label": "interval",
+   "system_percent": 84.1,
+   "system_available_mb": 2685,
+   "private_mb": 478.23,
+   "in_ram_mb": 88.47
+  },
+  {
+   "at_s": 25.2,
+   "label": "interval",
+   "system_percent": 84.0,
+   "system_available_mb": 2702,
+   "private_mb": 478.2,
+   "in_ram_mb": 88.44
+  },
+  {
+   "at_s": 26.2,
+   "label": "interval",
+   "system_percent": 84.0,
+   "system_available_mb": 2701,
+   "private_mb": 478.2,
+   "in_ram_mb": 88.45
+  },
+  {
+   "at_s": 27.2,
+   "label": "interval",
+   "system_percent": 84.0,
+   "system_available_mb": 2704,
+   "private_mb": 478.21,
+   "in_ram_mb": 88.46
+  },
+  {
+   "at_s": 28.2,
+   "label": "interval",
+   "system_percent": 84.0,
+   "system_available_mb": 2703,
+   "private_mb": 478.21,
+   "in_ram_mb": 88.46
+  },
+  {
+   "at_s": 29.2,
+   "label": "interval",
+   "system_percent": 84.0,
+   "system_available_mb": 2697,
+   "private_mb": 478.2,
+   "in_ram_mb": 88.46
+  },
+  {
+   "at_s": 30.2,
+   "label": "interval",
+   "system_percent": 84.1,
+   "system_available_mb": 2688,
+   "private_mb": 478.22,
+   "in_ram_mb": 88.46
+  },
+  {
+   "at_s": 31.3,
+   "label": "interval",
+   "system_percent": 84.0,
+   "system_available_mb": 2696,
+   "private_mb": 479.17,
+   "in_ram_mb": 89.4
+  },
+  {
+   "at_s": 32.3,
+   "label": "interval",
+   "system_percent": 84.1,
+   "system_available_mb": 2679,
+   "private_mb": 478.22,
+   "in_ram_mb": 88.45
+  },
+  {
+   "at_s": 33.3,
+   "label": "interval",
+   "system_percent": 84.2,
+   "system_available_mb": 2672,
+   "private_mb": 478.28,
+   "in_ram_mb": 88.52
+  },
+  {
+   "at_s": 34.3,
+   "label": "interval",
+   "system_percent": 84.0,
+   "system_available_mb": 2702,
+   "private_mb": 478.24,
+   "in_ram_mb": 88.47
+  },
+  {
+   "at_s": 35.3,
+   "label": "interval",
+   "system_percent": 83.9,
+   "system_available_mb": 2726,
+   "private_mb": 478.27,
+   "in_ram_mb": 88.51
+  },
+  {
+   "at_s": 36.3,
+   "label": "interval",
+   "system_percent": 83.9,
+   "system_available_mb": 2722,
+   "private_mb": 478.27,
+   "in_ram_mb": 88.5
+  },
+  {
+   "at_s": 37.3,
+   "label": "interval",
+   "system_percent": 83.9,
+   "system_available_mb": 2712,
+   "private_mb": 478.28,
+   "in_ram_mb": 88.52
+  },
+  {
+   "at_s": 38.4,
+   "label": "interval",
+   "system_percent": 83.9,
+   "system_available_mb": 2723,
+   "private_mb": 478.29,
+   "in_ram_mb": 88.53
+  },
+  {
+   "at_s": 39.4,
+   "label": "interval",
+   "system_percent": 83.9,
+   "system_available_mb": 2720,
+   "private_mb": 478.32,
+   "in_ram_mb": 88.56
+  },
+  {
+   "at_s": 40.4,
+   "label": "interval",
+   "system_percent": 83.9,
+   "system_available_mb": 2712,
+   "private_mb": 478.33,
+   "in_ram_mb": 88.56
+  },
+  {
+   "at_s": 41.4,
+   "label": "interval",
+   "system_percent": 84.0,
+   "system_available_mb": 2706,
+   "private_mb": 478.46,
+   "in_ram_mb": 88.67
+  },
+  {
+   "at_s": 42.4,
+   "label": "interval",
+   "system_percent": 84.2,
+   "system_available_mb": 2663,
+   "private_mb": 478.23,
+   "in_ram_mb": 88.44
+  },
+  {
+   "at_s": 43.4,
+   "label": "interval",
+   "system_percent": 84.3,
+   "system_available_mb": 2658,
+   "private_mb": 478.22,
+   "in_ram_mb": 88.42
+  },
+  {
+   "at_s": 44.4,
+   "label": "interval",
+   "system_percent": 84.3,
+   "system_available_mb": 2659,
+   "private_mb": 478.23,
+   "in_ram_mb": 88.44
+  },
+  {
+   "at_s": 45.4,
+   "label": "interval",
+   "system_percent": 84.2,
+   "system_available_mb": 2665,
+   "private_mb": 478.23,
+   "in_ram_mb": 88.45
+  },
+  {
+   "at_s": 46.5,
+   "label": "interval",
+   "system_percent": 84.2,
+   "system_available_mb": 2668,
+   "private_mb": 478.23,
+   "in_ram_mb": 88.45
+  },
+  {
+   "at_s": 47.5,
+   "label": "interval",
+   "system_percent": 84.3,
+   "system_available_mb": 2658,
+   "private_mb": 478.24,
+   "in_ram_mb": 88.47
+  },
+  {
+   "at_s": 48.1,
+   "label": "after batch 1",
+   "system_percent": 84.2,
+   "system_available_mb": 2661,
+   "private_mb": 478.23,
+   "in_ram_mb": 88.49
+  },
+  {
+   "at_s": 48.1,
+   "label": "before batch 2",
+   "system_percent": 84.2,
+   "system_available_mb": 2662,
+   "private_mb": 478.23,
+   "in_ram_mb": 88.49
+  },
+  {
+   "at_s": 48.5,
+   "label": "interval",
+   "system_percent": 84.7,
+   "system_available_mb": 2579,
+   "private_mb": 478.23,
+   "in_ram_mb": 88.49
+  },
+  {
+   "at_s": 49.5,
+   "label": "interval",
+   "system_percent": 84.5,
+   "system_available_mb": 2614,
+   "private_mb": 478.25,
+   "in_ram_mb": 88.51
+  },
+  {
+   "at_s": 50.5,
+   "label": "interval",
+   "system_percent": 84.3,
+   "system_available_mb": 2653,
+   "private_mb": 478.23,
+   "in_ram_mb": 88.49
+  },
+  {
+   "at_s": 51.5,
+   "label": "interval",
+   "system_percent": 84.3,
+   "system_available_mb": 2656,
+   "private_mb": 478.25,
+   "in_ram_mb": 88.51
+  },
+  {
+   "at_s": 52.5,
+   "label": "interval",
+   "system_percent": 84.4,
+   "system_available_mb": 2628,
+   "private_mb": 478.28,
+   "in_ram_mb": 88.54
+  },
+  {
+   "at_s": 53.5,
+   "label": "interval",
+   "system_percent": 84.5,
+   "system_available_mb": 2622,
+   "private_mb": 478.2,
+   "in_ram_mb": 88.46
+  },
+  {
+   "at_s": 54.5,
+   "label": "interval",
+   "system_percent": 84.4,
+   "system_available_mb": 2640,
+   "private_mb": 478.21,
+   "in_ram_mb": 88.47
+  },
+  {
+   "at_s": 55.5,
+   "label": "interval",
+   "system_percent": 84.4,
+   "system_available_mb": 2637,
+   "private_mb": 478.2,
+   "in_ram_mb": 88.46
+  },
+  {
+   "at_s": 56.6,
+   "label": "interval",
+   "system_percent": 84.4,
+   "system_available_mb": 2629,
+   "private_mb": 478.18,
+   "in_ram_mb": 88.44
+  },
+  {
+   "at_s": 57.6,
+   "label": "interval",
+   "system_percent": 84.5,
+   "system_available_mb": 2621,
+   "private_mb": 478.19,
+   "in_ram_mb": 88.45
+  },
+  {
+   "at_s": 58.6,
+   "label": "interval",
+   "system_percent": 84.5,
+   "system_available_mb": 2622,
+   "private_mb": 478.22,
+   "in_ram_mb": 88.48
+  },
+  {
+   "at_s": 59.6,
+   "label": "interval",
+   "system_percent": 84.5,
+   "system_available_mb": 2624,
+   "private_mb": 478.17,
+   "in_ram_mb": 88.46
+  },
+  {
+   "at_s": 60.6,
+   "label": "interval",
+   "system_percent": 84.4,
+   "system_available_mb": 2630,
+   "private_mb": 478.26,
+   "in_ram_mb": 88.56
+  },
+  {
+   "at_s": 61.6,
+   "label": "interval",
+   "system_percent": 84.4,
+   "system_available_mb": 2629,
+   "private_mb": 478.19,
+   "in_ram_mb": 88.49
+  },
+  {
+   "at_s": 62.6,
+   "label": "interval",
+   "system_percent": 84.6,
+   "system_available_mb": 2602,
+   "private_mb": 478.19,
+   "in_ram_mb": 88.49
+  },
+  {
+   "at_s": 63.6,
+   "label": "interval",
+   "system_percent": 84.6,
+   "system_available_mb": 2602,
+   "private_mb": 478.19,
+   "in_ram_mb": 88.49
+  },
+  {
+   "at_s": 64.6,
+   "label": "interval",
+   "system_percent": 83.5,
+   "system_available_mb": 2792,
+   "private_mb": 478.19,
+   "in_ram_mb": 88.49
+  },
+  {
+   "at_s": 65.6,
+   "label": "interval",
+   "system_percent": 83.0,
+   "system_available_mb": 2876,
+   "private_mb": 478.2,
+   "in_ram_mb": 88.5
+  },
+  {
+   "at_s": 66.7,
+   "label": "interval",
+   "system_percent": 82.4,
+   "system_available_mb": 2974,
+   "private_mb": 478.18,
+   "in_ram_mb": 88.49
+  },
+  {
+   "at_s": 67.7,
+   "label": "interval",
+   "system_percent": 82.2,
+   "system_available_mb": 3009,
+   "private_mb": 478.19,
+   "in_ram_mb": 88.5
+  },
+  {
+   "at_s": 68.7,
+   "label": "interval",
+   "system_percent": 82.2,
+   "system_available_mb": 3000,
+   "private_mb": 478.17,
+   "in_ram_mb": 88.48
+  },
+  {
+   "at_s": 69.7,
+   "label": "interval",
+   "system_percent": 82.2,
+   "system_available_mb": 2999,
+   "private_mb": 478.2,
+   "in_ram_mb": 88.51
+  },
+  {
+   "at_s": 70.7,
+   "label": "interval",
+   "system_percent": 82.3,
+   "system_available_mb": 2994,
+   "private_mb": 478.2,
+   "in_ram_mb": 88.51
+  },
+  {
+   "at_s": 71.7,
+   "label": "interval",
+   "system_percent": 82.3,
+   "system_available_mb": 2991,
+   "private_mb": 478.21,
+   "in_ram_mb": 88.53
+  },
+  {
+   "at_s": 72.7,
+   "label": "interval",
+   "system_percent": 82.4,
+   "system_available_mb": 2975,
+   "private_mb": 478.22,
+   "in_ram_mb": 88.54
+  },
+  {
+   "at_s": 73.7,
+   "label": "interval",
+   "system_percent": 82.4,
+   "system_available_mb": 2977,
+   "private_mb": 478.22,
+   "in_ram_mb": 88.54
+  },
+  {
+   "at_s": 74.7,
+   "label": "interval",
+   "system_percent": 82.3,
+   "system_available_mb": 2986,
+   "private_mb": 478.17,
+   "in_ram_mb": 88.49
+  },
+  {
+   "at_s": 75.8,
+   "label": "interval",
+   "system_percent": 82.3,
+   "system_available_mb": 2990,
+   "private_mb": 478.17,
+   "in_ram_mb": 88.49
+  },
+  {
+   "at_s": 76.8,
+   "label": "interval",
+   "system_percent": 82.4,
+   "system_available_mb": 2980,
+   "private_mb": 478.17,
+   "in_ram_mb": 88.49
+  },
+  {
+   "at_s": 77.8,
+   "label": "interval",
+   "system_percent": 82.3,
+   "system_available_mb": 2995,
+   "private_mb": 478.16,
+   "in_ram_mb": 88.48
+  },
+  {
+   "at_s": 78.8,
+   "label": "interval",
+   "system_percent": 82.3,
+   "system_available_mb": 2996,
+   "private_mb": 478.17,
+   "in_ram_mb": 88.49
+  },
+  {
+   "at_s": 79.8,
+   "label": "interval",
+   "system_percent": 82.3,
+   "system_available_mb": 2989,
+   "private_mb": 478.24,
+   "in_ram_mb": 88.56
+  },
+  {
+   "at_s": 80.8,
+   "label": "interval",
+   "system_percent": 82.3,
+   "system_available_mb": 2990,
+   "private_mb": 478.18,
+   "in_ram_mb": 88.5
+  },
+  {
+   "at_s": 81.8,
+   "label": "interval",
+   "system_percent": 82.2,
+   "system_available_mb": 2998,
+   "private_mb": 478.29,
+   "in_ram_mb": 88.6
+  },
+  {
+   "at_s": 82.8,
+   "label": "interval",
+   "system_percent": 82.4,
+   "system_available_mb": 2973,
+   "private_mb": 478.34,
+   "in_ram_mb": 88.64
+  },
+  {
+   "at_s": 83.8,
+   "label": "interval",
+   "system_percent": 82.3,
+   "system_available_mb": 2985,
+   "private_mb": 478.27,
+   "in_ram_mb": 88.58
+  },
+  {
+   "at_s": 84.8,
+   "label": "interval",
+   "system_percent": 82.3,
+   "system_available_mb": 2995,
+   "private_mb": 478.28,
+   "in_ram_mb": 88.58
+  },
+  {
+   "at_s": 85.8,
+   "label": "interval",
+   "system_percent": 82.3,
+   "system_available_mb": 2995,
+   "private_mb": 478.32,
+   "in_ram_mb": 88.63
+  },
+  {
+   "at_s": 86.9,
+   "label": "interval",
+   "system_percent": 82.3,
+   "system_available_mb": 2996,
+   "private_mb": 478.3,
+   "in_ram_mb": 88.61
+  },
+  {
+   "at_s": 87.9,
+   "label": "interval",
+   "system_percent": 82.3,
+   "system_available_mb": 2996,
+   "private_mb": 478.24,
+   "in_ram_mb": 88.56
+  },
+  {
+   "at_s": 88.9,
+   "label": "interval",
+   "system_percent": 82.3,
+   "system_available_mb": 2995,
+   "private_mb": 478.24,
+   "in_ram_mb": 88.55
+  },
+  {
+   "at_s": 89.9,
+   "label": "interval",
+   "system_percent": 82.3,
+   "system_available_mb": 2989,
+   "private_mb": 478.69,
+   "in_ram_mb": 89.01
+  },
+  {
+   "at_s": 90.9,
+   "label": "interval",
+   "system_percent": 82.3,
+   "system_available_mb": 2989,
+   "private_mb": 478.23,
+   "in_ram_mb": 88.55
+  },
+  {
+   "at_s": 91.9,
+   "label": "interval",
+   "system_percent": 82.4,
+   "system_available_mb": 2974,
+   "private_mb": 478.24,
+   "in_ram_mb": 88.56
+  },
+  {
+   "at_s": 92.9,
+   "label": "interval",
+   "system_percent": 82.5,
+   "system_available_mb": 2955,
+   "private_mb": 478.25,
+   "in_ram_mb": 88.57
+  },
+  {
+   "at_s": 93.9,
+   "label": "interval",
+   "system_percent": 82.6,
+   "system_available_mb": 2946,
+   "private_mb": 478.32,
+   "in_ram_mb": 88.64
+  },
+  {
+   "at_s": 94.9,
+   "label": "interval",
+   "system_percent": 82.4,
+   "system_available_mb": 2967,
+   "private_mb": 478.25,
+   "in_ram_mb": 88.58
+  },
+  {
+   "at_s": 95.9,
+   "label": "interval",
+   "system_percent": 82.5,
+   "system_available_mb": 2960,
+   "private_mb": 478.26,
+   "in_ram_mb": 88.58
+  },
+  {
+   "at_s": 97.0,
+   "label": "interval",
+   "system_percent": 82.4,
+   "system_available_mb": 2965,
+   "private_mb": 478.25,
+   "in_ram_mb": 88.57
+  },
+  {
+   "at_s": 97.3,
+   "label": "after batch 2",
+   "system_percent": 82.4,
+   "system_available_mb": 2966,
+   "private_mb": 478.26,
+   "in_ram_mb": 88.58
+  },
+  {
+   "at_s": 97.3,
+   "label": "before batch 3",
+   "system_percent": 82.4,
+   "system_available_mb": 2966,
+   "private_mb": 478.26,
+   "in_ram_mb": 88.58
+  },
+  {
+   "at_s": 98.0,
+   "label": "interval",
+   "system_percent": 82.5,
+   "system_available_mb": 2956,
+   "private_mb": 478.23,
+   "in_ram_mb": 88.56
+  },
+  {
+   "at_s": 99.0,
+   "label": "interval",
+   "system_percent": 82.5,
+   "system_available_mb": 2963,
+   "private_mb": 478.2,
+   "in_ram_mb": 88.53
+  },
+  {
+   "at_s": 100.0,
+   "label": "interval",
+   "system_percent": 82.5,
+   "system_available_mb": 2959,
+   "private_mb": 478.2,
+   "in_ram_mb": 88.53
+  },
+  {
+   "at_s": 101.0,
+   "label": "interval",
+   "system_percent": 82.4,
+   "system_available_mb": 2971,
+   "private_mb": 478.23,
+   "in_ram_mb": 88.56
+  },
+  {
+   "at_s": 102.0,
+   "label": "interval",
+   "system_percent": 82.5,
+   "system_available_mb": 2961,
+   "private_mb": 478.22,
+   "in_ram_mb": 88.54
+  },
+  {
+   "at_s": 103.0,
+   "label": "interval",
+   "system_percent": 82.6,
+   "system_available_mb": 2942,
+   "private_mb": 478.18,
+   "in_ram_mb": 88.53
+  },
+  {
+   "at_s": 104.0,
+   "label": "interval",
+   "system_percent": 82.6,
+   "system_available_mb": 2931,
+   "private_mb": 478.11,
+   "in_ram_mb": 88.46
+  },
+  {
+   "at_s": 105.0,
+   "label": "interval",
+   "system_percent": 82.5,
+   "system_available_mb": 2952,
+   "private_mb": 478.1,
+   "in_ram_mb": 88.45
+  },
+  {
+   "at_s": 106.0,
+   "label": "interval",
+   "system_percent": 82.5,
+   "system_available_mb": 2955,
+   "private_mb": 478.12,
+   "in_ram_mb": 88.47
+  },
+  {
+   "at_s": 107.0,
+   "label": "interval",
+   "system_percent": 82.6,
+   "system_available_mb": 2946,
+   "private_mb": 478.19,
+   "in_ram_mb": 88.54
+  },
+  {
+   "at_s": 108.1,
+   "label": "interval",
+   "system_percent": 82.5,
+   "system_available_mb": 2961,
+   "private_mb": 478.07,
+   "in_ram_mb": 88.43
+  },
+  {
+   "at_s": 109.1,
+   "label": "interval",
+   "system_percent": 82.5,
+   "system_available_mb": 2963,
+   "private_mb": 478.17,
+   "in_ram_mb": 88.53
+  },
+  {
+   "at_s": 110.1,
+   "label": "interval",
+   "system_percent": 82.5,
+   "system_available_mb": 2963,
+   "private_mb": 478.61,
+   "in_ram_mb": 88.97
+  },
+  {
+   "at_s": 111.1,
+   "label": "interval",
+   "system_percent": 82.5,
+   "system_available_mb": 2962,
+   "private_mb": 478.61,
+   "in_ram_mb": 88.98
+  },
+  {
+   "at_s": 112.1,
+   "label": "interval",
+   "system_percent": 82.5,
+   "system_available_mb": 2948,
+   "private_mb": 478.59,
+   "in_ram_mb": 88.97
+  },
+  {
+   "at_s": 113.1,
+   "label": "interval",
+   "system_percent": 82.5,
+   "system_available_mb": 2950,
+   "private_mb": 478.51,
+   "in_ram_mb": 88.88
+  },
+  {
+   "at_s": 114.1,
+   "label": "interval",
+   "system_percent": 82.6,
+   "system_available_mb": 2937,
+   "private_mb": 478.57,
+   "in_ram_mb": 88.94
+  },
+  {
+   "at_s": 115.1,
+   "label": "interval",
+   "system_percent": 82.5,
+   "system_available_mb": 2959,
+   "private_mb": 478.54,
+   "in_ram_mb": 88.91
+  },
+  {
+   "at_s": 116.1,
+   "label": "interval",
+   "system_percent": 82.5,
+   "system_available_mb": 2963,
+   "private_mb": 478.54,
+   "in_ram_mb": 88.92
+  },
+  {
+   "at_s": 117.2,
+   "label": "interval",
+   "system_percent": 82.5,
+   "system_available_mb": 2959,
+   "private_mb": 478.49,
+   "in_ram_mb": 88.86
+  },
+  {
+   "at_s": 118.2,
+   "label": "interval",
+   "system_percent": 82.5,
+   "system_available_mb": 2951,
+   "private_mb": 478.48,
+   "in_ram_mb": 88.85
+  },
+  {
+   "at_s": 119.2,
+   "label": "interval",
+   "system_percent": 82.5,
+   "system_available_mb": 2954,
+   "private_mb": 478.55,
+   "in_ram_mb": 88.92
+  },
+  {
+   "at_s": 120.2,
+   "label": "interval",
+   "system_percent": 82.5,
+   "system_available_mb": 2956,
+   "private_mb": 478.54,
+   "in_ram_mb": 88.91
+  },
+  {
+   "at_s": 121.2,
+   "label": "interval",
+   "system_percent": 82.5,
+   "system_available_mb": 2959,
+   "private_mb": 478.54,
+   "in_ram_mb": 88.91
+  },
+  {
+   "at_s": 122.2,
+   "label": "interval",
+   "system_percent": 82.7,
+   "system_available_mb": 2928,
+   "private_mb": 478.55,
+   "in_ram_mb": 88.9
+  },
+  {
+   "at_s": 123.2,
+   "label": "interval",
+   "system_percent": 82.7,
+   "system_available_mb": 2930,
+   "private_mb": 478.7,
+   "in_ram_mb": 89.04
+  },
+  {
+   "at_s": 124.2,
+   "label": "interval",
+   "system_percent": 82.7,
+   "system_available_mb": 2928,
+   "private_mb": 478.63,
+   "in_ram_mb": 88.98
+  },
+  {
+   "at_s": 125.2,
+   "label": "interval",
+   "system_percent": 82.6,
+   "system_available_mb": 2941,
+   "private_mb": 478.65,
+   "in_ram_mb": 89.0
+  },
+  {
+   "at_s": 126.2,
+   "label": "interval",
+   "system_percent": 82.6,
+   "system_available_mb": 2945,
+   "private_mb": 478.67,
+   "in_ram_mb": 89.02
+  },
+  {
+   "at_s": 127.3,
+   "label": "interval",
+   "system_percent": 82.6,
+   "system_available_mb": 2943,
+   "private_mb": 479.47,
+   "in_ram_mb": 89.83
+  },
+  {
+   "at_s": 128.3,
+   "label": "interval",
+   "system_percent": 82.6,
+   "system_available_mb": 2946,
+   "private_mb": 478.56,
+   "in_ram_mb": 88.92
+  },
+  {
+   "at_s": 129.3,
+   "label": "interval",
+   "system_percent": 82.6,
+   "system_available_mb": 2934,
+   "private_mb": 478.56,
+   "in_ram_mb": 88.92
+  },
+  {
+   "at_s": 130.3,
+   "label": "interval",
+   "system_percent": 82.6,
+   "system_available_mb": 2934,
+   "private_mb": 478.54,
+   "in_ram_mb": 88.9
+  },
+  {
+   "at_s": 131.3,
+   "label": "interval",
+   "system_percent": 82.7,
+   "system_available_mb": 2925,
+   "private_mb": 478.51,
+   "in_ram_mb": 88.87
+  },
+  {
+   "at_s": 132.3,
+   "label": "interval",
+   "system_percent": 82.8,
+   "system_available_mb": 2908,
+   "private_mb": 478.58,
+   "in_ram_mb": 88.95
+  },
+  {
+   "at_s": 133.3,
+   "label": "interval",
+   "system_percent": 82.9,
+   "system_available_mb": 2895,
+   "private_mb": 478.45,
+   "in_ram_mb": 88.85
+  },
+  {
+   "at_s": 134.4,
+   "label": "interval",
+   "system_percent": 82.9,
+   "system_available_mb": 2880,
+   "private_mb": 478.58,
+   "in_ram_mb": 88.98
+  },
+  {
+   "at_s": 135.4,
+   "label": "interval",
+   "system_percent": 82.8,
+   "system_available_mb": 2898,
+   "private_mb": 478.55,
+   "in_ram_mb": 88.95
+  },
+  {
+   "at_s": 136.4,
+   "label": "interval",
+   "system_percent": 82.8,
+   "system_available_mb": 2912,
+   "private_mb": 478.47,
+   "in_ram_mb": 88.87
+  },
+  {
+   "at_s": 137.4,
+   "label": "interval",
+   "system_percent": 82.8,
+   "system_available_mb": 2903,
+   "private_mb": 478.54,
+   "in_ram_mb": 88.94
+  },
+  {
+   "at_s": 138.4,
+   "label": "interval",
+   "system_percent": 82.8,
+   "system_available_mb": 2906,
+   "private_mb": 478.44,
+   "in_ram_mb": 88.84
+  },
+  {
+   "at_s": 139.4,
+   "label": "interval",
+   "system_percent": 82.8,
+   "system_available_mb": 2899,
+   "private_mb": 477.62,
+   "in_ram_mb": 88.02
+  },
+  {
+   "at_s": 140.4,
+   "label": "interval",
+   "system_percent": 82.8,
+   "system_available_mb": 2907,
+   "private_mb": 478.45,
+   "in_ram_mb": 88.85
+  },
+  {
+   "at_s": 141.4,
+   "label": "interval",
+   "system_percent": 82.8,
+   "system_available_mb": 2911,
+   "private_mb": 478.61,
+   "in_ram_mb": 89.01
+  },
+  {
+   "at_s": 142.5,
+   "label": "interval",
+   "system_percent": 82.9,
+   "system_available_mb": 2883,
+   "private_mb": 478.49,
+   "in_ram_mb": 88.89
+  },
+  {
+   "at_s": 143.2,
+   "label": "after batch 3",
+   "system_percent": 83.0,
+   "system_available_mb": 2878,
+   "private_mb": 478.68,
+   "in_ram_mb": 89.08
+  },
+  {
+   "at_s": 143.2,
+   "label": "before batch 4",
+   "system_percent": 83.0,
+   "system_available_mb": 2878,
+   "private_mb": 478.68,
+   "in_ram_mb": 89.08
+  },
+  {
+   "at_s": 143.5,
+   "label": "interval",
+   "system_percent": 83.0,
+   "system_available_mb": 2880,
+   "private_mb": 468.31,
+   "in_ram_mb": 78.72
+  },
+  {
+   "at_s": 144.5,
+   "label": "interval",
+   "system_percent": 83.0,
+   "system_available_mb": 2864,
+   "private_mb": 478.66,
+   "in_ram_mb": 89.06
+  },
+  {
+   "at_s": 145.5,
+   "label": "interval",
+   "system_percent": 82.9,
+   "system_available_mb": 2889,
+   "private_mb": 478.69,
+   "in_ram_mb": 89.1
+  },
+  {
+   "at_s": 146.5,
+   "label": "interval",
+   "system_percent": 82.9,
+   "system_available_mb": 2888,
+   "private_mb": 479.7,
+   "in_ram_mb": 89.06
+  },
+  {
+   "at_s": 147.5,
+   "label": "interval",
+   "system_percent": 83.2,
+   "system_available_mb": 2835,
+   "private_mb": 479.68,
+   "in_ram_mb": 89.04
+  },
+  {
+   "at_s": 148.5,
+   "label": "interval",
+   "system_percent": 83.2,
+   "system_available_mb": 2844,
+   "private_mb": 479.65,
+   "in_ram_mb": 89.02
+  },
+  {
+   "at_s": 149.5,
+   "label": "interval",
+   "system_percent": 83.2,
+   "system_available_mb": 2833,
+   "private_mb": 479.67,
+   "in_ram_mb": 89.03
+  },
+  {
+   "at_s": 150.5,
+   "label": "interval",
+   "system_percent": 83.2,
+   "system_available_mb": 2829,
+   "private_mb": 479.66,
+   "in_ram_mb": 89.02
+  },
+  {
+   "at_s": 151.5,
+   "label": "interval",
+   "system_percent": 83.2,
+   "system_available_mb": 2837,
+   "private_mb": 479.65,
+   "in_ram_mb": 89.01
+  },
+  {
+   "at_s": 152.5,
+   "label": "interval",
+   "system_percent": 83.2,
+   "system_available_mb": 2831,
+   "private_mb": 479.62,
+   "in_ram_mb": 88.99
+  },
+  {
+   "at_s": 153.5,
+   "label": "interval",
+   "system_percent": 83.3,
+   "system_available_mb": 2827,
+   "private_mb": 479.67,
+   "in_ram_mb": 89.04
+  },
+  {
+   "at_s": 154.5,
+   "label": "interval",
+   "system_percent": 83.2,
+   "system_available_mb": 2831,
+   "private_mb": 479.63,
+   "in_ram_mb": 89.0
+  },
+  {
+   "at_s": 155.6,
+   "label": "interval",
+   "system_percent": 83.1,
+   "system_available_mb": 2849,
+   "private_mb": 479.6,
+   "in_ram_mb": 88.97
+  },
+  {
+   "at_s": 156.6,
+   "label": "interval",
+   "system_percent": 83.1,
+   "system_available_mb": 2850,
+   "private_mb": 479.6,
+   "in_ram_mb": 88.96
+  },
+  {
+   "at_s": 157.6,
+   "label": "interval",
+   "system_percent": 83.3,
+   "system_available_mb": 2828,
+   "private_mb": 479.6,
+   "in_ram_mb": 88.97
+  },
+  {
+   "at_s": 158.6,
+   "label": "interval",
+   "system_percent": 83.2,
+   "system_available_mb": 2833,
+   "private_mb": 479.62,
+   "in_ram_mb": 88.99
+  },
+  {
+   "at_s": 159.6,
+   "label": "interval",
+   "system_percent": 83.2,
+   "system_available_mb": 2837,
+   "private_mb": 479.59,
+   "in_ram_mb": 88.95
+  },
+  {
+   "at_s": 160.6,
+   "label": "interval",
+   "system_percent": 83.2,
+   "system_available_mb": 2838,
+   "private_mb": 479.65,
+   "in_ram_mb": 89.02
+  },
+  {
+   "at_s": 161.6,
+   "label": "interval",
+   "system_percent": 83.2,
+   "system_available_mb": 2844,
+   "private_mb": 479.63,
+   "in_ram_mb": 89.0
+  },
+  {
+   "at_s": 162.6,
+   "label": "interval",
+   "system_percent": 83.3,
+   "system_available_mb": 2822,
+   "private_mb": 479.74,
+   "in_ram_mb": 89.1
+  },
+  {
+   "at_s": 163.6,
+   "label": "interval",
+   "system_percent": 83.3,
+   "system_available_mb": 2817,
+   "private_mb": 479.63,
+   "in_ram_mb": 88.99
+  },
+  {
+   "at_s": 164.6,
+   "label": "interval",
+   "system_percent": 83.4,
+   "system_available_mb": 2812,
+   "private_mb": 479.72,
+   "in_ram_mb": 89.08
+  },
+  {
+   "at_s": 165.6,
+   "label": "interval",
+   "system_percent": 83.2,
+   "system_available_mb": 2836,
+   "private_mb": 479.64,
+   "in_ram_mb": 89.01
+  },
+  {
+   "at_s": 166.7,
+   "label": "interval",
+   "system_percent": 83.2,
+   "system_available_mb": 2843,
+   "private_mb": 479.67,
+   "in_ram_mb": 89.03
+  },
+  {
+   "at_s": 167.7,
+   "label": "interval",
+   "system_percent": 83.2,
+   "system_available_mb": 2832,
+   "private_mb": 479.67,
+   "in_ram_mb": 89.04
+  },
+  {
+   "at_s": 168.7,
+   "label": "interval",
+   "system_percent": 83.2,
+   "system_available_mb": 2837,
+   "private_mb": 479.65,
+   "in_ram_mb": 89.01
+  },
+  {
+   "at_s": 169.7,
+   "label": "interval",
+   "system_percent": 83.2,
+   "system_available_mb": 2837,
+   "private_mb": 479.62,
+   "in_ram_mb": 88.99
+  },
+  {
+   "at_s": 170.7,
+   "label": "interval",
+   "system_percent": 83.2,
+   "system_available_mb": 2840,
+   "private_mb": 479.61,
+   "in_ram_mb": 88.98
+  },
+  {
+   "at_s": 171.7,
+   "label": "interval",
+   "system_percent": 83.2,
+   "system_available_mb": 2840,
+   "private_mb": 479.6,
+   "in_ram_mb": 88.97
+  },
+  {
+   "at_s": 172.7,
+   "label": "interval",
+   "system_percent": 83.4,
+   "system_available_mb": 2804,
+   "private_mb": 479.59,
+   "in_ram_mb": 88.96
+  },
+  {
+   "at_s": 173.7,
+   "label": "interval",
+   "system_percent": 83.4,
+   "system_available_mb": 2804,
+   "private_mb": 479.6,
+   "in_ram_mb": 88.97
+  },
+  {
+   "at_s": 174.8,
+   "label": "interval",
+   "system_percent": 83.3,
+   "system_available_mb": 2827,
+   "private_mb": 479.61,
+   "in_ram_mb": 88.98
+  },
+  {
+   "at_s": 175.8,
+   "label": "interval",
+   "system_percent": 83.2,
+   "system_available_mb": 2833,
+   "private_mb": 479.59,
+   "in_ram_mb": 88.95
+  },
+  {
+   "at_s": 176.8,
+   "label": "interval",
+   "system_percent": 83.3,
+   "system_available_mb": 2817,
+   "private_mb": 479.62,
+   "in_ram_mb": 88.99
+  },
+  {
+   "at_s": 177.8,
+   "label": "interval",
+   "system_percent": 82.9,
+   "system_available_mb": 2880,
+   "private_mb": 479.58,
+   "in_ram_mb": 88.94
+  },
+  {
+   "at_s": 178.8,
+   "label": "interval",
+   "system_percent": 83.0,
+   "system_available_mb": 2879,
+   "private_mb": 479.58,
+   "in_ram_mb": 88.94
+  },
+  {
+   "at_s": 179.8,
+   "label": "interval",
+   "system_percent": 83.0,
+   "system_available_mb": 2879,
+   "private_mb": 481.68,
+   "in_ram_mb": 91.04
+  },
+  {
+   "at_s": 180.8,
+   "label": "interval",
+   "system_percent": 83.0,
+   "system_available_mb": 2872,
+   "private_mb": 479.63,
+   "in_ram_mb": 89.0
+  },
+  {
+   "at_s": 181.8,
+   "label": "interval",
+   "system_percent": 83.1,
+   "system_available_mb": 2851,
+   "private_mb": 481.75,
+   "in_ram_mb": 91.14
+  },
+  {
+   "at_s": 182.8,
+   "label": "interval",
+   "system_percent": 83.3,
+   "system_available_mb": 2816,
+   "private_mb": 479.61,
+   "in_ram_mb": 89.01
+  },
+  {
+   "at_s": 183.9,
+   "label": "interval",
+   "system_percent": 83.1,
+   "system_available_mb": 2847,
+   "private_mb": 479.65,
+   "in_ram_mb": 89.05
+  },
+  {
+   "at_s": 184.9,
+   "label": "interval",
+   "system_percent": 82.9,
+   "system_available_mb": 2889,
+   "private_mb": 479.63,
+   "in_ram_mb": 89.02
+  },
+  {
+   "at_s": 185.9,
+   "label": "interval",
+   "system_percent": 82.8,
+   "system_available_mb": 2902,
+   "private_mb": 479.62,
+   "in_ram_mb": 89.01
+  },
+  {
+   "at_s": 186.9,
+   "label": "interval",
+   "system_percent": 82.8,
+   "system_available_mb": 2899,
+   "private_mb": 479.63,
+   "in_ram_mb": 89.02
+  },
+  {
+   "at_s": 187.9,
+   "label": "interval",
+   "system_percent": 82.8,
+   "system_available_mb": 2900,
+   "private_mb": 479.6,
+   "in_ram_mb": 88.99
+  },
+  {
+   "at_s": 188.9,
+   "label": "interval",
+   "system_percent": 82.8,
+   "system_available_mb": 2909,
+   "private_mb": 479.63,
+   "in_ram_mb": 89.02
+  },
+  {
+   "at_s": 189.9,
+   "label": "interval",
+   "system_percent": 82.8,
+   "system_available_mb": 2907,
+   "private_mb": 479.69,
+   "in_ram_mb": 89.08
+  },
+  {
+   "at_s": 190.8,
+   "label": "after batch 4",
+   "system_percent": 82.8,
+   "system_available_mb": 2906,
+   "private_mb": 479.71,
+   "in_ram_mb": 89.1
+  },
+  {
+   "at_s": 190.8,
+   "label": "before batch 5",
+   "system_percent": 82.8,
+   "system_available_mb": 2906,
+   "private_mb": 479.71,
+   "in_ram_mb": 89.1
+  },
+  {
+   "at_s": 190.9,
+   "label": "interval",
+   "system_percent": 82.7,
+   "system_available_mb": 2916,
+   "private_mb": 479.71,
+   "in_ram_mb": 89.1
+  },
+  {
+   "at_s": 191.9,
+   "label": "interval",
+   "system_percent": 82.5,
+   "system_available_mb": 2953,
+   "private_mb": 479.6,
+   "in_ram_mb": 89.0
+  },
+  {
+   "at_s": 192.9,
+   "label": "interval",
+   "system_percent": 82.6,
+   "system_available_mb": 2937,
+   "private_mb": 479.6,
+   "in_ram_mb": 88.99
+  },
+  {
+   "at_s": 193.9,
+   "label": "interval",
+   "system_percent": 82.6,
+   "system_available_mb": 2939,
+   "private_mb": 479.58,
+   "in_ram_mb": 88.98
+  },
+  {
+   "at_s": 194.9,
+   "label": "interval",
+   "system_percent": 82.5,
+   "system_available_mb": 2960,
+   "private_mb": 479.61,
+   "in_ram_mb": 89.01
+  },
+  {
+   "at_s": 195.9,
+   "label": "interval",
+   "system_percent": 82.5,
+   "system_available_mb": 2963,
+   "private_mb": 479.63,
+   "in_ram_mb": 89.02
+  },
+  {
+   "at_s": 197.0,
+   "label": "interval",
+   "system_percent": 82.5,
+   "system_available_mb": 2952,
+   "private_mb": 479.64,
+   "in_ram_mb": 89.03
+  },
+  {
+   "at_s": 198.0,
+   "label": "interval",
+   "system_percent": 82.6,
+   "system_available_mb": 2944,
+   "private_mb": 479.54,
+   "in_ram_mb": 88.94
+  },
+  {
+   "at_s": 199.0,
+   "label": "interval",
+   "system_percent": 82.6,
+   "system_available_mb": 2939,
+   "private_mb": 479.62,
+   "in_ram_mb": 89.01
+  },
+  {
+   "at_s": 200.0,
+   "label": "interval",
+   "system_percent": 82.6,
+   "system_available_mb": 2937,
+   "private_mb": 479.74,
+   "in_ram_mb": 89.13
+  },
+  {
+   "at_s": 201.0,
+   "label": "interval",
+   "system_percent": 82.6,
+   "system_available_mb": 2939,
+   "private_mb": 479.48,
+   "in_ram_mb": 88.94
+  },
+  {
+   "at_s": 202.0,
+   "label": "interval",
+   "system_percent": 82.7,
+   "system_available_mb": 2919,
+   "private_mb": 479.7,
+   "in_ram_mb": 89.07
+  },
+  {
+   "at_s": 203.0,
+   "label": "interval",
+   "system_percent": 82.8,
+   "system_available_mb": 2908,
+   "private_mb": 479.68,
+   "in_ram_mb": 89.05
+  },
+  {
+   "at_s": 204.0,
+   "label": "interval",
+   "system_percent": 82.8,
+   "system_available_mb": 2913,
+   "private_mb": 479.65,
+   "in_ram_mb": 89.01
+  },
+  {
+   "at_s": 205.0,
+   "label": "interval",
+   "system_percent": 82.7,
+   "system_available_mb": 2926,
+   "private_mb": 479.71,
+   "in_ram_mb": 89.08
+  },
+  {
+   "at_s": 206.0,
+   "label": "interval",
+   "system_percent": 82.7,
+   "system_available_mb": 2925,
+   "private_mb": 479.66,
+   "in_ram_mb": 89.03
+  },
+  {
+   "at_s": 207.1,
+   "label": "interval",
+   "system_percent": 82.7,
+   "system_available_mb": 2930,
+   "private_mb": 479.69,
+   "in_ram_mb": 89.06
+  },
+  {
+   "at_s": 208.1,
+   "label": "interval",
+   "system_percent": 82.7,
+   "system_available_mb": 2929,
+   "private_mb": 479.65,
+   "in_ram_mb": 89.02
+  },
+  {
+   "at_s": 209.1,
+   "label": "interval",
+   "system_percent": 82.7,
+   "system_available_mb": 2926,
+   "private_mb": 479.66,
+   "in_ram_mb": 89.02
+  },
+  {
+   "at_s": 210.1,
+   "label": "interval",
+   "system_percent": 82.7,
+   "system_available_mb": 2922,
+   "private_mb": 479.66,
+   "in_ram_mb": 89.02
+  },
+  {
+   "at_s": 211.1,
+   "label": "interval",
+   "system_percent": 82.7,
+   "system_available_mb": 2923,
+   "private_mb": 479.66,
+   "in_ram_mb": 89.02
+  },
+  {
+   "at_s": 212.1,
+   "label": "interval",
+   "system_percent": 82.8,
+   "system_available_mb": 2906,
+   "private_mb": 479.7,
+   "in_ram_mb": 89.06
+  },
+  {
+   "at_s": 213.1,
+   "label": "interval",
+   "system_percent": 82.9,
+   "system_available_mb": 2893,
+   "private_mb": 479.63,
+   "in_ram_mb": 89.0
+  },
+  {
+   "at_s": 214.1,
+   "label": "interval",
+   "system_percent": 82.9,
+   "system_available_mb": 2895,
+   "private_mb": 479.64,
+   "in_ram_mb": 89.0
+  },
+  {
+   "at_s": 215.1,
+   "label": "interval",
+   "system_percent": 82.7,
+   "system_available_mb": 2914,
+   "private_mb": 479.62,
+   "in_ram_mb": 88.99
+  },
+  {
+   "at_s": 216.2,
+   "label": "interval",
+   "system_percent": 82.8,
+   "system_available_mb": 2909,
+   "private_mb": 479.68,
+   "in_ram_mb": 89.04
+  },
+  {
+   "at_s": 217.2,
+   "label": "interval",
+   "system_percent": 82.8,
+   "system_available_mb": 2909,
+   "private_mb": 479.62,
+   "in_ram_mb": 88.98
+  },
+  {
+   "at_s": 218.2,
+   "label": "interval",
+   "system_percent": 82.8,
+   "system_available_mb": 2907,
+   "private_mb": 479.68,
+   "in_ram_mb": 89.04
+  },
+  {
+   "at_s": 219.2,
+   "label": "interval",
+   "system_percent": 82.7,
+   "system_available_mb": 2914,
+   "private_mb": 479.67,
+   "in_ram_mb": 89.03
+  },
+  {
+   "at_s": 220.2,
+   "label": "interval",
+   "system_percent": 82.7,
+   "system_available_mb": 2917,
+   "private_mb": 479.6,
+   "in_ram_mb": 88.96
+  },
+  {
+   "at_s": 221.2,
+   "label": "interval",
+   "system_percent": 82.7,
+   "system_available_mb": 2915,
+   "private_mb": 479.58,
+   "in_ram_mb": 88.98
+  },
+  {
+   "at_s": 222.2,
+   "label": "interval",
+   "system_percent": 83.0,
+   "system_available_mb": 2878,
+   "private_mb": 479.62,
+   "in_ram_mb": 89.01
+  },
+  {
+   "at_s": 223.2,
+   "label": "interval",
+   "system_percent": 83.0,
+   "system_available_mb": 2869,
+   "private_mb": 479.68,
+   "in_ram_mb": 89.08
+  },
+  {
+   "at_s": 224.2,
+   "label": "interval",
+   "system_percent": 83.0,
+   "system_available_mb": 2864,
+   "private_mb": 479.69,
+   "in_ram_mb": 89.08
+  },
+  {
+   "at_s": 225.2,
+   "label": "interval",
+   "system_percent": 83.1,
+   "system_available_mb": 2857,
+   "private_mb": 479.69,
+   "in_ram_mb": 89.08
+  },
+  {
+   "at_s": 226.2,
+   "label": "interval",
+   "system_percent": 83.0,
+   "system_available_mb": 2866,
+   "private_mb": 479.69,
+   "in_ram_mb": 89.08
+  },
+  {
+   "at_s": 227.2,
+   "label": "interval",
+   "system_percent": 83.1,
+   "system_available_mb": 2854,
+   "private_mb": 479.69,
+   "in_ram_mb": 89.08
+  },
+  {
+   "at_s": 228.2,
+   "label": "interval",
+   "system_percent": 83.1,
+   "system_available_mb": 2850,
+   "private_mb": 479.69,
+   "in_ram_mb": 89.08
+  },
+  {
+   "at_s": 229.3,
+   "label": "interval",
+   "system_percent": 83.1,
+   "system_available_mb": 2851,
+   "private_mb": 479.73,
+   "in_ram_mb": 89.12
+  },
+  {
+   "at_s": 230.3,
+   "label": "interval",
+   "system_percent": 83.1,
+   "system_available_mb": 2851,
+   "private_mb": 479.72,
+   "in_ram_mb": 89.12
+  },
+  {
+   "at_s": 231.3,
+   "label": "interval",
+   "system_percent": 83.1,
+   "system_available_mb": 2851,
+   "private_mb": 479.8,
+   "in_ram_mb": 89.19
+  },
+  {
+   "at_s": 232.3,
+   "label": "interval",
+   "system_percent": 83.2,
+   "system_available_mb": 2837,
+   "private_mb": 479.81,
+   "in_ram_mb": 89.21
+  },
+  {
+   "at_s": 233.3,
+   "label": "interval",
+   "system_percent": 83.2,
+   "system_available_mb": 2832,
+   "private_mb": 479.79,
+   "in_ram_mb": 89.19
+  },
+  {
+   "at_s": 234.3,
+   "label": "interval",
+   "system_percent": 83.2,
+   "system_available_mb": 2831,
+   "private_mb": 479.79,
+   "in_ram_mb": 89.18
+  },
+  {
+   "at_s": 235.3,
+   "label": "interval",
+   "system_percent": 83.1,
+   "system_available_mb": 2848,
+   "private_mb": 479.74,
+   "in_ram_mb": 89.13
+  },
+  {
+   "at_s": 236.3,
+   "label": "interval",
+   "system_percent": 83.2,
+   "system_available_mb": 2842,
+   "private_mb": 479.69,
+   "in_ram_mb": 89.08
+  },
+  {
+   "at_s": 237.2,
+   "label": "after batch 5",
+   "system_percent": 83.4,
+   "system_available_mb": 2800,
+   "private_mb": 479.69,
+   "in_ram_mb": 89.09
+  },
+  {
+   "at_s": 237.2,
+   "label": "before batch 6",
+   "system_percent": 83.4,
+   "system_available_mb": 2800,
+   "private_mb": 479.69,
+   "in_ram_mb": 89.09
+  },
+  {
+   "at_s": 237.3,
+   "label": "interval",
+   "system_percent": 83.5,
+   "system_available_mb": 2779,
+   "private_mb": 479.69,
+   "in_ram_mb": 89.09
+  },
+  {
+   "at_s": 238.3,
+   "label": "interval",
+   "system_percent": 83.6,
+   "system_available_mb": 2773,
+   "private_mb": 479.66,
+   "in_ram_mb": 89.06
+  },
+  {
+   "at_s": 239.4,
+   "label": "interval",
+   "system_percent": 83.6,
+   "system_available_mb": 2775,
+   "private_mb": 479.72,
+   "in_ram_mb": 89.11
+  },
+  {
+   "at_s": 240.4,
+   "label": "interval",
+   "system_percent": 83.5,
+   "system_available_mb": 2779,
+   "private_mb": 479.6,
+   "in_ram_mb": 89.0
+  },
+  {
+   "at_s": 241.4,
+   "label": "interval",
+   "system_percent": 83.5,
+   "system_available_mb": 2779,
+   "private_mb": 479.72,
+   "in_ram_mb": 89.08
+  },
+  {
+   "at_s": 242.4,
+   "label": "interval",
+   "system_percent": 83.7,
+   "system_available_mb": 2751,
+   "private_mb": 479.64,
+   "in_ram_mb": 89.0
+  },
+  {
+   "at_s": 243.4,
+   "label": "interval",
+   "system_percent": 83.7,
+   "system_available_mb": 2750,
+   "private_mb": 479.69,
+   "in_ram_mb": 89.06
+  },
+  {
+   "at_s": 244.4,
+   "label": "interval",
+   "system_percent": 83.8,
+   "system_available_mb": 2742,
+   "private_mb": 479.66,
+   "in_ram_mb": 89.03
+  },
+  {
+   "at_s": 245.4,
+   "label": "interval",
+   "system_percent": 83.6,
+   "system_available_mb": 2767,
+   "private_mb": 479.69,
+   "in_ram_mb": 89.06
+  },
+  {
+   "at_s": 246.4,
+   "label": "interval",
+   "system_percent": 83.6,
+   "system_available_mb": 2776,
+   "private_mb": 479.66,
+   "in_ram_mb": 89.03
+  },
+  {
+   "at_s": 247.5,
+   "label": "interval",
+   "system_percent": 83.5,
+   "system_available_mb": 2781,
+   "private_mb": 479.64,
+   "in_ram_mb": 89.01
+  },
+  {
+   "at_s": 248.5,
+   "label": "interval",
+   "system_percent": 83.5,
+   "system_available_mb": 2786,
+   "private_mb": 479.67,
+   "in_ram_mb": 89.03
+  },
+  {
+   "at_s": 249.5,
+   "label": "interval",
+   "system_percent": 83.5,
+   "system_available_mb": 2791,
+   "private_mb": 479.64,
+   "in_ram_mb": 89.0
+  },
+  {
+   "at_s": 250.5,
+   "label": "interval",
+   "system_percent": 83.5,
+   "system_available_mb": 2792,
+   "private_mb": 479.63,
+   "in_ram_mb": 89.0
+  },
+  {
+   "at_s": 251.5,
+   "label": "interval",
+   "system_percent": 83.5,
+   "system_available_mb": 2792,
+   "private_mb": 479.62,
+   "in_ram_mb": 88.98
+  },
+  {
+   "at_s": 252.5,
+   "label": "interval",
+   "system_percent": 83.6,
+   "system_available_mb": 2763,
+   "private_mb": 479.61,
+   "in_ram_mb": 88.97
+  },
+  {
+   "at_s": 253.5,
+   "label": "interval",
+   "system_percent": 83.6,
+   "system_available_mb": 2768,
+   "private_mb": 479.65,
+   "in_ram_mb": 89.01
+  },
+  {
+   "at_s": 254.5,
+   "label": "interval",
+   "system_percent": 83.6,
+   "system_available_mb": 2768,
+   "private_mb": 479.61,
+   "in_ram_mb": 88.98
+  },
+  {
+   "at_s": 255.5,
+   "label": "interval",
+   "system_percent": 83.5,
+   "system_available_mb": 2788,
+   "private_mb": 479.64,
+   "in_ram_mb": 89.0
+  },
+  {
+   "at_s": 256.5,
+   "label": "interval",
+   "system_percent": 83.5,
+   "system_available_mb": 2786,
+   "private_mb": 479.6,
+   "in_ram_mb": 88.96
+  },
+  {
+   "at_s": 257.5,
+   "label": "interval",
+   "system_percent": 83.5,
+   "system_available_mb": 2779,
+   "private_mb": 479.6,
+   "in_ram_mb": 88.96
+  },
+  {
+   "at_s": 258.5,
+   "label": "interval",
+   "system_percent": 83.5,
+   "system_available_mb": 2781,
+   "private_mb": 479.63,
+   "in_ram_mb": 89.0
+  },
+  {
+   "at_s": 259.5,
+   "label": "interval",
+   "system_percent": 83.5,
+   "system_available_mb": 2785,
+   "private_mb": 479.63,
+   "in_ram_mb": 88.99
+  },
+  {
+   "at_s": 260.6,
+   "label": "interval",
+   "system_percent": 83.5,
+   "system_available_mb": 2787,
+   "private_mb": 479.74,
+   "in_ram_mb": 89.1
+  },
+  {
+   "at_s": 261.6,
+   "label": "interval",
+   "system_percent": 83.5,
+   "system_available_mb": 2789,
+   "private_mb": 479.68,
+   "in_ram_mb": 89.05
+  },
+  {
+   "at_s": 262.6,
+   "label": "interval",
+   "system_percent": 83.6,
+   "system_available_mb": 2765,
+   "private_mb": 479.66,
+   "in_ram_mb": 89.03
+  },
+  {
+   "at_s": 263.6,
+   "label": "interval",
+   "system_percent": 83.7,
+   "system_available_mb": 2758,
+   "private_mb": 479.66,
+   "in_ram_mb": 89.03
+  },
+  {
+   "at_s": 264.6,
+   "label": "interval",
+   "system_percent": 83.6,
+   "system_available_mb": 2765,
+   "private_mb": 479.7,
+   "in_ram_mb": 89.06
+  },
+  {
+   "at_s": 265.6,
+   "label": "interval",
+   "system_percent": 83.5,
+   "system_available_mb": 2781,
+   "private_mb": 479.67,
+   "in_ram_mb": 89.03
+  },
+  {
+   "at_s": 266.6,
+   "label": "interval",
+   "system_percent": 83.7,
+   "system_available_mb": 2759,
+   "private_mb": 479.66,
+   "in_ram_mb": 89.03
+  },
+  {
+   "at_s": 267.6,
+   "label": "interval",
+   "system_percent": 83.9,
+   "system_available_mb": 2727,
+   "private_mb": 479.64,
+   "in_ram_mb": 89.01
+  },
+  {
+   "at_s": 268.7,
+   "label": "interval",
+   "system_percent": 83.8,
+   "system_available_mb": 2728,
+   "private_mb": 479.7,
+   "in_ram_mb": 89.06
+  },
+  {
+   "at_s": 269.7,
+   "label": "interval",
+   "system_percent": 83.9,
+   "system_available_mb": 2724,
+   "private_mb": 479.61,
+   "in_ram_mb": 88.98
+  },
+  {
+   "at_s": 270.7,
+   "label": "interval",
+   "system_percent": 83.8,
+   "system_available_mb": 2731,
+   "private_mb": 479.67,
+   "in_ram_mb": 89.03
+  },
+  {
+   "at_s": 271.7,
+   "label": "interval",
+   "system_percent": 83.8,
+   "system_available_mb": 2729,
+   "private_mb": 479.66,
+   "in_ram_mb": 89.03
+  },
+  {
+   "at_s": 272.7,
+   "label": "interval",
+   "system_percent": 84.0,
+   "system_available_mb": 2710,
+   "private_mb": 479.63,
+   "in_ram_mb": 88.99
+  },
+  {
+   "at_s": 273.7,
+   "label": "interval",
+   "system_percent": 83.9,
+   "system_available_mb": 2713,
+   "private_mb": 479.63,
+   "in_ram_mb": 89.0
+  },
+  {
+   "at_s": 274.7,
+   "label": "interval",
+   "system_percent": 83.9,
+   "system_available_mb": 2712,
+   "private_mb": 479.63,
+   "in_ram_mb": 88.99
+  },
+  {
+   "at_s": 275.7,
+   "label": "interval",
+   "system_percent": 83.9,
+   "system_available_mb": 2726,
+   "private_mb": 479.65,
+   "in_ram_mb": 89.01
+  },
+  {
+   "at_s": 276.7,
+   "label": "interval",
+   "system_percent": 83.8,
+   "system_available_mb": 2733,
+   "private_mb": 479.61,
+   "in_ram_mb": 88.98
+  },
+  {
+   "at_s": 277.7,
+   "label": "interval",
+   "system_percent": 83.9,
+   "system_available_mb": 2720,
+   "private_mb": 479.63,
+   "in_ram_mb": 88.99
+  },
+  {
+   "at_s": 278.8,
+   "label": "interval",
+   "system_percent": 83.9,
+   "system_available_mb": 2720,
+   "private_mb": 479.64,
+   "in_ram_mb": 89.01
+  },
+  {
+   "at_s": 279.8,
+   "label": "interval",
+   "system_percent": 83.9,
+   "system_available_mb": 2722,
+   "private_mb": 479.77,
+   "in_ram_mb": 89.13
+  },
+  {
+   "at_s": 280.8,
+   "label": "interval",
+   "system_percent": 83.9,
+   "system_available_mb": 2721,
+   "private_mb": 479.7,
+   "in_ram_mb": 89.06
+  },
+  {
+   "at_s": 281.8,
+   "label": "interval",
+   "system_percent": 83.9,
+   "system_available_mb": 2722,
+   "private_mb": 479.68,
+   "in_ram_mb": 89.04
+  },
+  {
+   "at_s": 282.8,
+   "label": "interval",
+   "system_percent": 84.0,
+   "system_available_mb": 2700,
+   "private_mb": 479.69,
+   "in_ram_mb": 89.05
+  },
+  {
+   "at_s": 283.8,
+   "label": "interval",
+   "system_percent": 84.0,
+   "system_available_mb": 2701,
+   "private_mb": 479.7,
+   "in_ram_mb": 89.07
+  },
+  {
+   "at_s": 284.2,
+   "label": "after batch 6",
+   "system_percent": 84.0,
+   "system_available_mb": 2700,
+   "private_mb": 479.71,
+   "in_ram_mb": 89.07
+  },
+  {
+   "at_s": 284.2,
+   "label": "before batch 7",
+   "system_percent": 84.0,
+   "system_available_mb": 2700,
+   "private_mb": 479.71,
+   "in_ram_mb": 89.07
+  },
+  {
+   "at_s": 284.8,
+   "label": "interval",
+   "system_percent": 84.3,
+   "system_available_mb": 2659,
+   "private_mb": 476.73,
+   "in_ram_mb": 86.1
+  },
+  {
+   "at_s": 285.8,
+   "label": "interval",
+   "system_percent": 84.2,
+   "system_available_mb": 2666,
+   "private_mb": 478.22,
+   "in_ram_mb": 87.59
+  },
+  {
+   "at_s": 286.8,
+   "label": "interval",
+   "system_percent": 84.2,
+   "system_available_mb": 2666,
+   "private_mb": 472.34,
+   "in_ram_mb": 81.71
+  },
+  {
+   "at_s": 287.8,
+   "label": "interval",
+   "system_percent": 84.2,
+   "system_available_mb": 2663,
+   "private_mb": 476.5,
+   "in_ram_mb": 85.87
+  },
+  {
+   "at_s": 288.8,
+   "label": "interval",
+   "system_percent": 84.2,
+   "system_available_mb": 2664,
+   "private_mb": 479.26,
+   "in_ram_mb": 88.63
+  },
+  {
+   "at_s": 289.8,
+   "label": "interval",
+   "system_percent": 84.2,
+   "system_available_mb": 2668,
+   "private_mb": 479.19,
+   "in_ram_mb": 88.55
+  },
+  {
+   "at_s": 290.8,
+   "label": "interval",
+   "system_percent": 84.2,
+   "system_available_mb": 2668,
+   "private_mb": 478.36,
+   "in_ram_mb": 87.73
+  },
+  {
+   "at_s": 291.9,
+   "label": "interval",
+   "system_percent": 84.2,
+   "system_available_mb": 2669,
+   "private_mb": 477.47,
+   "in_ram_mb": 86.84
+  },
+  {
+   "at_s": 292.9,
+   "label": "interval",
+   "system_percent": 84.3,
+   "system_available_mb": 2649,
+   "private_mb": 479.24,
+   "in_ram_mb": 88.6
+  },
+  {
+   "at_s": 293.9,
+   "label": "interval",
+   "system_percent": 84.3,
+   "system_available_mb": 2650,
+   "private_mb": 472.34,
+   "in_ram_mb": 81.71
+  },
+  {
+   "at_s": 294.9,
+   "label": "interval",
+   "system_percent": 84.2,
+   "system_available_mb": 2669,
+   "private_mb": 472.31,
+   "in_ram_mb": 81.68
+  },
+  {
+   "at_s": 295.9,
+   "label": "interval",
+   "system_percent": 84.2,
+   "system_available_mb": 2669,
+   "private_mb": 474.23,
+   "in_ram_mb": 83.6
+  },
+  {
+   "at_s": 296.9,
+   "label": "interval",
+   "system_percent": 84.2,
+   "system_available_mb": 2670,
+   "private_mb": 477.96,
+   "in_ram_mb": 87.33
+  },
+  {
+   "at_s": 297.9,
+   "label": "interval",
+   "system_percent": 84.2,
+   "system_available_mb": 2661,
+   "private_mb": 474.53,
+   "in_ram_mb": 83.89
+  },
+  {
+   "at_s": 298.9,
+   "label": "interval",
+   "system_percent": 84.2,
+   "system_available_mb": 2663,
+   "private_mb": 477.98,
+   "in_ram_mb": 87.35
+  },
+  {
+   "at_s": 299.9,
+   "label": "interval",
+   "system_percent": 84.2,
+   "system_available_mb": 2671,
+   "private_mb": 479.56,
+   "in_ram_mb": 89.04
+  },
+  {
+   "at_s": 300.9,
+   "label": "interval",
+   "system_percent": 84.2,
+   "system_available_mb": 2677,
+   "private_mb": 479.9,
+   "in_ram_mb": 89.38
+  },
+  {
+   "at_s": 301.9,
+   "label": "interval",
+   "system_percent": 84.1,
+   "system_available_mb": 2677,
+   "private_mb": 479.77,
+   "in_ram_mb": 89.25
+  },
+  {
+   "at_s": 303.0,
+   "label": "interval",
+   "system_percent": 84.3,
+   "system_available_mb": 2655,
+   "private_mb": 479.51,
+   "in_ram_mb": 88.99
+  },
+  {
+   "at_s": 304.0,
+   "label": "interval",
+   "system_percent": 84.2,
+   "system_available_mb": 2667,
+   "private_mb": 479.72,
+   "in_ram_mb": 89.19
+  },
+  {
+   "at_s": 305.0,
+   "label": "interval",
+   "system_percent": 84.2,
+   "system_available_mb": 2671,
+   "private_mb": 479.72,
+   "in_ram_mb": 89.19
+  },
+  {
+   "at_s": 306.0,
+   "label": "interval",
+   "system_percent": 84.2,
+   "system_available_mb": 2673,
+   "private_mb": 479.72,
+   "in_ram_mb": 89.2
+  },
+  {
+   "at_s": 307.0,
+   "label": "interval",
+   "system_percent": 84.2,
+   "system_available_mb": 2676,
+   "private_mb": 479.69,
+   "in_ram_mb": 89.17
+  },
+  {
+   "at_s": 308.0,
+   "label": "interval",
+   "system_percent": 84.2,
+   "system_available_mb": 2675,
+   "private_mb": 479.69,
+   "in_ram_mb": 89.17
+  },
+  {
+   "at_s": 309.0,
+   "label": "interval",
+   "system_percent": 84.2,
+   "system_available_mb": 2675,
+   "private_mb": 479.69,
+   "in_ram_mb": 89.17
+  },
+  {
+   "at_s": 310.0,
+   "label": "interval",
+   "system_percent": 84.2,
+   "system_available_mb": 2676,
+   "private_mb": 479.68,
+   "in_ram_mb": 89.16
+  },
+  {
+   "at_s": 311.0,
+   "label": "interval",
+   "system_percent": 84.0,
+   "system_available_mb": 2709,
+   "private_mb": 479.69,
+   "in_ram_mb": 89.17
+  },
+  {
+   "at_s": 312.0,
+   "label": "interval",
+   "system_percent": 83.9,
+   "system_available_mb": 2714,
+   "private_mb": 479.7,
+   "in_ram_mb": 89.18
+  },
+  {
+   "at_s": 313.0,
+   "label": "interval",
+   "system_percent": 84.0,
+   "system_available_mb": 2697,
+   "private_mb": 479.68,
+   "in_ram_mb": 89.16
+  },
+  {
+   "at_s": 314.1,
+   "label": "interval",
+   "system_percent": 84.0,
+   "system_available_mb": 2695,
+   "private_mb": 479.68,
+   "in_ram_mb": 89.16
+  },
+  {
+   "at_s": 315.1,
+   "label": "interval",
+   "system_percent": 84.0,
+   "system_available_mb": 2707,
+   "private_mb": 479.68,
+   "in_ram_mb": 89.16
+  },
+  {
+   "at_s": 316.1,
+   "label": "interval",
+   "system_percent": 83.9,
+   "system_available_mb": 2712,
+   "private_mb": 479.67,
+   "in_ram_mb": 89.15
+  },
+  {
+   "at_s": 317.1,
+   "label": "interval",
+   "system_percent": 83.9,
+   "system_available_mb": 2712,
+   "private_mb": 479.68,
+   "in_ram_mb": 89.16
+  },
+  {
+   "at_s": 318.1,
+   "label": "interval",
+   "system_percent": 84.0,
+   "system_available_mb": 2708,
+   "private_mb": 479.75,
+   "in_ram_mb": 89.23
+  },
+  {
+   "at_s": 319.1,
+   "label": "interval",
+   "system_percent": 83.9,
+   "system_available_mb": 2711,
+   "private_mb": 479.69,
+   "in_ram_mb": 89.17
+  },
+  {
+   "at_s": 320.1,
+   "label": "interval",
+   "system_percent": 83.9,
+   "system_available_mb": 2714,
+   "private_mb": 479.83,
+   "in_ram_mb": 89.31
+  },
+  {
+   "at_s": 321.1,
+   "label": "interval",
+   "system_percent": 83.9,
+   "system_available_mb": 2718,
+   "private_mb": 479.72,
+   "in_ram_mb": 89.19
+  },
+  {
+   "at_s": 322.1,
+   "label": "interval",
+   "system_percent": 84.1,
+   "system_available_mb": 2691,
+   "private_mb": 479.76,
+   "in_ram_mb": 89.24
+  },
+  {
+   "at_s": 323.1,
+   "label": "interval",
+   "system_percent": 84.0,
+   "system_available_mb": 2694,
+   "private_mb": 479.73,
+   "in_ram_mb": 89.21
+  },
+  {
+   "at_s": 324.2,
+   "label": "interval",
+   "system_percent": 84.1,
+   "system_available_mb": 2694,
+   "private_mb": 479.74,
+   "in_ram_mb": 89.21
+  },
+  {
+   "at_s": 325.2,
+   "label": "interval",
+   "system_percent": 84.0,
+   "system_available_mb": 2705,
+   "private_mb": 479.74,
+   "in_ram_mb": 89.22
+  },
+  {
+   "at_s": 326.2,
+   "label": "interval",
+   "system_percent": 83.9,
+   "system_available_mb": 2712,
+   "private_mb": 479.7,
+   "in_ram_mb": 89.18
+  },
+  {
+   "at_s": 327.2,
+   "label": "interval",
+   "system_percent": 83.9,
+   "system_available_mb": 2712,
+   "private_mb": 479.73,
+   "in_ram_mb": 89.21
+  },
+  {
+   "at_s": 328.2,
+   "label": "interval",
+   "system_percent": 84.0,
+   "system_available_mb": 2711,
+   "private_mb": 479.7,
+   "in_ram_mb": 89.18
+  },
+  {
+   "at_s": 329.2,
+   "label": "interval",
+   "system_percent": 84.0,
+   "system_available_mb": 2701,
+   "private_mb": 479.7,
+   "in_ram_mb": 89.18
+  },
+  {
+   "at_s": 330.2,
+   "label": "interval",
+   "system_percent": 84.0,
+   "system_available_mb": 2708,
+   "private_mb": 479.75,
+   "in_ram_mb": 89.23
+  },
+  {
+   "at_s": 330.4,
+   "label": "after batch 7",
+   "system_percent": 84.0,
+   "system_available_mb": 2708,
+   "private_mb": 479.7,
+   "in_ram_mb": 89.18
+  },
+  {
+   "at_s": 330.4,
+   "label": "before batch 8",
+   "system_percent": 84.0,
+   "system_available_mb": 2708,
+   "private_mb": 479.7,
+   "in_ram_mb": 89.18
+  },
+  {
+   "at_s": 331.2,
+   "label": "interval",
+   "system_percent": 84.0,
+   "system_available_mb": 2700,
+   "private_mb": 479.72,
+   "in_ram_mb": 89.19
+  },
+  {
+   "at_s": 332.2,
+   "label": "interval",
+   "system_percent": 84.2,
+   "system_available_mb": 2675,
+   "private_mb": 479.65,
+   "in_ram_mb": 89.13
+  },
+  {
+   "at_s": 333.2,
+   "label": "interval",
+   "system_percent": 84.1,
+   "system_available_mb": 2679,
+   "private_mb": 479.65,
+   "in_ram_mb": 89.13
+  },
+  {
+   "at_s": 334.3,
+   "label": "interval",
+   "system_percent": 84.1,
+   "system_available_mb": 2679,
+   "private_mb": 479.67,
+   "in_ram_mb": 89.15
+  },
+  {
+   "at_s": 335.3,
+   "label": "interval",
+   "system_percent": 84.0,
+   "system_available_mb": 2697,
+   "private_mb": 479.72,
+   "in_ram_mb": 89.2
+  },
+  {
+   "at_s": 336.3,
+   "label": "interval",
+   "system_percent": 84.0,
+   "system_available_mb": 2704,
+   "private_mb": 479.7,
+   "in_ram_mb": 89.18
+  },
+  {
+   "at_s": 337.3,
+   "label": "interval",
+   "system_percent": 84.0,
+   "system_available_mb": 2699,
+   "private_mb": 479.72,
+   "in_ram_mb": 89.2
+  },
+  {
+   "at_s": 338.3,
+   "label": "interval",
+   "system_percent": 84.0,
+   "system_available_mb": 2697,
+   "private_mb": 479.72,
+   "in_ram_mb": 89.2
+  },
+  {
+   "at_s": 339.3,
+   "label": "interval",
+   "system_percent": 84.0,
+   "system_available_mb": 2702,
+   "private_mb": 479.84,
+   "in_ram_mb": 89.32
+  },
+  {
+   "at_s": 340.3,
+   "label": "interval",
+   "system_percent": 84.0,
+   "system_available_mb": 2703,
+   "private_mb": 479.75,
+   "in_ram_mb": 89.23
+  },
+  {
+   "at_s": 341.3,
+   "label": "interval",
+   "system_percent": 84.0,
+   "system_available_mb": 2703,
+   "private_mb": 479.74,
+   "in_ram_mb": 89.22
+  },
+  {
+   "at_s": 342.3,
+   "label": "interval",
+   "system_percent": 84.2,
+   "system_available_mb": 2676,
+   "private_mb": 479.74,
+   "in_ram_mb": 89.21
+  },
+  {
+   "at_s": 343.3,
+   "label": "interval",
+   "system_percent": 84.1,
+   "system_available_mb": 2681,
+   "private_mb": 479.74,
+   "in_ram_mb": 89.21
+  },
+  {
+   "at_s": 344.3,
+   "label": "interval",
+   "system_percent": 84.1,
+   "system_available_mb": 2679,
+   "private_mb": 479.74,
+   "in_ram_mb": 89.22
+  },
+  {
+   "at_s": 345.4,
+   "label": "interval",
+   "system_percent": 84.1,
+   "system_available_mb": 2692,
+   "private_mb": 479.72,
+   "in_ram_mb": 89.2
+  },
+  {
+   "at_s": 346.4,
+   "label": "interval",
+   "system_percent": 84.0,
+   "system_available_mb": 2695,
+   "private_mb": 479.71,
+   "in_ram_mb": 89.19
+  },
+  {
+   "at_s": 347.4,
+   "label": "interval",
+   "system_percent": 84.0,
+   "system_available_mb": 2697,
+   "private_mb": 479.72,
+   "in_ram_mb": 89.19
+  },
+  {
+   "at_s": 348.4,
+   "label": "interval",
+   "system_percent": 84.7,
+   "system_available_mb": 2578,
+   "private_mb": 479.7,
+   "in_ram_mb": 89.18
+  },
+  {
+   "at_s": 349.4,
+   "label": "interval",
+   "system_percent": 84.6,
+   "system_available_mb": 2605,
+   "private_mb": 479.66,
+   "in_ram_mb": 89.14
+  },
+  {
+   "at_s": 350.4,
+   "label": "interval",
+   "system_percent": 84.6,
+   "system_available_mb": 2608,
+   "private_mb": 479.58,
+   "in_ram_mb": 89.06
+  },
+  {
+   "at_s": 351.4,
+   "label": "interval",
+   "system_percent": 84.5,
+   "system_available_mb": 2610,
+   "private_mb": 479.72,
+   "in_ram_mb": 89.2
+  },
+  {
+   "at_s": 352.4,
+   "label": "interval",
+   "system_percent": 84.7,
+   "system_available_mb": 2588,
+   "private_mb": 479.63,
+   "in_ram_mb": 89.11
+  },
+  {
+   "at_s": 353.4,
+   "label": "interval",
+   "system_percent": 84.7,
+   "system_available_mb": 2586,
+   "private_mb": 479.67,
+   "in_ram_mb": 89.15
+  },
+  {
+   "at_s": 354.4,
+   "label": "interval",
+   "system_percent": 84.6,
+   "system_available_mb": 2608,
+   "private_mb": 479.65,
+   "in_ram_mb": 89.13
+  },
+  {
+   "at_s": 355.5,
+   "label": "interval",
+   "system_percent": 84.5,
+   "system_available_mb": 2613,
+   "private_mb": 479.65,
+   "in_ram_mb": 89.13
+  },
+  {
+   "at_s": 356.5,
+   "label": "interval",
+   "system_percent": 84.5,
+   "system_available_mb": 2615,
+   "private_mb": 479.66,
+   "in_ram_mb": 89.14
+  },
+  {
+   "at_s": 357.5,
+   "label": "interval",
+   "system_percent": 84.4,
+   "system_available_mb": 2629,
+   "private_mb": 479.63,
+   "in_ram_mb": 89.11
+  },
+  {
+   "at_s": 358.5,
+   "label": "interval",
+   "system_percent": 84.5,
+   "system_available_mb": 2621,
+   "private_mb": 479.72,
+   "in_ram_mb": 89.19
+  },
+  {
+   "at_s": 359.5,
+   "label": "interval",
+   "system_percent": 84.7,
+   "system_available_mb": 2577,
+   "private_mb": 479.66,
+   "in_ram_mb": 89.14
+  },
+  {
+   "at_s": 360.5,
+   "label": "interval",
+   "system_percent": 84.7,
+   "system_available_mb": 2582,
+   "private_mb": 479.79,
+   "in_ram_mb": 89.27
+  },
+  {
+   "at_s": 361.5,
+   "label": "interval",
+   "system_percent": 84.6,
+   "system_available_mb": 2598,
+   "private_mb": 479.77,
+   "in_ram_mb": 89.25
+  },
+  {
+   "at_s": 362.5,
+   "label": "interval",
+   "system_percent": 84.6,
+   "system_available_mb": 2596,
+   "private_mb": 479.76,
+   "in_ram_mb": 89.24
+  },
+  {
+   "at_s": 363.5,
+   "label": "interval",
+   "system_percent": 84.6,
+   "system_available_mb": 2602,
+   "private_mb": 479.72,
+   "in_ram_mb": 89.2
+  },
+  {
+   "at_s": 364.5,
+   "label": "interval",
+   "system_percent": 84.6,
+   "system_available_mb": 2607,
+   "private_mb": 479.72,
+   "in_ram_mb": 89.2
+  },
+  {
+   "at_s": 365.5,
+   "label": "interval",
+   "system_percent": 84.4,
+   "system_available_mb": 2634,
+   "private_mb": 479.72,
+   "in_ram_mb": 89.2
+  },
+  {
+   "at_s": 366.6,
+   "label": "interval",
+   "system_percent": 84.3,
+   "system_available_mb": 2654,
+   "private_mb": 479.72,
+   "in_ram_mb": 89.19
+  },
+  {
+   "at_s": 367.6,
+   "label": "interval",
+   "system_percent": 84.3,
+   "system_available_mb": 2648,
+   "private_mb": 479.69,
+   "in_ram_mb": 89.17
+  },
+  {
+   "at_s": 368.6,
+   "label": "interval",
+   "system_percent": 84.2,
+   "system_available_mb": 2667,
+   "private_mb": 479.69,
+   "in_ram_mb": 89.17
+  },
+  {
+   "at_s": 369.6,
+   "label": "interval",
+   "system_percent": 84.2,
+   "system_available_mb": 2671,
+   "private_mb": 479.68,
+   "in_ram_mb": 89.16
+  },
+  {
+   "at_s": 370.6,
+   "label": "interval",
+   "system_percent": 84.2,
+   "system_available_mb": 2672,
+   "private_mb": 479.77,
+   "in_ram_mb": 89.25
+  },
+  {
+   "at_s": 371.6,
+   "label": "interval",
+   "system_percent": 84.2,
+   "system_available_mb": 2662,
+   "private_mb": 479.69,
+   "in_ram_mb": 89.17
+  },
+  {
+   "at_s": 372.6,
+   "label": "interval",
+   "system_percent": 84.3,
+   "system_available_mb": 2644,
+   "private_mb": 479.69,
+   "in_ram_mb": 89.17
+  },
+  {
+   "at_s": 373.6,
+   "label": "interval",
+   "system_percent": 84.2,
+   "system_available_mb": 2668,
+   "private_mb": 479.68,
+   "in_ram_mb": 89.16
+  },
+  {
+   "at_s": 374.6,
+   "label": "interval",
+   "system_percent": 84.2,
+   "system_available_mb": 2662,
+   "private_mb": 479.67,
+   "in_ram_mb": 89.15
+  },
+  {
+   "at_s": 375.6,
+   "label": "interval",
+   "system_percent": 84.1,
+   "system_available_mb": 2680,
+   "private_mb": 479.69,
+   "in_ram_mb": 89.17
+  },
+  {
+   "at_s": 376.6,
+   "label": "interval",
+   "system_percent": 84.1,
+   "system_available_mb": 2678,
+   "private_mb": 479.66,
+   "in_ram_mb": 89.14
+  },
+  {
+   "at_s": 377.7,
+   "label": "interval",
+   "system_percent": 84.3,
+   "system_available_mb": 2656,
+   "private_mb": 479.76,
+   "in_ram_mb": 89.24
+  },
+  {
+   "at_s": 378.1,
+   "label": "after batch 8",
+   "system_percent": 84.3,
+   "system_available_mb": 2649,
+   "private_mb": 479.72,
+   "in_ram_mb": 89.19
+  },
+  {
+   "at_s": 378.1,
+   "label": "before batch 9",
+   "system_percent": 84.3,
+   "system_available_mb": 2647,
+   "private_mb": 479.72,
+   "in_ram_mb": 89.19
+  },
+  {
+   "at_s": 378.7,
+   "label": "interval",
+   "system_percent": 84.3,
+   "system_available_mb": 2656,
+   "private_mb": 479.72,
+   "in_ram_mb": 89.19
+  },
+  {
+   "at_s": 379.7,
+   "label": "interval",
+   "system_percent": 84.3,
+   "system_available_mb": 2658,
+   "private_mb": 479.88,
+   "in_ram_mb": 89.35
+  },
+  {
+   "at_s": 380.7,
+   "label": "interval",
+   "system_percent": 84.2,
+   "system_available_mb": 2666,
+   "private_mb": 479.74,
+   "in_ram_mb": 89.22
+  },
+  {
+   "at_s": 381.7,
+   "label": "interval",
+   "system_percent": 84.2,
+   "system_available_mb": 2673,
+   "private_mb": 479.73,
+   "in_ram_mb": 89.21
+  },
+  {
+   "at_s": 382.7,
+   "label": "interval",
+   "system_percent": 84.3,
+   "system_available_mb": 2649,
+   "private_mb": 479.76,
+   "in_ram_mb": 89.24
+  },
+  {
+   "at_s": 383.7,
+   "label": "interval",
+   "system_percent": 84.3,
+   "system_available_mb": 2651,
+   "private_mb": 479.73,
+   "in_ram_mb": 89.21
+  },
+  {
+   "at_s": 384.7,
+   "label": "interval",
+   "system_percent": 84.2,
+   "system_available_mb": 2670,
+   "private_mb": 479.75,
+   "in_ram_mb": 89.23
+  },
+  {
+   "at_s": 385.7,
+   "label": "interval",
+   "system_percent": 84.2,
+   "system_available_mb": 2671,
+   "private_mb": 479.73,
+   "in_ram_mb": 89.21
+  },
+  {
+   "at_s": 386.7,
+   "label": "interval",
+   "system_percent": 84.2,
+   "system_available_mb": 2672,
+   "private_mb": 479.7,
+   "in_ram_mb": 89.18
+  },
+  {
+   "at_s": 387.7,
+   "label": "interval",
+   "system_percent": 84.2,
+   "system_available_mb": 2675,
+   "private_mb": 479.69,
+   "in_ram_mb": 89.17
+  },
+  {
+   "at_s": 388.8,
+   "label": "interval",
+   "system_percent": 84.2,
+   "system_available_mb": 2677,
+   "private_mb": 479.72,
+   "in_ram_mb": 89.19
+  },
+  {
+   "at_s": 389.8,
+   "label": "interval",
+   "system_percent": 84.0,
+   "system_available_mb": 2708,
+   "private_mb": 479.71,
+   "in_ram_mb": 89.19
+  },
+  {
+   "at_s": 390.8,
+   "label": "interval",
+   "system_percent": 84.0,
+   "system_available_mb": 2697,
+   "private_mb": 479.69,
+   "in_ram_mb": 89.17
+  },
+  {
+   "at_s": 391.8,
+   "label": "interval",
+   "system_percent": 84.0,
+   "system_available_mb": 2701,
+   "private_mb": 479.67,
+   "in_ram_mb": 89.15
+  },
+  {
+   "at_s": 392.8,
+   "label": "interval",
+   "system_percent": 84.1,
+   "system_available_mb": 2682,
+   "private_mb": 479.68,
+   "in_ram_mb": 89.16
+  },
+  {
+   "at_s": 393.8,
+   "label": "interval",
+   "system_percent": 84.1,
+   "system_available_mb": 2687,
+   "private_mb": 479.67,
+   "in_ram_mb": 89.15
+  },
+  {
+   "at_s": 394.8,
+   "label": "interval",
+   "system_percent": 84.0,
+   "system_available_mb": 2699,
+   "private_mb": 479.66,
+   "in_ram_mb": 89.14
+  },
+  {
+   "at_s": 395.8,
+   "label": "interval",
+   "system_percent": 83.9,
+   "system_available_mb": 2717,
+   "private_mb": 479.67,
+   "in_ram_mb": 89.15
+  },
+  {
+   "at_s": 396.8,
+   "label": "interval",
+   "system_percent": 83.9,
+   "system_available_mb": 2723,
+   "private_mb": 479.74,
+   "in_ram_mb": 89.22
+  },
+  {
+   "at_s": 397.8,
+   "label": "interval",
+   "system_percent": 83.8,
+   "system_available_mb": 2728,
+   "private_mb": 479.69,
+   "in_ram_mb": 89.17
+  },
+  {
+   "at_s": 398.9,
+   "label": "interval",
+   "system_percent": 83.9,
+   "system_available_mb": 2725,
+   "private_mb": 479.81,
+   "in_ram_mb": 89.29
+  },
+  {
+   "at_s": 399.9,
+   "label": "interval",
+   "system_percent": 83.9,
+   "system_available_mb": 2725,
+   "private_mb": 479.76,
+   "in_ram_mb": 89.24
+  },
+  {
+   "at_s": 400.9,
+   "label": "interval",
+   "system_percent": 83.9,
+   "system_available_mb": 2725,
+   "private_mb": 479.73,
+   "in_ram_mb": 89.21
+  },
+  {
+   "at_s": 401.9,
+   "label": "interval",
+   "system_percent": 83.9,
+   "system_available_mb": 2728,
+   "private_mb": 479.68,
+   "in_ram_mb": 89.19
+  },
+  {
+   "at_s": 402.9,
+   "label": "interval",
+   "system_percent": 83.9,
+   "system_available_mb": 2715,
+   "private_mb": 479.68,
+   "in_ram_mb": 89.19
+  },
+  {
+   "at_s": 403.9,
+   "label": "interval",
+   "system_percent": 83.9,
+   "system_available_mb": 2717,
+   "private_mb": 479.7,
+   "in_ram_mb": 89.21
+  },
+  {
+   "at_s": 404.9,
+   "label": "interval",
+   "system_percent": 83.8,
+   "system_available_mb": 2740,
+   "private_mb": 479.65,
+   "in_ram_mb": 89.16
+  },
+  {
+   "at_s": 405.9,
+   "label": "interval",
+   "system_percent": 83.8,
+   "system_available_mb": 2735,
+   "private_mb": 479.66,
+   "in_ram_mb": 89.17
+  },
+  {
+   "at_s": 406.9,
+   "label": "interval",
+   "system_percent": 83.9,
+   "system_available_mb": 2720,
+   "private_mb": 479.64,
+   "in_ram_mb": 89.15
+  },
+  {
+   "at_s": 407.9,
+   "label": "interval",
+   "system_percent": 83.9,
+   "system_available_mb": 2724,
+   "private_mb": 479.65,
+   "in_ram_mb": 89.16
+  },
+  {
+   "at_s": 408.9,
+   "label": "interval",
+   "system_percent": 83.9,
+   "system_available_mb": 2728,
+   "private_mb": 479.67,
+   "in_ram_mb": 89.19
+  },
+  {
+   "at_s": 410.0,
+   "label": "interval",
+   "system_percent": 83.9,
+   "system_available_mb": 2726,
+   "private_mb": 479.62,
+   "in_ram_mb": 89.13
+  },
+  {
+   "at_s": 411.0,
+   "label": "interval",
+   "system_percent": 83.8,
+   "system_available_mb": 2730,
+   "private_mb": 479.63,
+   "in_ram_mb": 89.14
+  },
+  {
+   "at_s": 412.0,
+   "label": "interval",
+   "system_percent": 83.8,
+   "system_available_mb": 2732,
+   "private_mb": 479.63,
+   "in_ram_mb": 89.15
+  },
+  {
+   "at_s": 413.0,
+   "label": "interval",
+   "system_percent": 83.9,
+   "system_available_mb": 2714,
+   "private_mb": 479.57,
+   "in_ram_mb": 89.08
+  },
+  {
+   "at_s": 414.0,
+   "label": "interval",
+   "system_percent": 84.0,
+   "system_available_mb": 2705,
+   "private_mb": 479.56,
+   "in_ram_mb": 89.07
+  },
+  {
+   "at_s": 415.0,
+   "label": "interval",
+   "system_percent": 83.9,
+   "system_available_mb": 2726,
+   "private_mb": 479.56,
+   "in_ram_mb": 89.08
+  },
+  {
+   "at_s": 416.0,
+   "label": "interval",
+   "system_percent": 83.9,
+   "system_available_mb": 2726,
+   "private_mb": 479.56,
+   "in_ram_mb": 89.08
+  },
+  {
+   "at_s": 417.0,
+   "label": "interval",
+   "system_percent": 84.0,
+   "system_available_mb": 2710,
+   "private_mb": 479.65,
+   "in_ram_mb": 89.16
+  },
+  {
+   "at_s": 418.0,
+   "label": "interval",
+   "system_percent": 83.9,
+   "system_available_mb": 2717,
+   "private_mb": 479.6,
+   "in_ram_mb": 89.12
+  },
+  {
+   "at_s": 419.0,
+   "label": "interval",
+   "system_percent": 83.9,
+   "system_available_mb": 2717,
+   "private_mb": 479.72,
+   "in_ram_mb": 89.24
+  },
+  {
+   "at_s": 420.0,
+   "label": "interval",
+   "system_percent": 83.9,
+   "system_available_mb": 2718,
+   "private_mb": 479.62,
+   "in_ram_mb": 89.13
+  },
+  {
+   "at_s": 421.0,
+   "label": "interval",
+   "system_percent": 83.9,
+   "system_available_mb": 2718,
+   "private_mb": 479.59,
+   "in_ram_mb": 89.1
+  },
+  {
+   "at_s": 422.0,
+   "label": "interval",
+   "system_percent": 83.9,
+   "system_available_mb": 2727,
+   "private_mb": 479.6,
+   "in_ram_mb": 89.11
+  },
+  {
+   "at_s": 423.1,
+   "label": "interval",
+   "system_percent": 83.9,
+   "system_available_mb": 2711,
+   "private_mb": 479.59,
+   "in_ram_mb": 89.1
+  },
+  {
+   "at_s": 424.1,
+   "label": "interval",
+   "system_percent": 84.0,
+   "system_available_mb": 2706,
+   "private_mb": 479.64,
+   "in_ram_mb": 89.15
+  },
+  {
+   "at_s": 424.2,
+   "label": "after batch 9",
+   "system_percent": 84.0,
+   "system_available_mb": 2707,
+   "private_mb": 479.65,
+   "in_ram_mb": 89.17
+  },
+  {
+   "at_s": 424.2,
+   "label": "before batch 10",
+   "system_percent": 84.0,
+   "system_available_mb": 2707,
+   "private_mb": 479.65,
+   "in_ram_mb": 89.17
+  },
+  {
+   "at_s": 425.1,
+   "label": "interval",
+   "system_percent": 83.8,
+   "system_available_mb": 2736,
+   "private_mb": 479.6,
+   "in_ram_mb": 89.12
+  },
+  {
+   "at_s": 426.1,
+   "label": "interval",
+   "system_percent": 83.8,
+   "system_available_mb": 2731,
+   "private_mb": 479.52,
+   "in_ram_mb": 89.03
+  },
+  {
+   "at_s": 427.1,
+   "label": "interval",
+   "system_percent": 83.9,
+   "system_available_mb": 2720,
+   "private_mb": 479.69,
+   "in_ram_mb": 89.2
+  },
+  {
+   "at_s": 428.1,
+   "label": "interval",
+   "system_percent": 84.0,
+   "system_available_mb": 2710,
+   "private_mb": 479.54,
+   "in_ram_mb": 89.06
+  },
+  {
+   "at_s": 429.1,
+   "label": "interval",
+   "system_percent": 83.9,
+   "system_available_mb": 2721,
+   "private_mb": 479.53,
+   "in_ram_mb": 89.05
+  },
+  {
+   "at_s": 430.1,
+   "label": "interval",
+   "system_percent": 83.9,
+   "system_available_mb": 2715,
+   "private_mb": 479.54,
+   "in_ram_mb": 89.06
+  },
+  {
+   "at_s": 431.2,
+   "label": "interval",
+   "system_percent": 83.9,
+   "system_available_mb": 2714,
+   "private_mb": 479.52,
+   "in_ram_mb": 89.03
+  },
+  {
+   "at_s": 432.2,
+   "label": "interval",
+   "system_percent": 84.1,
+   "system_available_mb": 2690,
+   "private_mb": 479.52,
+   "in_ram_mb": 89.03
+  },
+  {
+   "at_s": 433.2,
+   "label": "interval",
+   "system_percent": 84.1,
+   "system_available_mb": 2688,
+   "private_mb": 479.51,
+   "in_ram_mb": 89.03
+  },
+  {
+   "at_s": 434.2,
+   "label": "interval",
+   "system_percent": 84.1,
+   "system_available_mb": 2691,
+   "private_mb": 479.51,
+   "in_ram_mb": 89.02
+  },
+  {
+   "at_s": 435.2,
+   "label": "interval",
+   "system_percent": 84.0,
+   "system_available_mb": 2704,
+   "private_mb": 479.5,
+   "in_ram_mb": 89.02
+  },
+  {
+   "at_s": 436.2,
+   "label": "interval",
+   "system_percent": 84.0,
+   "system_available_mb": 2706,
+   "private_mb": 479.51,
+   "in_ram_mb": 89.03
+  },
+  {
+   "at_s": 437.2,
+   "label": "interval",
+   "system_percent": 84.0,
+   "system_available_mb": 2705,
+   "private_mb": 479.52,
+   "in_ram_mb": 89.04
+  },
+  {
+   "at_s": 438.2,
+   "label": "interval",
+   "system_percent": 84.0,
+   "system_available_mb": 2700,
+   "private_mb": 479.68,
+   "in_ram_mb": 89.22
+  },
+  {
+   "at_s": 439.2,
+   "label": "interval",
+   "system_percent": 84.0,
+   "system_available_mb": 2697,
+   "private_mb": 479.66,
+   "in_ram_mb": 89.21
+  },
+  {
+   "at_s": 440.2,
+   "label": "interval",
+   "system_percent": 84.0,
+   "system_available_mb": 2696,
+   "private_mb": 479.74,
+   "in_ram_mb": 89.29
+  },
+  {
+   "at_s": 441.2,
+   "label": "interval",
+   "system_percent": 84.0,
+   "system_available_mb": 2700,
+   "private_mb": 479.67,
+   "in_ram_mb": 89.21
+  },
+  {
+   "at_s": 442.2,
+   "label": "interval",
+   "system_percent": 84.1,
+   "system_available_mb": 2687,
+   "private_mb": 479.61,
+   "in_ram_mb": 89.15
+  },
+  {
+   "at_s": 443.2,
+   "label": "interval",
+   "system_percent": 84.1,
+   "system_available_mb": 2681,
+   "private_mb": 479.6,
+   "in_ram_mb": 89.15
+  },
+  {
+   "at_s": 444.2,
+   "label": "interval",
+   "system_percent": 84.1,
+   "system_available_mb": 2680,
+   "private_mb": 479.58,
+   "in_ram_mb": 89.12
+  },
+  {
+   "at_s": 445.2,
+   "label": "interval",
+   "system_percent": 84.0,
+   "system_available_mb": 2701,
+   "private_mb": 479.62,
+   "in_ram_mb": 89.17
+  },
+  {
+   "at_s": 446.3,
+   "label": "interval",
+   "system_percent": 84.0,
+   "system_available_mb": 2699,
+   "private_mb": 479.57,
+   "in_ram_mb": 89.12
+  },
+  {
+   "at_s": 447.3,
+   "label": "interval",
+   "system_percent": 84.0,
+   "system_available_mb": 2698,
+   "private_mb": 479.54,
+   "in_ram_mb": 89.08
+  },
+  {
+   "at_s": 448.3,
+   "label": "interval",
+   "system_percent": 84.1,
+   "system_available_mb": 2689,
+   "private_mb": 479.49,
+   "in_ram_mb": 89.04
+  },
+  {
+   "at_s": 449.3,
+   "label": "interval",
+   "system_percent": 84.0,
+   "system_available_mb": 2695,
+   "private_mb": 479.56,
+   "in_ram_mb": 89.1
+  },
+  {
+   "at_s": 450.3,
+   "label": "interval",
+   "system_percent": 84.1,
+   "system_available_mb": 2693,
+   "private_mb": 479.47,
+   "in_ram_mb": 89.01
+  },
+  {
+   "at_s": 451.3,
+   "label": "interval",
+   "system_percent": 84.1,
+   "system_available_mb": 2694,
+   "private_mb": 479.53,
+   "in_ram_mb": 89.07
+  },
+  {
+   "at_s": 452.3,
+   "label": "interval",
+   "system_percent": 84.2,
+   "system_available_mb": 2667,
+   "private_mb": 479.52,
+   "in_ram_mb": 89.06
+  },
+  {
+   "at_s": 453.3,
+   "label": "interval",
+   "system_percent": 84.2,
+   "system_available_mb": 2669,
+   "private_mb": 479.51,
+   "in_ram_mb": 89.06
+  },
+  {
+   "at_s": 454.3,
+   "label": "interval",
+   "system_percent": 84.2,
+   "system_available_mb": 2675,
+   "private_mb": 479.51,
+   "in_ram_mb": 89.06
+  },
+  {
+   "at_s": 455.4,
+   "label": "interval",
+   "system_percent": 84.0,
+   "system_available_mb": 2695,
+   "private_mb": 479.63,
+   "in_ram_mb": 89.17
+  },
+  {
+   "at_s": 456.4,
+   "label": "interval",
+   "system_percent": 84.1,
+   "system_available_mb": 2684,
+   "private_mb": 479.5,
+   "in_ram_mb": 89.05
+  },
+  {
+   "at_s": 457.4,
+   "label": "interval",
+   "system_percent": 84.1,
+   "system_available_mb": 2683,
+   "private_mb": 476.48,
+   "in_ram_mb": 86.2
+  },
+  {
+   "at_s": 458.4,
+   "label": "interval",
+   "system_percent": 84.1,
+   "system_available_mb": 2682,
+   "private_mb": 479.51,
+   "in_ram_mb": 89.03
+  },
+  {
+   "at_s": 459.4,
+   "label": "interval",
+   "system_percent": 84.1,
+   "system_available_mb": 2685,
+   "private_mb": 479.52,
+   "in_ram_mb": 89.03
+  },
+  {
+   "at_s": 460.4,
+   "label": "interval",
+   "system_percent": 84.1,
+   "system_available_mb": 2686,
+   "private_mb": 479.63,
+   "in_ram_mb": 89.14
+  },
+  {
+   "at_s": 461.4,
+   "label": "interval",
+   "system_percent": 84.1,
+   "system_available_mb": 2679,
+   "private_mb": 479.71,
+   "in_ram_mb": 89.22
+  },
+  {
+   "at_s": 462.4,
+   "label": "interval",
+   "system_percent": 84.3,
+   "system_available_mb": 2659,
+   "private_mb": 479.51,
+   "in_ram_mb": 89.03
+  },
+  {
+   "at_s": 463.4,
+   "label": "interval",
+   "system_percent": 84.2,
+   "system_available_mb": 2662,
+   "private_mb": 479.54,
+   "in_ram_mb": 89.06
+  },
+  {
+   "at_s": 464.5,
+   "label": "interval",
+   "system_percent": 84.3,
+   "system_available_mb": 2658,
+   "private_mb": 479.53,
+   "in_ram_mb": 89.05
+  },
+  {
+   "at_s": 465.5,
+   "label": "interval",
+   "system_percent": 84.2,
+   "system_available_mb": 2672,
+   "private_mb": 479.53,
+   "in_ram_mb": 89.05
+  },
+  {
+   "at_s": 466.5,
+   "label": "interval",
+   "system_percent": 84.2,
+   "system_available_mb": 2673,
+   "private_mb": 479.53,
+   "in_ram_mb": 89.05
+  },
+  {
+   "at_s": 467.5,
+   "label": "interval",
+   "system_percent": 84.2,
+   "system_available_mb": 2669,
+   "private_mb": 479.52,
+   "in_ram_mb": 89.04
+  },
+  {
+   "at_s": 468.5,
+   "label": "interval",
+   "system_percent": 84.2,
+   "system_available_mb": 2674,
+   "private_mb": 479.5,
+   "in_ram_mb": 89.02
+  },
+  {
+   "at_s": 469.5,
+   "label": "interval",
+   "system_percent": 84.2,
+   "system_available_mb": 2669,
+   "private_mb": 479.5,
+   "in_ram_mb": 89.02
+  },
+  {
+   "at_s": 470.2,
+   "label": "after batch 10",
+   "system_percent": 84.2,
+   "system_available_mb": 2670,
+   "private_mb": 479.53,
+   "in_ram_mb": 89.05
+  }
+ ]
+}

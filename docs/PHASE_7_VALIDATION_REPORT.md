@@ -57,7 +57,7 @@ Details: [security audit](PHASE_7_SECURITY_AUDIT.md), [performance report](PHASE
 | 7.1 All tests pass, no unexplained skips | Met |
 | 7.2 Figures name device, input, version, runs, median and P95 | Met |
 | 7.3 Titled "Laptop", not used for the UNO Q | Met |
-| 7.4 Memory grows less than 20 MB in 30 minutes | **Not shown.** The longest run ended after 20.2 minutes, see the performance report |
+| 7.4 Memory grows less than 20 MB in 30 minutes | **Not shown.** The longest run ended after 20.2 minutes. A shorter check by amount of work found no clear growth but does not replace it, see the performance report |
 | 7.5 Observation to rider: P95 at most 5 s | Met on the laptop, added up from two parts: observation to server answer 0 to 0.5 s in the demos, report to announcement at most 2.2 s in the browser |
 | 7.6 Missed events and false alarms listed with a cause | **Not repeated in this phase.** The detection program did not change; drawn rides are analysed in [VISION_EVALUATION.md](VISION_EVALUATION.md). No real clips exist |
 

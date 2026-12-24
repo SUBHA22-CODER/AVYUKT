@@ -71,6 +71,19 @@ In run 2 the backend went from 56 MB after 5 minutes to 34 to 53 MB at the end, 
 
 The run should be repeated with other programs closed: `scripts/measure_memory.py --minutes 30`.
 
+### Memory against the amount of work (an extra check, not a replacement)
+
+`scripts/check_memory_work.py`, each part run once on 24 December 2026 under normal laptop use. It reads two different figures. *Private memory* is what a program has reserved for itself; it stays counted when Windows moves it out of RAM, so growth is judged by it. *RAM in use* (resident memory) is what is in RAM at that moment, including parts shared with other programs. **All other memory figures of single programs in this report are RAM in use** and cannot be compared with private memory. Growth is counted from the end of batch 3 to the end of batch 10; 5 MB or more would have counted as growth, a limit chosen before the runs.
+
+| Part | Work done | Time | Private memory, batch 3 to 10 | Growth of private memory | RAM in use, batch 3 to 10 | Laptop memory, highest |
+|---|---|---|---|---|---|---|
+| A, backend (SQLite) | 5,000 of 5,000 requests | 29.8 s | 43.75 to 44.32 MB | 0.57 MB | 58.72 to 59.31 MB | 87.6 % |
+| B, camera program | 9,000 of 9,000 pictures | 470.2 s | 478.68 to 479.53 MB | 0.85 MB | 89.08 to 89.05 MB | 86.5 % |
+
+No clear growth was found over this amount of work, and neither part stopped early. **The 30-minute target is still NOT COMPLETED.** This check cannot show growth that depends on time. Part A used one connection, raised rate limits and no PostgreSQL. Part B left out the camera connection, the sending of events and heartbeats. After these runs one check was added to the script: it refuses a port that another program uses. The measuring was not changed.
+
+The camera program reserves about 480 MB but keeps only about 89 MB in RAM. Why it reserves so much was not investigated; it matters for a small board. All samples are in `docs/evidence/`.
+
 ## Limits of these figures
 
 - **The laptop's own state matters a lot.** The same demo needed 20 ms for a picture in the morning and 46 to 53 ms in the afternoon, when other programs filled the memory. The program from before this phase was just as slow then, so the changes are not the cause. Small differences between two runs mean nothing.
