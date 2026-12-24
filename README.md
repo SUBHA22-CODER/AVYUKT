@@ -217,6 +217,8 @@ AVYUKT/
 │   └── tests/                   # 7 pytest modules
 ├── scripts/
 │   ├── make_demo_clip.py        # Generates drawn demo.avi and clear.avi
+│   ├── measure_performance.py   # Backend speed, with fixed limits
+│   ├── measure_memory.py        # Memory over time, with fixed limits
 │   ├── run_browser_tests.py     # Both pages in a real browser, every state
 │   ├── run_integration.py       # One ride through every kind of failure
 │   ├── bad_network.py           # A connection that fails on purpose, for tests
@@ -405,6 +407,10 @@ node --test backend/tests/rider-logic.test.mjs backend/tests/rider-map.test.mjs 
 
 # Both pages in an installed Chrome or Edge, without a window (about a minute)
 .venv\Scripts\python scripts/run_browser_tests.py --screenshots clips/browser
+
+# Speed of the backend, and memory over time. Both have fixed limits and end by themselves
+.venv\Scripts\python scripts/measure_performance.py
+.venv\Scripts\python scripts/measure_memory.py --minutes 30
 ```
 
 See [`docs/TESTING.md`](docs/TESTING.md) for verified test run outputs (latest results are in [`docs/DEVELOPMENT_LOG.md`](docs/DEVELOPMENT_LOG.md)) and the list of tests still pending hardware and real footage.
@@ -551,6 +557,7 @@ The target roadside hardware platform is the **Arduino UNO Q (`ABX00162`)** pair
 - **No road map matching:** Straight-line distance and heading cannot distinguish parallel roads, flyovers, or sharp bends.
 - **Motorcycle camera:** tested only on simulated rides (`python scripts/run_mobile_demo.py`). Accuracy on real roads is unknown. See [docs/VISION_EVALUATION.md](docs/VISION_EVALUATION.md).
 - **Browser rider app constraints:** Mobile browsers pause background tabs; screen must stay on.
+- **Security:** open findings are listed in [`docs/PHASE_7_SECURITY_AUDIT.md`](docs/PHASE_7_SECURITY_AUDIT.md). Not ready for the internet.
 - **Full details:** Read [`docs/SAFETY_AND_LIMITATIONS.md`](docs/SAFETY_AND_LIMITATIONS.md).
 
 ---

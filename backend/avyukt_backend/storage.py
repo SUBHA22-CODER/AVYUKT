@@ -37,7 +37,10 @@ class Storage(Protocol):
     def nodes_near(self, latitude, longitude, radius_m, seen_after) -> list[dict]: ...
     def add_node_key(self, node_id, key_hash, now) -> bool:
         """False if the node already has a key."""
-    def remove_node_key(self, node_id) -> bool: ...
+    def remove_node_key(self, node_id, now, retract=False) -> tuple[int, int] | None:
+        """Revoke a key and, if asked, withdraw the node's live hazards, as one step.
+        Returns how many hazards stay live and how many were withdrawn, or None if
+        the node has no key."""
     def registered_nodes(self) -> list[str]:
         """Names only."""
     def node_for_key(self, key_hash) -> str | None: ...

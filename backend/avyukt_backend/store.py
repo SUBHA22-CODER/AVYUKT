@@ -32,6 +32,10 @@ _SCHEMA = f"""
 CREATE TABLE IF NOT EXISTS nodes {_NODES};
 CREATE TABLE IF NOT EXISTS events {_EVENTS};
 CREATE INDEX IF NOT EXISTS events_live ON events (state, latitude);
+CREATE INDEX IF NOT EXISTS events_expires ON events (expires_at);
+CREATE INDEX IF NOT EXISTS events_received ON events (received_at);
+CREATE INDEX IF NOT EXISTS events_linked ON events (received_at)
+    WHERE source_type = 'mobile_camera' AND node_id <> '';
 CREATE TABLE IF NOT EXISTS event_state_history (
     event_id TEXT NOT NULL REFERENCES events ON DELETE CASCADE,
     state TEXT NOT NULL, at REAL NOT NULL, source TEXT NOT NULL DEFAULT 'NODE'
@@ -253,10 +257,22 @@ class Store:
                 "INSERT OR IGNORE INTO node_keys VALUES (?, ?, ?)",
                 (node_id, key_hash, now)).rowcount > 0
 
-    def remove_node_key(self, node_id) -> bool:
+    def remove_node_key(self, node_id, now, retract=False) -> tuple[int, int] | None:
         with self._lock, self._db:
-            return self._db.execute(
-                "DELETE FROM node_keys WHERE node_id = ?", (node_id,)).rowcount > 0
+            if not self._db.execute(
+                    "DELETE FROM node_keys WHERE node_id = ?", (node_id,)).rowcount:
+                return None
+            self._expire(now)
+            live = [row["event_id"] for row in self._db.execute(
+                f"SELECT event_id FROM events WHERE state IN {_LIVE} "
+                f"AND event_type IN {_HAZARDS} AND node_id = ?", (node_id,))]
+            if not retract:
+                return len(live), 0
+            for event_id in live:
+                self._db.execute(
+                    "UPDATE events SET state = 'RETRACTED' WHERE event_id = ?", (event_id,))
+                self._add_history(event_id, "RETRACTED", now, "OPERATOR")
+            return 0, len(live)
 
     def registered_nodes(self) -> list[str]:
         with self._lock:

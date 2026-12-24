@@ -246,10 +246,23 @@ class PostgresStore:
                 .values(node_id=node_id, key_hash=key_hash, created_at=from_epoch(now))
                 .on_conflict_do_nothing().returning(node_keys.c.node_id)).scalar() is not None
 
-    def remove_node_key(self, node_id) -> bool:
+    def remove_node_key(self, node_id, now, retract=False) -> tuple[int, int] | None:
         with self._engine.begin() as db:
-            return db.execute(
-                delete(node_keys).where(node_keys.c.node_id == node_id)).rowcount > 0
+            if not db.execute(
+                    delete(node_keys).where(node_keys.c.node_id == node_id)).rowcount:
+                return None
+            live = db.execute(select(events.c.event_id).where(
+                _LIVE_HAZARD, events.c.node_id == node_id,
+                events.c.expires_at > from_epoch(now)).with_for_update()).scalars().all()
+            if not retract:
+                return len(live), 0
+            if live:
+                db.execute(update(events).where(events.c.event_id.in_(live))
+                           .values(state="RETRACTED"))
+                db.execute(insert(history), [
+                    {"event_id": event_id, "state": "RETRACTED", "source": "OPERATOR",
+                     "at": from_epoch(now)} for event_id in live])
+            return 0, len(live)
 
     def registered_nodes(self) -> list[str]:
         with self._engine.connect() as db:

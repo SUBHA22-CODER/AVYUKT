@@ -1,6 +1,7 @@
 """Events must survive power cuts, long offline periods and a damaged file."""
 
 import logging
+import sqlite3
 import subprocess
 import sys
 import threading
@@ -210,3 +211,21 @@ def test_publisher_knows_whether_the_backend_answers():
     answer[0] = 200
     wait_for(lambda: publisher.reachable is True)
     publisher.stop()
+
+
+@pytest.mark.parametrize("damage", ["{broken", "null", "[]", '{"event_id": "x"}',
+                                    '{"event_id": "x", "expires_at": "soon"}'])
+def test_one_unreadable_event_does_not_block_the_others(tmp_path, caplog, damage):
+    path = tmp_path / "q.db"
+    queue = EventQueue(path)
+    for name in ("bad", "good"):
+        queue.put(event(name), NOW)
+    queue.close()
+    with sqlite3.connect(path) as db:
+        db.execute("UPDATE queue SET event = ? WHERE event_id = 'bad'", (damage,))
+    db.close()
+    queue = EventQueue(path)
+    assert queue.next()[1]["event_id"] == "good"
+    assert (len(queue), queue.problem) == (1, "QUEUE_FILE_DAMAGED")
+    assert "bad" in str([vars(r) for r in caplog.records])
+    queue.close()

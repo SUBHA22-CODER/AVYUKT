@@ -395,6 +395,75 @@ describe("accessibility", { concurrency: 6 }, () => {
   });
 });
 
+// Never run by a page that treats data as text. window.hacked would show that it was.
+const EVIL = '<img src=x onerror="window.hacked=1"><script>window.hacked=1</script>';
+const clean = async (page) => {
+  await sleep(300);
+  assert.equal(await page.run("window.hacked"), undefined);
+  assert.equal(await page.run('document.querySelectorAll("img, main script, iframe").length'), 0);
+};
+
+describe("hostile data", { concurrency: 6 }, () => {
+  scene("text from a node is shown on the dashboard as text", "/console", {}, async (page) => {
+    const { key } = await api("POST", "/api/v1/nodes/register", { node_id: "BIKE-EVIL" });
+    const short = '<img src=x onerror="window.hacked=1">';
+    await api("POST", "/api/v1/nodes/heartbeat", { schema_version: "2.0", mode: "mobile", node_id: "BIKE-EVIL",
+      label: short, latitude: null, longitude: null, software_version: short, detector_version: short,
+      sent_at: new Date().toISOString(), camera_state: "DEGRADED", camera_reasons: [short], visibility_reason: short }, key);
+    const item = event({ node_id: "BIKE-EVIL", latitude: 23.5, object_label: short, detector_version: short, evidence: { [short]: short } });
+    await api("POST", "/api/v1/events", item, key);
+    await signIn(page);
+    await page.until(`document.querySelector('[data-event="${item.event_id}"]')`);
+    await page.click('[data-node="BIKE-EVIL"] summary');
+    assert.ok((await page.text('[data-node="BIKE-EVIL"]')).includes(short));
+    assert.ok((await page.text(`[data-event="${item.event_id}"]`)).includes(short));
+    await clean(page);
+  });
+
+  scene("text in a server's answer is shown to the rider as text", "/", { [NEARBY]: feed([hazard({
+    message: EVIL, event_type: EVIL, match: "UNCERTAIN", match_reasons: [EVIL], event_id: EVIL })]) }, async (page) => {
+    await simulate(page);
+    await page.until('document.body.dataset.screen === "alert"');
+    assert.equal(await page.text("#headline"), EVIL);
+    await clean(page);
+  });
+
+  scene("the page's own rules stop a script that gets in anyway", "/", {}, async (page) => {
+    await page.run(`document.body.insertAdjacentHTML("beforeend", ${JSON.stringify(EVIL)});
+      const s = document.createElement("script"); s.textContent = "window.hacked=1"; document.body.append(s); 0`);
+    await sleep(500);
+    assert.equal(await page.run("window.hacked"), undefined);
+    assert.equal(await page.run('fetch("http://localhost:9/x").then(() => "sent", () => "blocked")'), "blocked");
+    page.errors.length = 0; // the browser reports each thing that it blocked
+    page.addresses = page.addresses.filter((a) => !a.endsWith("/x") && !a.includes("localhost:9"));
+  });
+
+  scene("the operator's token is not stored beyond the tab", "/console", dashboard([], []), async (page, proxy) => {
+    await signIn(page);
+    await page.until(has("#feed", /Live/));
+    assert.equal(await page.run("localStorage.length + document.cookie.length"), 0);
+    assert.ok(proxy.requests.every((r) => !r.includes(ADMIN)));
+    proxy.faults["*"] = undefined;
+  });
+});
+
+describe("rendering", () => {
+  scene("200 hazards are drawn without holding up the page", "/", {
+    [NEARBY]: feed(Array.from({ length: 200 }, (_, i) => hazard({ event_id: `E${i}`, bearing_deg: (i * 7) % 360, distance_m: 100 + i * 4 }))) },
+  async (page) => {
+    await page.run(`window.long = []; new PerformanceObserver((l) => long.push(...l.getEntries().map((e) => e.duration))).observe({ entryTypes: ["longtask"] }); 0`);
+    await simulate(page);
+    await page.until('document.querySelectorAll(".hazard").length === 200');
+    const before = page.addresses.filter((a) => a.endsWith("/nearby")).length;
+    await sleep(10_000);
+    const asked = page.addresses.filter((a) => a.endsWith("/nearby")).length - before;
+    const long = (await page.run("long")).map(Math.round).sort((a, b) => a - b);
+    console.log(`200 hazards: ${asked} requests in 10 s; tasks over 50 ms: ${long.length}, longest ${long.at(-1) ?? 0} ms`);
+    assert.ok(asked >= 4 && asked <= 6, `${asked} requests`);
+    assert.ok((long.at(-1) ?? 0) < 500, `${long}`);
+  });
+});
+
 describe("delay", () => {
   scene("a new hazard is announced within 3 seconds", "/", {}, async (page) => {
     await simulate(page);

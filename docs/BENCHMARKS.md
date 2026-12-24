@@ -1,5 +1,7 @@
 # Benchmarks
 
+> Newer laptop figures for the backend are in the [Phase 7 performance report](PHASE_7_PERFORMANCE_REPORT.md).
+
 > **Caveat:** There are **no real-road accuracy metrics** (precision, recall, false-alarm rate) and **no Arduino UNO Q measurements** yet. The only performance numbers below come from a single run of the **drawn demo clip** on a developer laptop.
 
 ## Single Recorded Demo Run (Laptop Only, 2026-12-22)

@@ -117,6 +117,7 @@ def run(port, database, model) -> bool:
         node = start_node(NODE)
         checks["video is processed and the hazard found without a network"] = wait_for(
             lambda: car_events(waiting_events()), 30, node)
+        found = time.monotonic()
         node.kill()
         node.wait()
         say("the node loses power with its events unsent")
@@ -126,7 +127,8 @@ def run(port, database, model) -> bool:
 
         node = start_node("QUIET")
         network.mode = "portal"
-        time.sleep(max(4, 10 - (time.monotonic() - cut)))
+        # Long enough after the discovery to tell the two times apart, on a slow computer too.
+        time.sleep(max(4, 10 - (time.monotonic() - cut), 9 - (time.monotonic() - found)))
         network.mode = "lose_answer"
         say(f"network back after {time.monotonic() - cut:.0f} s, but answers get lost")
         checks["the hazard arrives although its answer is lost"] = wait_for(

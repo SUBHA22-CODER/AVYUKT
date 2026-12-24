@@ -25,7 +25,7 @@ Exact request payloads are defined in [`backend/avyukt_backend/schemas.py`](../b
 | `GET /api/v1/events/{event_id}` | Bearer admin token | One event with its history |
 | `PATCH /api/v1/events/{event_id}/status` | Bearer admin token | Close an event: `{"state": "CLEARED"}` or `"RETRACTED"` |
 | `POST /api/v1/nodes/register` | Bearer admin token | `{"node_id": "BIKE-1"}` returns a key, shown once (`201`) |
-| `DELETE /api/v1/nodes/{node_id}/key` | Bearer admin token | Revoke a registered key |
+| `DELETE /api/v1/nodes/{node_id}/key` | Bearer admin token | Revoke a registered key. The answer says how many of the node's hazards still warn riders (`hazards_live`). Add `?hazards=retract` to withdraw them in the same step, if the node is not to be trusted. Without it they stay until they expire, at most ten minutes |
 | `GET /` | Open | Rider web application |
 | `GET /console` | Open (token in UI) | Operations console |
 
@@ -36,7 +36,7 @@ Keys are passed in `Authorization: Bearer <key>`. Each node key can only write f
 ## Limits & Security Headers
 
 - Default rate limits: `120 req/min` per node (and per unauthenticated IP), `600 req/min` per rider IP (in memory, sliding 60 s window).
-- Maximum `POST` and `PATCH` body size: `16,384` bytes; `Content-Length` header required (`411` if missing).
+- Maximum `POST` and `PATCH` body size: `16,384` bytes; `Content-Length` header required, and no chunked bodies (`411`).
 - Text values must not contain the NUL character.
 - Response headers: `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `Cache-Control: no-store`, `Content-Security-Policy: default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'`.
 
@@ -64,10 +64,11 @@ Keys are passed in `Authorization: Bearer <key>`. Each node key can only write f
 | `410 EVENT_EXPIRED` | Format 1.0 only: already expired |
 | `410 EVENT_TOO_OLD` | Observed over 7 days ago (format 2.0) or 120 s ago (1.0) |
 | `422 FUTURE_TIMESTAMP` | Node clock more than 10 s ahead. The node keeps the event and sends it again later |
-| `411 LENGTH_REQUIRED` | Missing or non-numeric `Content-Length` on `POST` or `PATCH` |
+| `411 LENGTH_REQUIRED` | Missing or non-numeric `Content-Length`, or a chunked body, on `POST` or `PATCH` |
 | `413 PAYLOAD_TOO_LARGE` | Request body exceeds 16 KB |
 | `422 INVALID_PAYLOAD`, `TTL_TOO_LONG` | Schema mismatch, or TTL > 600 s |
 | `429 RATE_LIMITED` | Sliding-window rate limit exceeded |
+| `500 INTERNAL_ERROR` | Fault in the server; details are in its log only |
 | `503 DATABASE_UNAVAILABLE` | Database error (nothing stored); send again later |
 
 ## Example Payloads

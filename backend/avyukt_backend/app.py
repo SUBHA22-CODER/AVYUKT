@@ -8,18 +8,20 @@ import hmac
 import logging
 import math
 import os
+import re
 import secrets
 import threading
 import time
+import traceback
 from collections import deque
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Literal
 from urllib.parse import urlsplit
 
-from fastapi import Depends, FastAPI, Request, Response
+from fastapi import Depends, FastAPI, Path as InPath, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -27,11 +29,21 @@ from starlette.exceptions import HTTPException
 
 from . import logs
 from .matching import MatchingConfig, group_reports, match
-from .schemas import AnyEvent, Heartbeat, NodeRegistration, RiderPosition, StatusChange
+from .schemas import (
+    NAME_PATTERN, AnyEvent, Heartbeat, NodeRegistration, RiderPosition, StatusChange,
+)
 from .storage import RETENTION_S, EventConflict, open_storage
 
 STATIC = Path(__file__).parent / "static"
 MIN_SECRET_LENGTH = 16
+SECURITY_HEADERS = {
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer",
+    "Cache-Control": "no-store",
+    "Content-Security-Policy":
+        "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+}
+NameInPath = Annotated[str, InPath(pattern=NAME_PATTERN)]
 log = logging.getLogger(__name__)
 
 
@@ -53,6 +65,8 @@ class Settings:
     def __post_init__(self):
         if not self.node_keys:
             raise ValueError("at least one node key is required")
+        if not all(re.fullmatch(NAME_PATTERN, name) for name in self.node_keys):
+            raise ValueError("a node name may contain only letters, digits and _ . -")
         keys = [*self.node_keys.values(), self.admin_token]
         if any(len(key) < MIN_SECRET_LENGTH for key in keys):
             raise ValueError(f"keys must be at least {MIN_SECRET_LENGTH} characters")
@@ -64,6 +78,8 @@ def settings_from_environment() -> Settings:
     keys = {}
     for pair in filter(None, os.environ.get("AVYUKT_NODE_KEYS", "").split(",")):
         node_id, _, key = pair.strip().partition("=")
+        if node_id in keys:
+            raise ValueError("a node name is used twice in AVYUKT_NODE_KEYS")
         keys[node_id] = key
     return Settings(
         node_keys=keys,
@@ -159,7 +175,16 @@ def create_app(settings: Settings, clock=time.time) -> FastAPI:
     @app.middleware("http")
     async def guard(request: Request, call_next):
         started = time.perf_counter()
-        response = await _guarded(request, call_next)
+        try:
+            response = await _guarded(request, call_next)
+        except Exception as error:
+            # The place and the type only: the text may hold a position.
+            place = traceback.extract_tb(error.__traceback__)[-1]
+            log.error("internal error", extra={
+                "reason": type(error).__name__,
+                "place": f"{Path(place.filename).name}:{place.lineno}"})
+            response = _error(500, "INTERNAL_ERROR", "the server has a fault")
+        response.headers.update(SECURITY_HEADERS)
         # The path only: bodies and query values may hold a position.
         log.info("request", extra={
             "method": request.method, "path": request.url.path,
@@ -171,18 +196,12 @@ def create_app(settings: Settings, clock=time.time) -> FastAPI:
     async def _guarded(request: Request, call_next):
         if request.method in ("POST", "PATCH"):
             length = request.headers.get("content-length", "")
-            if not length.isdigit():
+            # With a chunked body the stated length means nothing.
+            if not length.isdigit() or "transfer-encoding" in request.headers:
                 return _error(411, "LENGTH_REQUIRED", "Content-Length is required")
             if int(length) > settings.max_body_bytes:
                 return _error(413, "PAYLOAD_TOO_LARGE", "request body is too large")
-        response: Response = await call_next(request)
-        response.headers["X-Content-Type-Options"] = "nosniff"
-        response.headers["Referrer-Policy"] = "no-referrer"
-        response.headers["Cache-Control"] = "no-store"
-        response.headers["Content-Security-Policy"] = (
-            "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
-        )
-        return response
+        return await call_next(request)
 
     @app.exception_handler(ApiError)
     async def api_error(_, error: ApiError):
@@ -259,11 +278,16 @@ def create_app(settings: Settings, clock=time.time) -> FastAPI:
         return {"node_id": node.node_id, "key": key}
 
     @app.delete("/api/v1/nodes/{node_id}/key", dependencies=[Depends(admin_auth)])
-    def revoke(node_id: str):
-        if not store.remove_node_key(node_id):
+    def revoke(node_id: NameInPath, hazards: Literal["keep", "retract"] = "keep"):
+        """Hazards stay by default: a key is often only replaced, and they may be true."""
+        found = store.remove_node_key(node_id, clock(), hazards == "retract")
+        if found is None:
             raise ApiError(404, "NODE_NOT_FOUND", "no registered node has this name")
-        log.info("node key revoked", extra={"node_id": node_id})
-        return {"node_id": node_id, "result": "revoked"}
+        live, retracted = found
+        log.info("node key revoked", extra={
+            "node_id": node_id, "hazards_live": live, "hazards_retracted": retracted})
+        return {"node_id": node_id, "result": "revoked",
+                "hazards_live": live, "hazards_retracted": retracted}
 
     @app.post("/api/v1/nodes/heartbeat")
     def heartbeat(beat: Heartbeat, node_id: str = Depends(node_auth)):
@@ -373,14 +397,14 @@ def create_app(settings: Settings, clock=time.time) -> FastAPI:
         return {"events": [_readable(e) for e in store.recent_events(clock(), 100, active)]}
 
     @app.get("/api/v1/events/{event_id}", dependencies=[Depends(admin_auth)])
-    def event_detail(event_id: str):
+    def event_detail(event_id: NameInPath):
         found = store.event(event_id, clock())
         if found is None:
             raise ApiError(404, "EVENT_NOT_FOUND", "no such event")
         return {"event": _readable(found)}
 
     @app.patch("/api/v1/events/{event_id}/status", dependencies=[Depends(admin_auth)])
-    def change_status(event_id: str, change: StatusChange):
+    def change_status(event_id: NameInPath, change: StatusChange):
         try:
             found = store.close_event(event_id, change.state, clock())
         except EventConflict as conflict:

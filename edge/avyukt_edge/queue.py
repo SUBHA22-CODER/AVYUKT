@@ -108,9 +108,21 @@ class EventQueue:
 
     def next(self) -> tuple[int, dict] | None:
         """(key, event) of the oldest event, which stays until it is removed."""
-        row = self._run(lambda: self._db.execute(
-            "SELECT number, event FROM queue ORDER BY number LIMIT 1").fetchone())
-        return row and (row[0], json.loads(row[1]))
+        while row := self._run(lambda: self._db.execute(
+                "SELECT number, event_id, event FROM queue ORDER BY number LIMIT 1").fetchone()):
+            number, event_id, text = row
+            try:
+                event = json.loads(text)
+                datetime.fromisoformat(event["expires_at"])
+                if event["event_id"] == event_id:
+                    return number, event
+            except (ValueError, KeyError, TypeError):
+                pass
+            # Left in place, it would hold up every event behind it for ever.
+            log.error("a damaged event was removed from the queue", extra={"event_id": event_id})
+            self.problem = "QUEUE_FILE_DAMAGED"
+            self.remove(number)
+        return None
 
     def remove(self, key: int) -> None:
         """Does nothing if a newer version has replaced that event meanwhile."""

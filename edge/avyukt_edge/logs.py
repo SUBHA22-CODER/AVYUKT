@@ -12,6 +12,20 @@ from datetime import datetime, timezone
 _STANDARD = set(logging.makeLogRecord({}).__dict__) | {"message", "asctime", "taskName"}
 
 
+class TextFormatter(logging.Formatter):
+    """Short lines for a terminal."""
+
+    def __init__(self, secrets=()):
+        super().__init__("%(levelname)s %(message)s")
+        self._secrets = [secret for secret in secrets if secret]
+
+    def format(self, record):
+        text = super().format(record)
+        for secret in self._secrets:
+            text = text.replace(secret, "***")
+        return text
+
+
 class JsonFormatter(logging.Formatter):
     def __init__(self, secrets=()):
         super().__init__()
@@ -39,8 +53,6 @@ class JsonFormatter(logging.Formatter):
 def configure(secrets=()) -> None:
     """Log to stderr. AVYUKT_LOG_FORMAT=text gives short lines for a terminal."""
     handler = logging.StreamHandler()
-    if os.environ.get("AVYUKT_LOG_FORMAT", "json") == "json":
-        handler.setFormatter(JsonFormatter(secrets))
-    else:
-        handler.setFormatter(logging.Formatter("%(levelname)s %(message)s"))
+    as_json = os.environ.get("AVYUKT_LOG_FORMAT", "json") == "json"
+    handler.setFormatter((JsonFormatter if as_json else TextFormatter)(secrets))
     logging.basicConfig(level=logging.INFO, handlers=[handler], force=True)

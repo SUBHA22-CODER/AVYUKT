@@ -9,7 +9,8 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validato
 Latitude = Annotated[float, Field(ge=-90, le=90)]
 Longitude = Annotated[float, Field(ge=-180, le=180)]
 Heading = Annotated[float, Field(ge=0, lt=360)]
-Identifier = Annotated[str, Field(pattern=r"^[A-Za-z0-9_.-]{1,80}$")]
+NAME_PATTERN = r"^[A-Za-z0-9_.-]{1,80}$"
+Identifier = Annotated[str, Field(pattern=NAME_PATTERN)]
 # PostgreSQL cannot store the NUL character.
 ShortText = Annotated[str, Field(max_length=80, pattern=r"^[^\x00]*$")]
 Count = Annotated[int, Field(ge=0)]

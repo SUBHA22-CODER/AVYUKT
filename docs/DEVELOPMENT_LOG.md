@@ -211,3 +211,7 @@ A real node was also killed while offline and restarted. Its waiting events arri
 - The dashboard lists the latest 100 active and 100 closed events, without search or paging, and has no button for closing a hazard; the API does.
 - One admin token is shared by all operators, over plain HTTP.
 - The browser tests have run in desktop Chrome only, never on GitHub.
+
+## Phase 7: Security, testing and performance (2026-12-24)
+
+Eight faults found and fixed, the worst being that anyone could avoid the size limit of requests. Eleven points remain open. Results, commands and limits are in the [validation report](PHASE_7_VALIDATION_REPORT.md), the [security audit](PHASE_7_SECURITY_AUDIT.md) and the [performance report](PHASE_7_PERFORMANCE_REPORT.md).

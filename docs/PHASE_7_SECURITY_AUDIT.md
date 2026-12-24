@@ -49,3 +49,68 @@ Written before any test was run. Section 4 says what became of each.
 One longer run (30 minutes at the normal 5 pictures a second) looks for growing memory, as the project plan asks. It runs at normal speed, not as a stress test, and stops itself at the same memory limits.
 
 **Not possible here:** checking installed packages against a list of known faults needs a new tool and outside access. It is listed as open, not as passed.
+
+## 4. What became of the suspicions
+
+| No. | Result |
+|---|---|
+| S1 | **Real.** A 200 KB chunked body was accepted. Fixed (F1) |
+| S2 | **Real.** Fixed (F4) |
+| S3 | **Partly real.** Strange lengths are refused properly. A NUL character in an address gave a false "database unavailable" on PostgreSQL. Fixed (F5) |
+| S4 | Real but small. Accepted (O6) |
+| S5 | **Real.** The operator can now choose (F8); the default is unchanged (O3) |
+| S6 | **Real.** Fixed (F2) |
+| S7 | **Real.** Fixed (F3) |
+| S8 | **Real.** Fixed (F6) |
+| S9 | **Real.** Fixed (F7) |
+| S10 | **Not real.** Extreme values are refused or stored without harm |
+
+## 5. Findings that were fixed
+
+Severity says what could happen if the server were public. Today it is reachable from this computer only.
+
+| No. | Severity | Finding | Fix | Evidence |
+|---|---|---|---|---|
+| F1 | High | Anyone, without a key, could avoid the 16 KB limit with a chunked body and fill the server's memory | Chunked bodies are refused (`411`) | `test_size_limit_cannot_be_avoided_with_a_chunked_body`, on a real server |
+| F2 | Medium | 1,200 hazards in one place, which one faulty or stolen node can make in ten minutes, cost 0.8 s of processor time for every open rider search | Only neighbouring reports are compared. Same results, 0.85 s down to 0.02 s for this step | `test_grouping.py`, including 30 random comparisons with the old way |
+| F3 | Medium | One damaged row in a node's queue stopped all later warnings from that node for ever | The row is removed, logged and reported as a queue fault | `test_one_unreadable_event_does_not_block_the_others` |
+| F4 | Low | Refusals (411, 413) and internal faults lacked the security headers. The log of an internal fault held its full text, which may contain a position | Headers on every answer; only type and place are logged | `test_every_answer_has_the_security_headers`, `test_an_internal_fault_reveals_nothing` |
+| F5 | Low | Odd names in an address reached the database | Refused by format (`422`) | `test_odd_names_in_an_address_are_not_a_database_fault` |
+| F6 | Low | A node name used twice in the settings silently replaced the first key | The server refuses to start, without repeating the keys | `test_doubtful_node_keys_stop_the_start` |
+| F7 | Low | Text logs, meant for a terminal, did not hide known secrets | Hidden in both styles | `test_known_secrets_are_hidden_in_every_log_style` |
+| F8 | Medium | After revoking a stolen or faulty node's key, its false hazards went on warning riders for up to ten minutes, and the operator was not told | The answer now gives the number still live. `?hazards=retract` withdraws them together with the key, in one step | `test_operator_can_withdraw_…`, `test_a_hazard_that_another_node_also_reports_stays`, and two more, on both databases |
+
+**Why F8 is not automatic.** Both choices can do harm. Leaving false hazards tires riders and costs trust. Withdrawing true ones takes a warning away from someone about to need it, for example when a key is only being replaced. The server cannot know which case it is, so the old behaviour stays the default and the operator decides. Independent reports by other nodes are never withdrawn, and neither are the node's fault reports.
+
+No critical finding, and no way around a login, was found.
+
+## 6. Open findings
+
+| No. | Severity | Finding | Needed |
+|---|---|---|---|
+| O1 | High before any use outside this laptop | Plain HTTP: keys, the operator token and rider positions could be read on the way | HTTPS |
+| O2 | Medium | One operator token for everyone. Tokens and node keys never expire, and the log does not say which person acted | Separate operator accounts |
+| O3 | Low | Withdrawing is a request to the server only; the dashboard has no button. Keys written in `AVYUKT_NODE_KEYS` can only be removed by a restart, and their hazards closed one by one. A report already being stored at the moment of revoking can still slip in; it expires within ten minutes | Owner: is keeping them the right default? |
+| O4 | Medium | A node with a valid key can report a hazard anywhere. Nothing checks whether the place is plausible | Rules for each node, or confirmation by a second one |
+| O5 | Medium | Installed packages were **not** checked for known faults, and versions are ranges, not fixed | A checking tool with outside access, after approval |
+| O6 | Low | A wrong node key costs one small database search, even over the limit. Refusing earlier could lock out good nodes at the same address | Accepted |
+| O7 | Low | The backend uses the database owner's account. There are no backups | Before real use |
+| O8 | Low | Behind Docker or a proxy, all riders can share one request limit | With the HTTPS arrangement |
+| O9 | Low | Very slow connections are not cut off, and answers name the web server program | With the HTTPS arrangement |
+| O10 | Low | A stolen node holds unsent hazard positions, and its key, as readable files | Phase 8 |
+| O11 | Note | Commit author details are part of the git history and become public with a push | Decide before pushing |
+
+## 7. What was tried
+
+| Area | Result |
+|---|---|
+| Login and roles | 6 operator and 2 node addresses, each with 9 kinds of wrong credentials, on both databases: always `401`. Another node's key: `403`. Revoked and replaced keys: `401`. **Expired keys could not be tested, because keys do not expire** (O2) |
+| Replay | A copied request with a revoked key fails; a copied event is stored once; a hazard closed by an operator stays closed |
+| Input | 10 malformed bodies at 3 addresses, 6 hostile texts in every text field, 12 extreme values: refused, or stored as plain text |
+| SQL | All values are parameters. The fixed parts of the statements contain no outside text (read by hand) |
+| Pages | HTML and script text from nodes and server is shown as text. A script forced into the page is blocked, and so are requests to other servers |
+| Other websites | No permission to read answers is ever given; no cookies are used |
+| Secrets | None in pages or logs. 256 versions of files in the whole git history: only made-up keys in two test files |
+| Privacy | Rider positions appear in no address, log or stored table; answers name no node |
+| Redirects | The sender does not follow them, so the key stays home (test from Phase 5) |
+| Limits | Guessing keys stops at 120 a minute without locking out real users; rider searches at 600 |

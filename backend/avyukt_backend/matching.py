@@ -73,6 +73,26 @@ def _same_hazard(a, b, config) -> bool:
 _SEVERITIES = ("LOW", "MEDIUM", "HIGH")
 
 
+def _cells(events, config):
+    """Returns a function that gives the map cell of an event. A cell is at least as
+    wide as the distance within which two reports can be one hazard."""
+    widest = max((abs(e["latitude"]) for e in events), default=0)
+    narrow = math.cos(math.radians(min(widest, 90)))
+    steps = {}
+    for kind, limit in (("visibility_degradation", config.same_visibility_m),
+                        ("stationary_obstruction", config.same_obstruction_m)):
+        height = limit / 111_000  # degrees; a little more than the limit
+        # Near a pole all longitudes are close together, so one column is enough.
+        columns = max(1, int(360 * narrow / height / 1.01)) if narrow > 0.01 else 1
+        steps[kind] = height, columns
+
+    def cell(event):
+        height, columns = steps[event["event_type"]]
+        return (event["event_type"], math.floor(event["latitude"] / height),
+                int((event["longitude"] + 180) / 360 * columns) % columns, columns)
+    return cell
+
+
 def group_reports(events, config: MatchingConfig) -> list[dict]:
     """Merge reports of one hazard by different nodes and count the nodes.
 
@@ -82,14 +102,24 @@ def group_reports(events, config: MatchingConfig) -> list[dict]:
     would. Whether several reports justify more has not been measured.
     """
     groups: list[list[dict]] = []
+    nodes: list[set] = []  # who has reported to each group
+    # Only groups in the same or a neighbouring cell can be close enough. Comparing
+    # every pair took almost a second for 1,200 reports in one place.
+    cells: dict[tuple, list[int]] = {}
+    cell = _cells(events, config)
     for event in sorted(events, key=lambda e: (e["first_observed_at"], e["event_id"])):
-        for group in groups:
-            if (all(event["node_id"] != other["node_id"] for other in group)
-                    and _same_hazard(group[0], event, config)):
-                group.append(event)
+        kind, row, column, columns = cell(event)
+        near = {(kind, row + i, (column + j) % columns) for i in (-1, 0, 1) for j in (-1, 0, 1)}
+        for index in sorted(i for key in near for i in cells.get(key, ())):
+            if event["node_id"] not in nodes[index] and _same_hazard(
+                    groups[index][0], event, config):
+                groups[index].append(event)
+                nodes[index].add(event["node_id"])
                 break
         else:
+            cells.setdefault((kind, row, column), []).append(len(groups))
             groups.append([event])
+            nodes.append({event["node_id"]})
     merged = []
     for group in groups:
         worst = max(group, key=lambda e: _SEVERITIES.index(e["severity"]))
