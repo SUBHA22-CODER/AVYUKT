@@ -22,7 +22,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException
 
 from .matching import MatchingConfig, match
-from .schemas import EventIn, Heartbeat, RiderPosition
+from .schemas import AnyEvent, Heartbeat, RiderPosition
 from .store import EventConflict, Store
 
 STATIC = Path(__file__).parent / "static"
@@ -211,7 +211,7 @@ def create_app(settings: Settings, clock=time.time) -> FastAPI:
         return {"status": "ok", "clock_offset_s": round(beat.sent_at.timestamp() - now, 3)}
 
     @app.post("/api/v1/events")
-    def submit(event: EventIn, response: Response, node_id: str = Depends(node_auth)):
+    def submit(event: AnyEvent, response: Response, node_id: str = Depends(node_auth)):
         own_node(node_id, event.node_id)
         now = clock()
         observed, expires = event.observed_at.timestamp(), event.expires_at.timestamp()
@@ -228,7 +228,7 @@ def create_app(settings: Settings, clock=time.time) -> FastAPI:
         except EventConflict as conflict:
             raise ApiError(409, conflict.code, str(conflict)) from None
         response.status_code = 201 if outcome == "created" else 200
-        return {"event_id": event.event_id, "result": outcome}
+        return {"event_id": str(event.event_id), "result": outcome}
 
     @app.post("/api/v1/events/nearby")
     def nearby(rider: RiderPosition, request: Request):
@@ -247,6 +247,9 @@ def create_app(settings: Settings, clock=time.time) -> FastAPI:
                 "event_type": event["event_type"],
                 "validation_state": event["state"],
                 "visibility_class": event["visibility_class"],
+                "severity": event["severity"],
+                "location_quality": event["location_quality"],
+                "simulated": event["simulated"],
                 "message": _rider_message(event),
                 "confidence": event["confidence"],
                 "distance_m": round(result.distance_m, -1),
