@@ -1,0 +1,6 @@
+2026-12-24T22:20:16+05:30
+networks searched: 2; devices with SSH: 1
+  x.6: SSH-2.0-OpenSSH_10.0p2 Debian-7; known host key: True
+login key on this laptop: True
+RESULT: BLOCKED, login refused: arduino@BOARD: Permission denied (publickey,password).
+

@@ -1,0 +1,17 @@
+SIMULATED INPUT. 2026-12-24T22:20:16+05:30
+22:20:28 PASS  system starts  
+22:20:28 PASS  backend runs  
+22:20:28 PASS  database answers and has the right tables  
+22:20:28 PASS  page / is served  
+22:20:28 PASS  page /console is served  
+22:20:28 PASS  operator data needs the token  
+22:20:28 PASS  events need a node key  
+22:20:34 PASS  camera node reports ONLINE  
+22:20:34 PASS  node is marked as simulated  
+  sensors shown: {'sensor': None, 'light_sensor': None}
+22:20:52 PASS  a rider who approaches is warned  Caution. Possible stationary obstruction ahead.
+22:20:52 PASS  a rider who is past it is not  
+22:20:52 PASS  events are stored  1 events
+22:20:55 PASS  without the database: running, but not ready  
+22:20:57 PASS  without the database: riders get an error, never 'no hazards'  
+14 of 14 passed

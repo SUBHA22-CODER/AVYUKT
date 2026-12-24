@@ -1,0 +1,10 @@
+2026-12-24T22:26:20+05:30 laptop, SIMULATED input, commit 110b1c5
+edge, light: 269 passed in 71.57s (0:01:11)
+edge, vision: 133 passed in 143.39s (0:02:23)
+backend, SQLite and PostgreSQL: 391 passed, 1 warning in 78.20s (0:01:18)
+scripts, SQLite and PostgreSQL: 145 passed, 1 warning in 100.79s (0:01:40)
+JavaScript: ℹ pass 30 ℹ fail 0 
+browser: ℹ pass 38 ℹ fail 0 
+integration: 15 passed, 0 failed
+phone-rehearsal: 6 passed, 0 failed
+No broken requirements found.

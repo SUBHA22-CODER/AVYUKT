@@ -1,0 +1,1 @@
+No real road footage has been tested. Command and folder structure: [FOOTAGE_VALIDATION.md](../../docs/FOOTAGE_VALIDATION.md). Reports go to `reports/`. Videos never belong in this folder, because they can show people and number plates.

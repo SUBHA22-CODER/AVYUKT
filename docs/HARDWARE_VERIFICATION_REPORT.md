@@ -4,7 +4,7 @@
 
 | Component | Test | Result | Evidence | Status |
 |---|---|---|---|---|
-| UNO Q | Board access | Answers on Wi-Fi, login refused | 24 Dec: 8 of 8 pings, 36 to 804 ms; `SSH-2.0-OpenSSH_10.0p2 Debian-7`; host key the same as on 23 Dec | PARTIALLY_VERIFIED |
+| UNO Q | Board access | Answers on Wi-Fi, login refused | 24 Dec: pings 36 to 804 ms; again at 22:20; `SSH-2.0-OpenSSH_10.0p2 Debian-7`; host key the same as on 23 Dec | PARTIALLY_VERIFIED |
 | Power | Supply verification | Label and voltage unknown | Reported by the owner as a USB-C wall charger. Nothing measured. The first load test was stopped over the power supply | NOT_TESTED |
 | BMP280 | Real readings | None | Wiring reported by the owner | BLOCKED |
 | BH1750 | Real readings | None | It is not certain that it is connected | BLOCKED |
@@ -37,5 +37,7 @@ Each line becomes possible once the login works. Results go into the table above
 | Restart of the microcontroller | Restart the sensor app during the test | Readings return without help |
 | Phone camera | `check_camera --seconds 60`, then switch the stream off and on | Health returns to `ONLINE` |
 | Everything | `scripts/run_phone.py --board arduino@BOARD` | See [DEMO_GUIDE.md](./DEMO_GUIDE.md) |
+
+Test logs and sensor reports are in [testing/](../testing/test_summary.md).
 
 Pulling out a sensor wire is not needed: stopping the sensor app shows how lost readings are handled.
