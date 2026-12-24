@@ -498,7 +498,7 @@ def main(argv=None, detector=None) -> int:
                         help='telemetry time "t" at the first frame')
     parser.add_argument("--location", type=Path, help="positions only, one moving video")
     parser.add_argument("--reference", type=Path, help="clear-weather reference, fixed camera")
-    parser.add_argument("--labels", type=Path, help="CSV made by a person, see docs/FOOTAGE_VALIDATION.md")
+    parser.add_argument("--labels", type=Path, help="CSV made by a person")
     parser.add_argument("--hfov", type=float, default=65)
     parser.add_argument("--height", type=float, default=1.2)
     parser.add_argument("--horizon", type=float, default=0.42)
