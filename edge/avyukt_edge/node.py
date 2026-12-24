@@ -10,6 +10,7 @@ import argparse
 import json
 import logging
 import os
+import re
 import sys
 import time
 from collections import deque
@@ -20,7 +21,10 @@ from pathlib import Path
 import numpy as np
 import psutil
 
-from .camera import CameraReader, CameraState, NetworkStreamSource, VideoFileSource
+from . import logs
+from .camera import (
+    CameraConfig, CameraReader, CameraState, NetworkStreamSource, VideoFileSource,
+)
 from .detection import YoloxDetector
 from .events import EventLedger
 from .obstruction import ObstructionConfig, ObstructionMonitor
@@ -34,13 +38,26 @@ VERSION = "0.1.0"
 log = logging.getLogger(__name__)
 
 
+FIXED_CAMERA_ONLY = (
+    "latitude", "longitude", "road_direction_deg", "lane_polygon",
+    "visibility_region", "visibility_reference",
+)
+
+
 @dataclass(frozen=True)
 class NodeConfig:
+    """A roadside node has a fixed camera; a mobile node rides on a motorcycle."""
+
     node_id: str
-    latitude: float
-    longitude: float
+    latitude: float | None  # roadside only
+    longitude: float | None  # roadside only
     backend_url: str
     label: str = ""
+    mode: str = "roadside"
+    camera_id: str = "camera-1"
+    sample_fps: float = 5.0
+    # Set for demos. Marks every event and heartbeat as not real.
+    simulated: bool = False
     # Direction of travel, in degrees from north, of traffic in the watched lane.
     road_direction_deg: float | None = None
     # Polygons use 0-1 image coordinates: [[x, y], ...]
@@ -54,6 +71,24 @@ class NodeConfig:
     visibility: VisibilityConfig = VisibilityConfig()
 
     def __post_init__(self):
+        for name in ("node_id", "camera_id"):
+            if not re.fullmatch(r"[A-Za-z0-9_.-]{1,80}", getattr(self, name)):
+                raise ValueError(f"{name} may use letters, digits, '_', '.' and '-' only")
+        if not re.match(r"https?://.", self.backend_url):
+            raise ValueError("backend_url must start with http:// or https://")
+        if not 0 < self.sample_fps <= 30:
+            raise ValueError("sample_fps must be above 0 and at most 30")
+        if not isinstance(self.simulated, bool):
+            raise ValueError("simulated must be true or false")
+        if self.mode == "mobile":
+            wrong = [n for n in FIXED_CAMERA_ONLY if getattr(self, n) is not None]
+            if wrong:
+                raise ValueError(f"only a fixed camera can use: {', '.join(wrong)}")
+            return
+        if self.mode != "roadside":
+            raise ValueError("mode must be 'roadside' or 'mobile'")
+        if self.latitude is None or self.longitude is None:
+            raise ValueError("a roadside node needs latitude and longitude")
         if not (-90 <= self.latitude <= 90 and -180 <= self.longitude <= 180):
             raise ValueError("node coordinates are out of range")
         if self.road_direction_deg is not None and not 0 <= self.road_direction_deg < 360:
@@ -72,6 +107,7 @@ class NodeConfig:
         """Relative paths in the file are resolved from the file's folder."""
         path = Path(path)
         data = json.loads(path.read_text(encoding="utf-8"))
+        data = {"latitude": None, "longitude": None} | data
         for name in ("visibility_reference", "model", "sensor_file"):
             if data.get(name):
                 data[name] = path.parent / data[name]
@@ -81,9 +117,11 @@ class NodeConfig:
 
 
 class Pipeline:
-    """Everything between a camera frame and a published event."""
+    """Everything between a frame of a fixed camera and a published event."""
 
     def __init__(self, config: NodeConfig, publish, detector=None, reference=None):
+        if config.mode != "roadside":
+            raise ValueError("this pipeline assumes a fixed camera; it is wrong on a moving one")
         self._cfg = config
         self._detector = detector
         self._visibility = VisibilityAnalyser(config.visibility, reference)
@@ -92,6 +130,7 @@ class Pipeline:
             "node_id": config.node_id, "latitude": config.latitude,
             "longitude": config.longitude,
             "road_direction_deg": config.road_direction_deg,
+            "camera_id": config.camera_id, "simulated": config.simulated,
         }, publish)
         self._connection = None
         self._poor_since = None
@@ -190,7 +229,7 @@ class Node:
             if config.visibility_reference else None
         )
         self._detector_version = detector.version if detector else None
-        self._reader = CameraReader(source)
+        self._reader = CameraReader(source, CameraConfig(sample_fps=config.sample_fps))
         self._publisher = Publisher(transport, self.heartbeat)
         self._pipeline = Pipeline(config, self._publisher.publish, detector, reference)
         self._sensor = SensorFile(config.sensor_file) if config.sensor_file else None
@@ -202,8 +241,11 @@ class Node:
         visibility = self._pipeline.visibility
         median, p95 = self._pipeline.latency_ms()
         return {
-            "schema_version": "1.0",
+            "schema_version": "2.0",
             "node_id": self._cfg.node_id,
+            "mode": self._cfg.mode,
+            "camera_id": self._cfg.camera_id,
+            "simulated": self._cfg.simulated,
             "label": self._cfg.label,
             "latitude": self._cfg.latitude,
             "longitude": self._cfg.longitude,
@@ -257,8 +299,8 @@ def main(argv=None) -> int:
     parser.add_argument("--file", help="recorded clip to play in real time")
     parser.add_argument("--loop", action="store_true", help="repeat --file until stopped")
     args = parser.parse_args(argv)
-    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     key, url = os.environ.get("AVYUKT_NODE_KEY"), os.environ.get("AVYUKT_CAMERA_URL")
+    logs.configure([key, url])
     if not key:
         parser.error("set AVYUKT_NODE_KEY")
     if not (args.file or url):

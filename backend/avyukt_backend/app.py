@@ -4,6 +4,7 @@
 """
 
 import hmac
+import logging
 import math
 import os
 import sqlite3
@@ -21,12 +22,14 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException
 
+from . import logs
 from .matching import MatchingConfig, match
 from .schemas import AnyEvent, Heartbeat, RiderPosition
 from .store import EventConflict, Store
 
 STATIC = Path(__file__).parent / "static"
 MIN_SECRET_LENGTH = 16
+log = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -140,6 +143,17 @@ def create_app(settings: Settings, clock=time.time) -> FastAPI:
 
     @app.middleware("http")
     async def guard(request: Request, call_next):
+        started = time.perf_counter()
+        response = await _guarded(request, call_next)
+        # The path only: bodies and query values may hold a position.
+        log.info("request", extra={
+            "method": request.method, "path": request.url.path,
+            "status": response.status_code,
+            "duration_ms": round((time.perf_counter() - started) * 1000, 1),
+        })
+        return response
+
+    async def _guarded(request: Request, call_next):
         if request.method == "POST":
             length = request.headers.get("content-length", "")
             if not length.isdigit():
@@ -173,7 +187,8 @@ def create_app(settings: Settings, clock=time.time) -> FastAPI:
         return _error(error.status_code, "HTTP_ERROR", str(error.detail))
 
     @app.exception_handler(sqlite3.Error)
-    async def database_error(_, __):
+    async def database_error(_, error):
+        log.error("database error", extra={"reason": str(error)})
         return _error(503, "DATABASE_UNAVAILABLE", "nothing was stored")
 
     def node_auth(request: Request) -> str:
@@ -228,6 +243,11 @@ def create_app(settings: Settings, clock=time.time) -> FastAPI:
         except EventConflict as conflict:
             raise ApiError(409, conflict.code, str(conflict)) from None
         response.status_code = 201 if outcome == "created" else 200
+        log.info("event stored", extra={
+            "event_id": str(event.event_id), "node_id": event.node_id,
+            "event_type": event.event_type.value, "state": event.validation_state.value,
+            "result": outcome,
+        })
         return {"event_id": str(event.event_id), "result": outcome}
 
     @app.post("/api/v1/events/nearby")
@@ -305,4 +325,6 @@ def create_app(settings: Settings, clock=time.time) -> FastAPI:
 
 
 def from_environment() -> FastAPI:
-    return create_app(settings_from_environment())
+    settings = settings_from_environment()
+    logs.configure([*settings.node_keys.values(), settings.admin_token])
+    return create_app(settings)

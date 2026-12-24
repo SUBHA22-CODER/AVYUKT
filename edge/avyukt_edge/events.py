@@ -9,6 +9,15 @@ def _iso(moment: datetime) -> str:
     return moment.isoformat(timespec="milliseconds").replace("+00:00", "Z")
 
 
+def severity(state, visibility_class=None, lane_occupied=None) -> str:
+    """How serious a hazard is. Confidence, how sure we are, is separate."""
+    if state == "CANDIDATE":
+        return "LOW"
+    if visibility_class == "SEVERE" or (visibility_class is None and lane_occupied):
+        return "HIGH"
+    return "MEDIUM"
+
+
 @dataclass
 class _Entry:
     event_id: str
@@ -28,7 +37,8 @@ class EventLedger:
     def __init__(self, node, publish, ttl_s: float = 60.0, renew_s: float = 15.0):
         if not 0 < renew_s < ttl_s:
             raise ValueError("renew_s must be positive and shorter than ttl_s")
-        self._node = node  # node_id, latitude, longitude, road_direction_deg
+        # node_id, latitude, longitude, road_direction_deg; optional camera_id, simulated
+        self._node = node
         self._publish = publish
         self._ttl = timedelta(seconds=ttl_s)
         self._renew = timedelta(seconds=renew_s)
@@ -43,13 +53,18 @@ class EventLedger:
             return
         everyone = event_type == "visibility_degradation"
         payload = {
-            "schema_version": "1.0",
-            "event_id": entry.event_id if entry else f"{self._node['node_id']}-{uuid.uuid4().hex}",
+            "schema_version": "2.0",
+            "event_id": entry.event_id if entry else str(uuid.uuid4()),
             "node_id": self._node["node_id"],
+            "camera_id": self._node.get("camera_id"),
             "event_type": event_type,
+            "severity": severity(
+                state, details.get("visibility_class"), details.get("lane_occupied")),
             "source_type": "roadside_camera",
             "latitude": self._node["latitude"],
             "longitude": self._node["longitude"],
+            "location_quality": "NODE_POSITION",
+            "simulated": self._node.get("simulated", False),
             "road_direction_deg": None if everyone else self._node["road_direction_deg"],
             "affects_all_directions": everyone,
             "confidence": confidence,

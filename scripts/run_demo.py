@@ -61,7 +61,7 @@ def prepare(base):
         old.unlink()
     config = json.loads((ROOT / "config/node.example.json").read_text())
     config |= {
-        "backend_url": base, "label": "Demo node (recorded clip)",
+        "backend_url": base, "label": "Demo node (recorded clip)", "simulated": True,
         "model": str(ROOT / "models/yolox_nano.onnx"),
         "visibility_reference": str(WORK / "reference.json"),
     }
