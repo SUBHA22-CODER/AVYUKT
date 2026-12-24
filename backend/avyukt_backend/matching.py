@@ -76,8 +76,9 @@ def group_reports(events, config: MatchingConfig) -> list[dict]:
     """Merge reports of one hazard by different nodes and count the nodes.
 
     The earliest report gives the id and the position, so that riders are not
-    warned again each time another motorcycle passes. Confidence is the highest
-    one: whether several reports justify more has not been measured.
+    warned again each time another motorcycle passes. State and confidence come
+    from the single best report, so a group never alerts unless one of its reports
+    would. Whether several reports justify more has not been measured.
     """
     groups: list[list[dict]] = []
     for event in sorted(events, key=lambda e: (e["first_observed_at"], e["event_id"])):
@@ -91,12 +92,11 @@ def group_reports(events, config: MatchingConfig) -> list[dict]:
     merged = []
     for group in groups:
         worst = max(group, key=lambda e: _SEVERITIES.index(e["severity"]))
+        best = max(group, key=lambda e: (e["state"] == "CONFIRMED", e["confidence"]))
         merged.append(group[0] | {
             "reports": len(group),
             "severity": worst["severity"], "visibility_class": worst["visibility_class"],
-            "state": "CONFIRMED" if any(e["state"] == "CONFIRMED" for e in group)
-            else "CANDIDATE",
-            "confidence": max(e["confidence"] for e in group),
+            "state": best["state"], "confidence": best["confidence"],
             "observed_at": max(e["observed_at"] for e in group),
             "expires_at": max(e["expires_at"] for e in group),
             "simulated": any(e["simulated"] for e in group),

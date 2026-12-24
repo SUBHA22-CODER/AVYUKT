@@ -59,9 +59,9 @@ flowchart TB
 | Tracking | [Existing] overlap tracker | Compare with ByteTrack [Experimental] |
 | Stationary check | [Existing] fixed camera only | Compensate for the bike's motion [Experimental] |
 | Location and heading | Fixed values in settings | From the phone [Unverified] |
-| Event queue | [Existing] in memory | On disk [Planned] |
-| Backend API | [Existing] | Registration, status changes, new schema [Planned] |
-| Database | [Existing] SQLite | PostgreSQL/PostGIS [Planned] |
+| Event queue | [Existing] on disk | Keep |
+| Backend API | [Existing], with registration and status changes | Keep |
+| Database | [Existing] SQLite or PostgreSQL/PostGIS | PostgreSQL/PostGIS |
 | Rider app | [Existing] one hazard shown at a time | Map, list, offline state [Planned] |
 | Operations console | [Existing] | Extend for mobile nodes [Planned] |
 | BMP280 | [Existing] file reader | Mock source, then microcontroller program [Planned] |
@@ -232,23 +232,23 @@ These are the five states the backend already uses. What changes for a moving no
 
 - **A bike cannot renew its events,** because it has ridden past. Mobile events need a longer life, with confidence falling as they age. Starting values to evaluate: 10 minutes for obstructions and 5 for visibility. The backend's current maximum is 10 minutes.
 - **Riding past is not proof the hazard is gone.** Only expiry, an operator or a later clear observation can end the event.
-- **Agreement between bikes** [Planned]: reports of the same type, close in place, direction and time are grouped. More independent reports raise confidence.
+- **Agreement between bikes** [Existing]: live reports of the same type, close in place and direction, are shown to riders as one and counted. They do not raise confidence, because how much they should has not been measured.
 
 ## 8. Backend
 
-FastAPI stays, along with its authentication, validation and limits. Planned endpoints:
+FastAPI stays, along with its authentication, validation and limits. Endpoints:
 
 | Endpoint | Status |
 |---|---|
-| `GET /api/v1/health` | [Existing]; add separate live and ready checks |
-| `POST /api/v1/events`, `GET /api/v1/events` | [Existing]; extend |
+| `GET /api/v1/health` | [Existing], also `/health/live` and `/health/ready` |
+| `POST /api/v1/events`, `GET /api/v1/events` | [Existing] |
 | `POST /api/v1/events/nearby` | [Existing]; stays `POST` |
-| `GET /api/v1/events/{event_id}` | [Planned] |
-| `PATCH /api/v1/events/{event_id}/status` | [Planned], operators only |
+| `GET /api/v1/events/{event_id}` | [Existing], operators only |
+| `PATCH /api/v1/events/{event_id}/status` | [Existing], operators only |
 | `POST /api/v1/nodes/heartbeat`, `GET /api/v1/nodes` | [Existing] |
-| `POST /api/v1/nodes/register` | [Planned], operators only |
+| `POST /api/v1/nodes/register`, `DELETE /api/v1/nodes/{node_id}/key` | [Existing], operators only |
 
-**Late events:** the backend currently refuses observations older than 120 seconds. It will instead store late events as history, and alert riders only if the event has not expired.
+**Late events:** [Existing] events in format 2.0 are accepted for 7 days. They alert riders only if they have not expired; otherwise they are history.
 
 ### Rider matching
 
@@ -256,10 +256,10 @@ The existing rules stay and are extended:
 
 | Factor | Today | Planned change |
 |---|---|---|
-| Distance | Within 1 km | Allow for `location_accuracy_m` |
+| Distance | Within 1 km, allowing for the accuracy of both positions | Keep |
 | Approaching | Hazard must be ahead of the rider | Keep |
 | Direction | Compared with the affected traffic | Keep |
-| Confidence | At least 0.4 to alert | Reduce with age |
+| Confidence | At least 0.4 to alert | Reduce with age; needs field data first |
 | Event age | Expiry only | Older events alert more cautiously |
 | Severity | Not used | Order of alerts, and whether to repeat |
 | Road | Straight line only | Road-map matching is optional future work |
@@ -270,53 +270,59 @@ An uncertain match alerts only at close range, as today.
 
 ```mermaid
 erDiagram
-    nodes ||--o{ node_heartbeats : sends
-    nodes |o--o{ hazard_events : reports
+    nodes |o..o{ hazard_events : reports
+    node_keys |o..o| nodes : "lets in"
     hazard_events ||--o{ event_history : has
-    hazard_events ||--o{ event_evidence : has
     nodes {
         text node_id PK
-        text mode
-        text key_hash
         geography fixed_position "roadside only"
         timestamptz last_seen
+        jsonb heartbeat "latest only"
+    }
+    node_keys {
+        text node_id PK
+        text key_hash UK "SHA-256"
+        timestamptz created_at
     }
     hazard_events {
-        uuid event_id PK
-        text node_id FK "removed after a short period"
+        text event_id PK
+        text node_id "removed after 24 h for mobile"
         text event_type
         text severity
         text state
         geography position "may be null"
         text location_quality
-        real location_accuracy_m
-        real confidence
+        double location_accuracy_m
+        double confidence
+        jsonb evidence
         timestamptz observed_at
         timestamptz expires_at
     }
     event_history {
         bigint id PK
-        uuid event_id FK
+        text event_id FK
         text state
-        timestamptz changed_at
-    }
-    event_evidence {
-        bigint id PK
-        uuid event_id FK
-        jsonb measurements
-    }
-    node_heartbeats {
-        bigint id PK
-        text node_id FK
-        timestamptz sent_at
-        jsonb health
+        text source "NODE, OPERATOR or SYSTEM"
+        timestamptz at
     }
 ```
 
 - PostGIS `geography` columns with a spatial index provide distance search in metres.
-- Existing `event_id` values contain the node name, so migration must map them to UUIDs.
+- The full definition, with all checks and indexes, is `backend/avyukt_backend/migrations/versions/0001_initial.py`.
+- The spatial index covers only live hazards, so history does not slow the search down.
+- The database itself refuses a position on a mobile heartbeat.
+
+Differences from the first design, all to keep it simpler:
+
+| First design | Built | Reason |
+|---|---|---|
+| `event_id` as UUID | Text | Old 1.0 ids are not UUIDs, and changing them would let a repeated event be stored twice |
+| Table `event_evidence` | A column | There is exactly one small record per event |
+| Table `node_heartbeats` | Latest one only | Nothing uses the history yet; it would grow by 17,000 rows per node per day |
+| `node_id` as foreign key | Plain text | An event may arrive before the node's first heartbeat |
+
 - Images and video are never stored in the database.
-- SQLite remains available until PostgreSQL passes the same storage and API tests.
+- SQLite stays the default. Both databases pass the same tests; removing SQLite is a decision for the owner.
 
 ## 10. Rider application
 
@@ -356,23 +362,23 @@ sequenceDiagram
 
 | Failure | Behaviour | Status |
 |---|---|---|
-| Network lost | Keep detecting; queue on disk; retry | Retry [Existing], disk [Planned] |
-| Node restarts | Continue sending saved events | [Planned] |
-| Queue full | Drop expired events first, then the oldest, with a log entry and count | [Planned] |
+| Network lost | Keep detecting; queue on disk; retry | [Existing] |
+| Node restarts | Continue sending saved events | [Existing] |
+| Queue full | Drop expired events first, then the oldest, with a log entry and count | [Existing] |
 | Same event sent twice | Stored once | [Existing] |
 | Camera lost, frozen or covered | Stop reporting hazards, report the fault, never say "clear" | [Existing] |
-| GPS lost | Send with location `UNKNOWN`; no rider alert | [Planned] |
+| GPS lost | Send with location `UNKNOWN`; no rider alert | [Existing] |
 | Database down | Refuse with an error so the node retries | [Existing] |
 | Backend down | Rider app says information is unavailable | [Existing] |
-| Board loses power | Queue survives; unsaved work is lost | [Planned] |
+| Board loses power | Queue survives; unsaved work is lost | Process kill [Existing]; real power cut [Unverified] |
 
 **On the road,** a laptop backend is normally unreachable from another network. Bench tests can use the laptop on the shared hotspot. A road trial needs a reachable server with HTTPS, which is a separate decision.
 
 ## 12. Privacy
 
 - Rider positions for matching: sent by `POST`, never stored, never logged. [Existing]
-- Mobile heartbeats carry **no position**. [Planned]
-- Events hold the hazard's position, not the rider's route. The link to a node is removed after a short period, 24 hours proposed. [Planned]
+- Mobile heartbeats carry **no position**. [Existing]
+- Events hold the hazard's position, not the rider's route. The database link to the node is removed after 24 hours. [Existing] Server logs also name the node and event id, so they must not be kept longer than that.
 - No video leaves the bike and none is kept. [Existing] for the edge program
 - Road recordings for datasets need separate consent, blurring and retention rules before any recording.
 

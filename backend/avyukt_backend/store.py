@@ -1,7 +1,7 @@
 """SQLite storage. Times are UTC epoch seconds.
 
-Position search is a bounding box on indexed columns. That suits a
-demonstrator; a large network would need a geospatial database.
+Position search is a bounding box on indexed columns. That suits one computer;
+postgres.py is for larger networks.
 """
 
 import json
@@ -43,6 +43,7 @@ CREATE TABLE IF NOT EXISTS node_keys (
 """
 _LIVE = "('CANDIDATE', 'CONFIRMED')"
 _HAZARDS = "('visibility_degradation', 'stationary_obstruction')"
+
 
 def _box(latitude, longitude, radius_m):
     dlat = math.degrees(radius_m / 6_371_000)

@@ -10,7 +10,8 @@ A record of what was built, what was tested and what does not work. Laptop, simu
 | 1 Foundation | Done, except that the GitHub checks have never run on GitHub |
 | 2 Vision | Built and tested in simulation. **Not complete:** no real road footage yet |
 | 3 Event reliability | Done on a laptop. Not tested on the UNO Q |
-| 4 to 9 | Not started |
+| 4 Backend | Done on a laptop. Not deployed anywhere |
+| 5 to 9 | Not started |
 
 ## Phase 1: Foundation (2026-12-24)
 
@@ -86,7 +87,44 @@ A real node was also killed while offline and restarted. Its waiting events arri
 
 **Known gaps**
 
-- The backend still refuses events observed more than 2 minutes ago, so hazards found during a longer offline ride are recorded as refused. Phase 4 changes this.
 - If a fault starts and ends while offline, only the recovery is sent. It says how long the fault lasted.
 - The queue file holds hazard positions until they are sent. It is not encrypted.
 - "Full disk" was simulated with a database size limit. A real power cut was not tested; the process was killed instead.
+
+## Phase 4: Backend (2026-12-24)
+
+**Built:** PostgreSQL/PostGIS storage beside SQLite, a migration, a tool that copies a SQLite file, node registration, operator actions, late events, merging of reports from several nodes, and a Docker setup that is reachable only from the same computer.
+
+| Criterion | Result | Evidence |
+|---|---|---|
+| 4.1 Same tests pass on both databases | Met | The API tests run once per database; the original tests are unchanged |
+| 4.2 Migrations up, down and up again | Met | Migration test in `test_postgres.py` |
+| 4.3 Same search results from both | Met | `test_both_databases_find_the_same_events`, 300 positions |
+| 4.4 Spatial index used with 100,000 events | Met | `test_spatial_index_is_used_with_100000_events`; median search 5 ms on the laptop |
+| 4.5 Docker setup ready from a clean copy | Met | `scripts/check_compose.py`, run in a fresh clone |
+| 4.6 Late events stored, alert only if still valid | Met | Tests in `test_backend_v2.py` and `check_compose.py` |
+| 4.7 No rider position stored or logged | Met | Tests of the backend log and tables; the database log was searched by hand once |
+| 4.8 Nearby search is still `POST` | Met | API tests |
+
+**Checked with real containers** (`check_compose.py`, 11 checks): one event sent five times is stored once; an event expires by itself; the backend refuses events while the database is down and recovers without a restart; a node that lost power while offline delivers its 20 waiting events once each; events and node keys survive new containers.
+
+**Final run (laptop, simulated input):** 453 Python and 6 JavaScript tests passed, none skipped. Both demos passed 8 of 8 checks on SQLite and on PostgreSQL. The Docker check passed 11 of 11.
+
+**Difference between the databases:** only near the 180 degree meridian, where SQLite can miss hazards on the other side. India is not affected.
+
+**Faults found by review and fixed**
+
+- A strong unconfirmed report and a weak confirmed one could together cause an alert that neither would cause alone.
+- An event with a NUL character got "try again later" for ever from PostgreSQL. It is now refused.
+- The size limit did not cover the new status-change request.
+
+**Known gaps**
+
+- Plain HTTP and one shared admin token. This setup is not meant for the internet.
+- The backend uses the database owner's account, and there are no backups.
+- Behind Docker all callers can appear as one address, so they share the rider request limit (600 per minute, about 20 riders).
+- Old data is removed when events arrive or an operator looks, not by a timer. A completely idle server keeps it longer.
+- Server logs name the node and event id, so log files can still link a motorcycle to an event after the database no longer does.
+- If the first of several merged reports expires, the hazard gets a new id and riders may be told again. Closing a merged hazard needs each report to be closed.
+- Alerts do not become more careful with age, and the merging distances are estimates. Both need field data.
+- The GitHub checks, now with PostgreSQL, have still never run on GitHub.

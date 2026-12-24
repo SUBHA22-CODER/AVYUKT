@@ -88,7 +88,8 @@ Related: [Audit](./AUDIT_REPORT.md) · [Architecture](./SYSTEM_ARCHITECTURE.md) 
 - **Decision:** Add PostgreSQL/PostGIS using SQLAlchemy and Alembic. Keep SQLite until both pass the same storage and API tests.
 - **Alternatives:** Stay on SQLite: enough for a demo, weaker for many nodes and spatial search. Replace it immediately: no safe way back.
 - **Consequences:** Two stores must be maintained for a time. Docker is needed for local development. Removing SQLite later is a separate decision for the owner.
-- **Status:** Accepted
+- **Result (Phase 4):** Both databases pass the same tests. SQLite is still the default. Schema differences are listed in SYSTEM_ARCHITECTURE.md, section 9.
+- **Status:** Accepted, built
 
 ## ADR-009: ONNX Runtime as a second detector runtime
 

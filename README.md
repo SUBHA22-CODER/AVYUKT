@@ -108,7 +108,9 @@ Two recurring hazard patterns sharply compress reaction time:
   - Deduplicated event keys, 60 s expiry renewed every 15 s while active, `CLEARED` transitions when safe.
   - Background HTTP sender with bounded backlog (`max_pending=100`), newest-version coalescing, expiry dropping, and exponential backoff with jitter.
   - Sends heartbeats every 5 s with camera health, FPS, median/P95 latency, CPU %, RSS memory MB, publish counters, and optional BMP280 `sensor` reading.
-- **Backend API & SQLite storage (`backend/avyukt_backend/`):**
+- **Backend API & storage (`backend/avyukt_backend/`):**
+  - SQLite by default, or PostgreSQL/PostGIS with migrations and a spatial index. Both pass the same tests.
+  - Nodes can be registered and revoked by an operator; an operator can also close an event.
   - FastAPI factory (`avyukt_backend.app:from_environment`) with strict Pydantic validation (`extra="forbid"`, `allow_inf_nan=False`).
   - Bearer token auth with constant-time comparison (`hmac.compare_digest`), per-node ownership check, minimum 16-char distinct secrets.
   - In-memory sliding-window rate limiting, body-size guard (16 KB), `Content-Length` check, security headers (`CSP`, `nosniff`, `no-referrer`, `no-store`).
@@ -142,7 +144,7 @@ Video source (demo clip / file / MJPEG or RTSP URL)
          -> optional SensorFile (BMP280 JSON contract)
   -> HTTP JSON (Authorization: Bearer <node key>)
   -> backend/avyukt_backend/app.py (FastAPI)
-       Store (SQLite WAL: nodes, events, event_state_history)
+       storage.py -> store.py (SQLite) or postgres.py (PostgreSQL + PostGIS)
        matching.py (distance, bearing, direction, uncertainty rules)
   -> Browser clients (served from backend/avyukt_backend/static/)
        /         Rider web app (POST /api/v1/events/nearby every 2 s, speech synthesis)
@@ -161,9 +163,9 @@ For the full **implemented** vs **target hardware** architecture (including pres
 | **Computer vision** | `opencv-python-headless` (`>=4.10,<6`), `numpy` (`>=1.26`) | Runs `yolox_nano.onnx` on CPU via OpenCV DNN |
 | **Process metrics** | `psutil` (`>=5.9`) | Reports CPU % and RSS memory MB in heartbeats |
 | **Backend API** | `fastapi` (`>=0.115,<1`), `uvicorn` (`>=0.34,<1`) | Pydantic v2 validation, OpenAPI docs disabled |
-| **Database** | SQLite (Python stdlib `sqlite3`, WAL mode) | Single-file persistence; 7-day event retention |
+| **Database** | SQLite (default), or PostgreSQL 16 + PostGIS 3.4 (`sqlalchemy`, `alembic`, `psycopg`) | Events are kept for 7 days in both |
 | **Frontend** | Plain HTML, CSS, ES modules (`rider.js`, `console.js`) | No build step; Web Speech API for voice alerts |
-| **Testing** | `pytest` (`>=8`), `httpx` (`>=0.28`), Node.js `node --test` | 124 Python tests + 6 JS tests |
+| **Testing** | `pytest` (`>=8`), `httpx` (`>=0.28`), Node.js `node --test` | Latest results: [`docs/DEVELOPMENT_LOG.md`](docs/DEVELOPMENT_LOG.md) |
 | **Target edge board** | Arduino UNO Q (`ABX00162`) | Reference docs verified; **not yet tested** |
 
 ---
@@ -177,6 +179,8 @@ AVYUKT/
 ├── .env.example                 # Environment variable template (no real secrets)
 ├── pytest.ini                   # pytest test paths and pythonpath
 ├── requirements-dev.txt         # Combined edge + backend + test dependencies
+├── compose.yml                  # Backend + PostgreSQL on this computer
+├── compose.test.yml             # Throwaway database for the tests
 ├── config/
 │   └── node.example.json        # Example roadside node configuration
 ├── backend/
@@ -185,7 +189,11 @@ AVYUKT/
 │   │   ├── app.py               # FastAPI app factory, routes, auth, rate limits
 │   │   ├── matching.py          # Distance, bearing, direction, uncertainty rules
 │   │   ├── schemas.py           # Strict Pydantic request models
-│   │   ├── store.py             # SQLite WAL storage and retention sweep
+│   │   ├── storage.py           # What the API needs from a database
+│   │   ├── store.py             # SQLite storage
+│   │   ├── postgres.py          # PostgreSQL/PostGIS storage
+│   │   ├── database.py          # Migration and copy commands
+│   │   ├── migrations/          # PostgreSQL table definitions
 │   │   └── static/              # Rider web app (/) and operations console (/console)
 │   └── tests/
 │       ├── test_api.py
@@ -244,7 +252,7 @@ The application reads environment variables directly from `os.environ` (it does 
 | :--- | :--- | :--- | :--- |
 | `AVYUKT_NODE_KEYS` | Backend | Required | Comma-separated `NODE_ID=KEY` pairs. Every key must be ≥ 16 characters and unique. |
 | `AVYUKT_ADMIN_TOKEN` | Backend | Required | Admin bearer token for `/console`, `GET /api/v1/nodes`, and `GET /api/v1/events`. Must be ≥ 16 characters and distinct from all node keys. |
-| `AVYUKT_DATABASE` | Backend | Optional | SQLite database path. Defaults to `avyukt.db`. |
+| `AVYUKT_DATABASE` | Backend | Optional | SQLite file (default `avyukt.db`) or a `postgresql://` address. |
 | `AVYUKT_NODE_KEY` | Edge node | Required | Secret matching this node's entry in `AVYUKT_NODE_KEYS`. |
 | `AVYUKT_CAMERA_URL` | Edge node / `check_camera` | Required unless `--file` is passed | Live MJPEG or RTSP camera URL. |
 
@@ -300,6 +308,25 @@ $env:AVYUKT_DATABASE = "avyukt.db"
 ```
 
 Add `--host 0.0.0.0` only when connecting a node from another device on a trusted private network. Do not expose plain HTTP directly to the public internet.
+
+### With PostgreSQL, in Docker
+
+Needs Docker Desktop. The backend is reachable only from this computer, at `http://127.0.0.1:8010`; the database is not reachable at all.
+
+```powershell
+.venv\Scripts\python scripts/make_env.py     # once: writes .env with random keys
+docker compose up -d --build --wait          # start; also creates or updates the tables
+docker compose down                          # stop; the data is kept
+```
+
+`docker compose down --volumes` also **deletes the data**. Keep the `.env` file: the database only accepts the password it was created with. The admin token for `/console` is in that file.
+
+To copy an existing SQLite file into any PostgreSQL database, set `AVYUKT_DATABASE` to its address and run this from `backend`:
+
+```powershell
+..\.venv\Scripts\python -m avyukt_backend.database upgrade
+..\.venv\Scripts\python -m avyukt_backend.database copy-sqlite avyukt.db
+```
 
 ---
 
@@ -358,6 +385,13 @@ The console displays each node's online status, camera state/reasons, FPS, media
 # Python unit and integration tests (edge + backend)
 .venv\Scripts\python -m pytest -v
 
+# The PostgreSQL tests are skipped, and listed as skipped, unless this is running:
+docker compose -f compose.test.yml up -d --wait
+docker compose -f compose.test.yml down
+
+# Docker setup, restarts, outages and offline delivery (about 90 seconds)
+.venv\Scripts\python scripts/check_compose.py
+
 # Rider UI decision & announcement logic tests
 node --test backend/tests/rider-logic.test.mjs
 ```
@@ -415,7 +449,12 @@ Full contract, error codes, and event state rules are in [`docs/API.md`](docs/AP
 
 | Method & Route | Auth | Purpose |
 | :--- | :--- | :--- |
-| `GET /api/v1/health` | Open | Backend & SQLite liveness check |
+| `GET /api/v1/health`, `/health/ready` | Open | Backend and database check |
+| `GET /api/v1/health/live` | Open | The program is running |
+| `POST /api/v1/nodes/register` | Bearer admin token | Create a key for a node |
+| `DELETE /api/v1/nodes/{id}/key` | Bearer admin token | Revoke that key |
+| `GET /api/v1/events/{id}` | Bearer admin token | One event with its history |
+| `PATCH /api/v1/events/{id}/status` | Bearer admin token | Close an event |
 | `POST /api/v1/events` | Bearer node key | Create, renew, or close a hazard event |
 | `POST /api/v1/nodes/heartbeat` | Bearer node key | Report node & camera health (every 5 s) |
 | `POST /api/v1/events/nearby` | Open (rate limited) | Query hazards ahead of a rider (position not stored) |
@@ -449,7 +488,8 @@ curl http://127.0.0.1:8000/api/v1/nodes \
 | Visibility analyser & reference calibration | Implemented; **accuracy unmeasured** on real fog/weather |
 | YOLOX-nano obstruction detection & stationary tracking | Implemented; **accuracy unmeasured** on real road footage |
 | Event ledger, offline retry queue & heartbeat publisher | Implemented; unit-tested with fakes |
-| FastAPI backend, SQLite WAL store, auth & rate limiting | Implemented; API-tested via `TestClient` |
+| FastAPI backend, auth & rate limiting | Implemented; API-tested via `TestClient` |
+| SQLite and PostgreSQL/PostGIS storage | Implemented; tested on a laptop only |
 | Direction-aware matching (straight-line, no road map) | Implemented; unit-tested |
 | Rider web app (`/`) & speech alerts | Implemented; JS logic tested; real phone GPS/audio **untested** |
 | Operations console (`/console`) | Implemented; returns HTTP 200 locally |
@@ -487,7 +527,7 @@ The target roadside hardware platform is the **Arduino UNO Q (`ABX00162`)** pair
 - **Secrets:** No real credentials are committed. Node keys and the admin token must be ≥ 16 chars and distinct, validated at startup using constant-time comparison.
 - **Transport:** Backend speaks plain HTTP; **HTTPS via a reverse proxy is required** outside a private test network.
 - **Rate limits & headers:** Sliding-window limits (`120 req/min` per node, `600 req/min` per rider IP — behind a reverse proxy forward client IPs carefully), 16 KB POST body limit, CSP/`nosniff`/`no-referrer`/`no-store`.
-- **Privacy:** Rider positions are sent via `POST` (not URLs), never echoed in validation errors, and never stored. Events expire and are deleted after 7 days. The edge node does not store video. Camera URLs are redacted in logs.
+- **Privacy:** Rider positions are sent via `POST` (not URLs), never echoed in validation errors, and never stored. Events expire and are deleted after 7 days. Motorcycle events lose their link to the motorcycle in the database after 24 hours. The edge node does not store video. Camera URLs are redacted in logs.
 
 ---
 

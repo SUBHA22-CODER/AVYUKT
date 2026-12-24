@@ -209,3 +209,28 @@ def test_everything_survives_a_backend_restart(database, clock):
 
 def test_old_format_events_keep_their_age_limit(client):
     assert code(send(client, event(at=-200, ttl=400))) == (410, "EVENT_TOO_OLD")
+
+
+# --- Found in review ---------------------------------------------------------
+
+def test_a_certain_and_an_uncertain_report_do_not_add_up_to_an_alert(client):
+    """Neither report alone may alert: one is unconfirmed, the other too weak."""
+    send(client, event2(validation_state="CANDIDATE", confidence=0.9))
+    send(client, event2(event_id=new_id(), node_id="NODE-02", confidence=0.3), OTHER_AUTH)
+    [found] = nearby(client)["events"]
+    assert (found["reports"], found["alert"]) == (2, False)
+
+
+@pytest.mark.parametrize("changes", [
+    {"detector_version": "a\0b"}, {"object_label": "a\0b"},
+    {"evidence": {"note": "a\0b"}}, {"evidence": {"a\0b": 1}},
+])
+def test_text_the_database_cannot_hold_is_refused_for_good(client, changes):
+    """A 503 would make the node send it again for ever."""
+    assert code(send(client, event2(**changes))) == (422, "INVALID_PAYLOAD")
+
+
+def test_size_limit_covers_status_changes(client):
+    answer = client.patch(f"/api/v1/events/{ID}/status", content=b"x" * 20_000,
+                          headers={"Content-Type": "application/json"})
+    assert code(answer) == (413, "PAYLOAD_TOO_LARGE")

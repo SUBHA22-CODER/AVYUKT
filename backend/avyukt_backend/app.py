@@ -168,7 +168,7 @@ def create_app(settings: Settings, clock=time.time) -> FastAPI:
         return response
 
     async def _guarded(request: Request, call_next):
-        if request.method == "POST":
+        if request.method in ("POST", "PATCH"):
             length = request.headers.get("content-length", "")
             if not length.isdigit():
                 return _error(411, "LENGTH_REQUIRED", "Content-Length is required")

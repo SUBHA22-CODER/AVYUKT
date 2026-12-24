@@ -24,7 +24,9 @@ Video source (demo AVI / recorded file / MJPEG or RTSP URL [untested])
                 ▼
   └── backend/avyukt_backend/app.py (FastAPI factory)
         ├── schemas.py              Strict Pydantic v2 models (extra="forbid", no NaN/Inf)
-        ├── store.py                SQLite WAL (nodes, events, event_state_history, 7-day purge)
+        ├── storage.py              What the API needs from a database
+        ├── store.py                SQLite file (default)
+        ├── postgres.py             PostgreSQL/PostGIS; tables made by migrations/
         ├── matching.py             Straight-line distance, bearing, heading & uncertainty filter
         └── static/                 Served directly (no bundler)
               ├── rider.html/js     Rider web app (/): live GPS or Simulate a ride + speech
@@ -48,7 +50,7 @@ The diagrams below were created in the initial design commit (`fb84f7b9`) and ar
 ![AVYUKT Target System Architecture](./images/system-architecture.png)
 
 > **Key differences between the initial design docs and the implemented MVP:**
-> - **Storage:** Uses single-file SQLite (WAL mode) isolated in `backend/avyukt_backend/store.py` rather than PostgreSQL/PostGIS or Redis.
+> - **Storage:** SQLite by default, or PostgreSQL/PostGIS. Redis is not used.
 > - **Transport:** Uses HTTP JSON (`urllib` from edge, `FastAPI` on backend); TLS/HTTPS must be provided by an external reverse proxy.
 > - **Event types:** Implemented types are `visibility_degradation` and `stationary_obstruction`; camera/node health travels in heartbeats (`POST /api/v1/nodes/heartbeat`), not as separate events.
 > - **Detection:** Runs `YOLOX-nano` ONNX via OpenCV DNN (`cv2.dnn.readNetFromONNX`) on CPU with a lightweight IoU tracker.

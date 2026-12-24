@@ -14,12 +14,18 @@ Exact request payloads are defined in [`backend/avyukt_backend/schemas.py`](../b
 
 | Method and route | Access | Purpose |
 |---|---|---|
-| `GET /api/v1/health` | Open | Backend and SQLite database check |
+| `GET /api/v1/health` | Open | Backend and database check |
+| `GET /api/v1/health/live` | Open | The program is running; the database is not checked |
+| `GET /api/v1/health/ready` | Open | The database answers and its tables fit this version |
 | `POST /api/v1/events` | Bearer node key | Create (`201`), renew, or close (`200`) an event |
 | `POST /api/v1/nodes/heartbeat` | Bearer node key | Node and camera status, every 5 s |
 | `POST /api/v1/events/nearby` | Open, rate limited | Hazards relevant to a rider (position not stored) |
 | `GET /api/v1/nodes` | Bearer admin token | Status of all known nodes |
 | `GET /api/v1/events` | Bearer admin token | Latest 100 events with their state history |
+| `GET /api/v1/events/{event_id}` | Bearer admin token | One event with its history |
+| `PATCH /api/v1/events/{event_id}/status` | Bearer admin token | Close an event: `{"state": "CLEARED"}` or `"RETRACTED"` |
+| `POST /api/v1/nodes/register` | Bearer admin token | `{"node_id": "BIKE-1"}` returns a key, shown once (`201`) |
+| `DELETE /api/v1/nodes/{node_id}/key` | Bearer admin token | Revoke a registered key |
 | `GET /` | Open | Rider web application |
 | `GET /console` | Open (token in UI) | Operations console |
 
@@ -30,7 +36,8 @@ Keys are passed in `Authorization: Bearer <key>`. Each node key can only write f
 ## Limits & Security Headers
 
 - Default rate limits: `120 req/min` per node (and per unauthenticated IP), `600 req/min` per rider IP (in memory, sliding 60 s window).
-- Maximum `POST` body size: `16,384` bytes; `Content-Length` header required (`411` if missing).
+- Maximum `POST` and `PATCH` body size: `16,384` bytes; `Content-Length` header required (`411` if missing).
+- Text values must not contain the NUL character.
 - Response headers: `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `Cache-Control: no-store`, `Content-Security-Policy: default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'`.
 
 ## Event Lifecycle
@@ -40,6 +47,9 @@ Keys are passed in `Authorization: Bearer <key>`. Each node key can only write f
 - A node sends the same `event_id` again to renew or update an event. Copies with the same or an older `observed_at` return `200` (`"result": "duplicate"`) and change nothing.
 - Events default to 60 s lifetime and are renewed every 15 s while the hazard persists. If a node or camera fails, events expire automatically.
 - `CLEARED` and `RETRACTED` are final. An `EXPIRED` event can be renewed by a fresh observation (e.g., after a network outage). The current edge node never emits `RETRACTED`.
+- **Late events (format 2.0):** accepted for up to 7 days after the observation. If the event has not expired it warns riders; if it has, the answer is `201` with `"result": "stored_expired"` and it is only kept as history. Format 1.0 keeps its 120 s limit.
+- Each history entry has a `source`: `NODE`, `OPERATOR` or `SYSTEM` (time ran out).
+- After 24 hours, `node_id` and `camera_id` of `mobile_camera` events become `null`.
 - Camera and node health travel in `POST /api/v1/nodes/heartbeat`, not as hazard events.
 
 ## Status / Error Codes
@@ -49,12 +59,15 @@ Keys are passed in `Authorization: Bearer <key>`. Each node key can only write f
 | `401 UNAUTHORIZED` | Missing or unknown node key / admin token |
 | `403 WRONG_NODE` | Node key belongs to a different `node_id` |
 | `409 EVENT_CLOSED`, `EVENT_ID_IN_USE` | Event already closed, or ID belongs to another node/event type |
-| `410 EVENT_EXPIRED`, `EVENT_TOO_OLD` | Event already expired, or `observed_at` is over 120 s old |
-| `411 LENGTH_REQUIRED` | Missing or non-numeric `Content-Length` on `POST` |
+| `404 EVENT_NOT_FOUND`, `NODE_NOT_FOUND` | Unknown event, or node without a registered key |
+| `409 NODE_EXISTS` | The node already has a key; revoke it first |
+| `410 EVENT_EXPIRED` | Format 1.0 only: already expired |
+| `410 EVENT_TOO_OLD` | Observed over 7 days ago (format 2.0) or 120 s ago (1.0) |
+| `411 LENGTH_REQUIRED` | Missing or non-numeric `Content-Length` on `POST` or `PATCH` |
 | `413 PAYLOAD_TOO_LARGE` | Request body exceeds 16 KB |
 | `422 INVALID_PAYLOAD`, `FUTURE_TIMESTAMP`, `TTL_TOO_LONG` | Schema mismatch, clock skew > 10 s ahead, or TTL > 600 s |
 | `429 RATE_LIMITED` | Sliding-window rate limit exceeded |
-| `503 DATABASE_UNAVAILABLE` | SQLite error (nothing stored) |
+| `503 DATABASE_UNAVAILABLE` | Database error (nothing stored); send again later |
 
 ## Example Payloads
 
@@ -137,7 +150,8 @@ Still accepted. It has no `severity`, `location_quality`, `camera_id`, `evidence
 
 Implemented in [`backend/avyukt_backend/matching.py`](../backend/avyukt_backend/matching.py) (demonstrator defaults, not tuned optima):
 
-- **Dropped:** > 1000 m away (minus GPS slack up to 200 m), behind the rider (`off_course > 90°`), or affecting traffic travelling > 90° off the rider's heading (unless `affects_all_directions` is `true`, e.g., visibility degradation — which must still be ahead).
+- **Dropped:** > 1000 m away (minus the accuracy of the rider's and the hazard's position, together up to 200 m), behind the rider (`off_course > 90°`), or affecting traffic travelling > 90° off the rider's heading (unless `affects_all_directions` is `true`, e.g., visibility degradation — which must still be ahead).
 - **`UNCERTAIN`:** `accuracy_m > 50`, missing heading/speed or `speed_mps < 2.5`, within GPS error, `off_course` between 60° and 90°, unknown `road_direction_deg`, or direction difference between 45° and 90°. Uncertain matches alert only within `500 m`.
 - **Alert gate:** Only `CONFIRMED` events with `confidence >= 0.4` trigger `alert: true`. `CANDIDATE` events are returned silently.
+- **Several reports of one hazard:** reports by different nodes are merged when they have the same type and direction and are within 30 m (obstruction) or 300 m (visibility). `reports` counts them. The earliest gives the id and position; state and confidence come from the single best report, so several weak reports never add up to an alert.
 - **`coverage`:** `ACTIVE` (online camera nearby), `DEGRADED` (node heartbeat seen within 20 s, camera not `ONLINE`), or `NONE`.
