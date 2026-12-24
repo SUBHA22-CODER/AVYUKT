@@ -39,6 +39,9 @@ from run_mobile_demo import (
     rider,
 )
 
+sys.path[:0] = [str(ROOT / "edge")]
+from avyukt_edge.profile import load  # noqa: E402
+
 WORK = ROOT / "clips" / "phone"
 NODE = "PHONE-01"
 BOARD_SENSORS = "/home/arduino/ArduinoApps/avyukt-sensors/data/sensors.json"
@@ -198,6 +201,7 @@ def main():
     parser.add_argument("--hfov", type=float, default=65, help="camera's horizontal view, degrees")
     parser.add_argument("--height", type=float, default=1.2, help="camera above the road, metres")
     parser.add_argument("--horizon", type=float, default=0.42, help="0 top, 1 bottom of picture")
+    parser.add_argument("--profile", help="motorcycle profile; replaces the three values above")
     parser.add_argument("--split", action="store_true", help="rehearse the board's folder")
     parser.add_argument("--board", help="run the camera program there, e.g. arduino@ADDRESS")
     parser.add_argument("--key", default=os.path.expanduser("~/.ssh/avyukt_uno_q"))
@@ -221,6 +225,13 @@ def main():
 
 def run(args, database, model, url):
     camera = {"hfov_deg": args.hfov, "height_m": args.height, "horizon": args.horizon}
+    measured = bool(args.rehearse)  # the drawing's own values are exact
+    if args.profile and not args.rehearse:
+        known, measured, missing = load(args.profile).camera()
+        camera |= known
+        print("Profile:", "; ".join(missing) or "camera measured")
+    if not measured:
+        print("The camera's place is not measured, so every hazard stays unconfirmed.")
     if args.rehearse:
         record("BIKE-CAR", folder=WORK)
         camera = {"hfov_deg": HFOV_DEG, "height_m": CAMERA_HEIGHT, "horizon": HORIZON}
@@ -238,7 +249,8 @@ def run(args, database, model, url):
     for old in (location, *WORK.glob("queue.db*")):
         old.unlink(missing_ok=True)
     node = {"node_id": NODE, "mode": "mobile", "camera_id": "phone-1", "sample_fps": 5,
-            "backend_url": base, "simulated": args.rehearse, "camera": camera}
+            "backend_url": base, "simulated": args.rehearse, "camera": camera,
+            "camera_measured": measured}
     processes, phone = [], None
     try:
         processes.append(python(

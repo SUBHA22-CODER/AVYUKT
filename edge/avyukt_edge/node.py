@@ -74,6 +74,8 @@ class NodeConfig:
     sensor_file: Path | None = None
     # Mobile only: hfov_deg, height_m and horizon, and the file with the phone's GPS.
     camera: dict | None = None
+    # Mobile only. False: the camera's place was not measured, so nothing is confirmed.
+    camera_measured: bool | None = None
     location_file: Path | None = None
     haze: HazeConfig | None = None
     detector_runtime: str = "opencv"
@@ -93,6 +95,8 @@ class NodeConfig:
             raise ValueError("sample_fps must be above 0 and at most 30")
         if not isinstance(self.simulated, bool):
             raise ValueError("simulated must be true or false")
+        if self.camera_measured not in (None, True, False):
+            raise ValueError("camera_measured must be true or false")
         if self.mode == "mobile":
             wrong = [n for n in FIXED_CAMERA_ONLY if getattr(self, n) is not None]
             if wrong:
@@ -101,7 +105,8 @@ class NodeConfig:
             return
         if self.mode != "roadside":
             raise ValueError("mode must be 'roadside' or 'mobile'")
-        if any(v is not None for v in (self.camera, self.location_file, self.haze)):
+        if any(v is not None for v in (
+                self.camera, self.camera_measured, self.location_file, self.haze)):
             raise ValueError("camera, location_file and haze are for a moving camera only")
         if self.latitude is None or self.longitude is None:
             raise ValueError("a roadside node needs latitude and longitude")

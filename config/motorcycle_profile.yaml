@@ -1,0 +1,53 @@
+# The motorcycle AVYUKT is mounted on. Every value starts as NOT_MEASURED.
+#
+# After measuring, replace NOT_MEASURED with one line like this:
+#   height_m: {value: 1.12, status: MEASURED, source: "tape measure, 2027-01-10"}
+# status is MEASURED, ESTIMATED or ASSUMED. source says how the value was obtained.
+#
+# How to measure: docs/CAMERA_CALIBRATION.md and docs/MOTORCYCLE_SENSOR_CALIBRATION.md
+# Overview:       python scripts/profile_report.py
+
+phone:
+  model: NOT_MEASURED
+  length_mm: NOT_MEASURED
+  width_mm: NOT_MEASURED
+  thickness_mm: NOT_MEASURED
+  weight_g: NOT_MEASURED              # with its case
+
+mount:
+  type: NOT_MEASURED                  # for example "handlebar clamp"
+  position: NOT_MEASURED              # for example "handlebar, centre"
+  vibration_damper: NOT_MEASURED      # yes or no
+  vibration_rms_mps2: NOT_MEASURED    # from the phone's accelerometer, engine running
+  weather_protection: NOT_MEASURED
+
+camera:
+  orientation: NOT_MEASURED           # landscape or portrait; AVYUKT needs landscape
+  height_m: NOT_MEASURED              # road to lens, rider seated
+  offset_m: NOT_MEASURED              # lens to the right of the bike's centre; left is negative
+  to_reference_m: NOT_MEASURED        # lens to the front axle, along the bike
+  hfov_deg: NOT_MEASURED              # in the video mode that is really used
+  horizon: NOT_MEASURED               # 0 is the top of the picture, 1 the bottom
+  pitch_deg: NOT_MEASURED             # looking down is positive
+  yaw_deg: NOT_MEASURED               # turned to the right is positive
+  roll_deg: NOT_MEASURED              # clockwise is positive
+  nearest_road_m: NOT_MEASURED        # nearest road visible above the bike's own parts
+  delay_s: NOT_MEASURED               # from the event to the picture's arrival
+
+uno_q:
+  position: NOT_MEASURED
+  enclosure: NOT_MEASURED
+  cable_to_phone_m: NOT_MEASURED      # 0 if only Wi-Fi is used
+  cable_to_power_m: NOT_MEASURED
+
+sensors:
+  bmp280_position: NOT_MEASURED
+  bh1750_position: NOT_MEASURED
+  i2c_cable_m: NOT_MEASURED
+
+power:
+  source: NOT_MEASURED                # for example "converter on the bike's battery"
+  output_v: NOT_MEASURED              # with a meter, under load
+  output_a: NOT_MEASURED              # rated current
+  fuse_a: NOT_MEASURED
+  lowest_v_while_starting: NOT_MEASURED

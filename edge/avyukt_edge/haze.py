@@ -106,6 +106,7 @@ class HazeAnalyser:
             return None, "GLARE"
         # Brightness of the road at each distance. The median ignores lane marks.
         focal = geometry.focal_px(image.shape[1]) * _WIDTH / image.shape[1]
+        middle = geometry.ahead_px(image.shape[1]) * _WIDTH / image.shape[1]
         rows = np.arange(int(horizon) + 2, _HEIGHT)
         distance = focal * geometry.height_m / (rows + 0.5 - horizon)
         use = (distance >= cfg.near_m) & (distance <= cfg.far_m)
@@ -113,7 +114,7 @@ class HazeAnalyser:
         if len(rows) < 8:
             return None, "HORIZON_NOT_IN_VIEW"
         road = np.array([
-            np.percentile(grey[r, max(0, int(_WIDTH / 2 - w)):int(_WIDTH / 2 + w)], 60)
+            np.percentile(grey[r, max(0, int(middle - w)):int(middle + w)], 60)
             for r, w in zip(rows, np.maximum(focal * 3.0 / distance, 6), strict=True)])
         difference = sky - road
         base = float(np.median(difference[distance < 9]))

@@ -18,7 +18,7 @@ from .detection import VEHICLES
 from .events import event_payload
 from .haze import HazeAnalyser
 from .location import Odometer, distance_between, position_ahead
-from .motion import CameraGeometry, Judge, Motion, ShakeEstimator
+from .motion import CameraGeometry, Judge, Motion, ShakeEstimator, Sighting
 from .tracking import START_SCORE, Tracker
 from .visibility import VisibilityClass
 
@@ -42,6 +42,11 @@ class MobileConfig:
     same_place_s: float = 120.0
     # Allowance for the unmeasured delay between the phone and this program.
     camera_delay_s: float = 0.5
+    # In a curve, straight ahead is not where the bike goes: a parked car outside the
+    # curve seems to be in the way. Sideways acceleration in g, about 8 degrees of lean.
+    max_sideways_g: float = 0.14
+    max_lean_deg: float = 8.0
+    turn_window_s: float = 2.5
 
 
 class MobilePipeline:
@@ -54,6 +59,8 @@ class MobilePipeline:
         self._tracker, self._judge = Tracker(), Judge(geometry)
         self._shake, self._haze = ShakeEstimator(geometry), HazeAnalyser(geometry, config.haze)
         self._odometer, self._travelled = Odometer(), 0.0
+        self._headings = deque()  # (time, heading), one for each change
+        self._unmeasured = config.camera_measured is False
         # For the heartbeat. It says how well the position is known, never where.
         self.location_state = "UNKNOWN" if location else "NOT_CONFIGURED"
         self._connection = None
@@ -63,6 +70,7 @@ class MobilePipeline:
         self._poor_since = None
         self._fog_event = None  # (class, time sent, metres since then, had a position)
         self._latencies = deque(maxlen=200)
+        self.shake = self._shake  # for reports about the camera's own movement
         self.visibility = self._haze.interrupted("NO_FRAMES")
         self.obstructions = []
         self.sightings = []  # every object in the latest picture and what was made of it
@@ -104,6 +112,33 @@ class MobilePipeline:
         self._travelled = travelled or 0.0
         return fix, travelled
 
+    def _turning(self, clock, fix) -> bool:
+        """From the change of the GPS heading, and the phone's lean if it is known."""
+        lean = getattr(self._location, "lean_deg", lambda _: None)(clock)
+        if lean is not None and abs(lean) > self._cfg.max_lean_deg:
+            return True
+        if fix is None or fix.heading_deg is None:
+            self._headings.clear()
+            return False
+        if not self._headings or self._headings[-1][1] != fix.heading_deg:
+            self._headings.append((clock, fix.heading_deg))
+        while len(self._headings) > 2 and clock - self._headings[1][0] > self._cfg.turn_window_s:
+            self._headings.popleft()
+        (then, first), (_, last) = self._headings[0], self._headings[-1]
+        # At least a second, or the step of one GPS reading would look like a sharp turn.
+        turned = math.radians((last - first + 180) % 360 - 180) / max(clock - then, 1.0)
+        return abs(turned) * fix.speed_mps / 9.81 > self._cfg.max_sideways_g
+
+    def decision(self, track, sighting) -> str:
+        """The result for one object, in one of four words."""
+        if sighting.motion is Motion.MOVING:
+            return "MOVING"
+        if sighting.motion is Motion.UNKNOWN:
+            return "UNCERTAIN"
+        if self._agreed[track.id] >= self._cfg.confirmations and not self._unmeasured:
+            return "CONFIRMED_OBSTRUCTION" if sighting.in_path else "STATIONARY_BESIDE_PATH"
+        return "STATIONARY_CANDIDATE"
+
     def process(self, frame, health) -> None:
         started = time.perf_counter()
         if frame.connection_id != self._connection:
@@ -129,6 +164,9 @@ class MobilePipeline:
         self._latencies.append((time.perf_counter() - started) * 1000)
 
     def _send(self, event_type, state, confidence, now, ttl_s, version, **details):
+        if self._unmeasured:
+            state = "CANDIDATE"
+            details["evidence"] = details["evidence"] | {"camera_measured": False}
         self._publish(event_payload(
             self._node, event_type, state, confidence, now, now + timedelta(seconds=ttl_s),
             version, source_type="mobile_camera", **details))
@@ -168,6 +206,8 @@ class MobilePipeline:
         self._judge.forget_all_but({t.id for t in tracks})
         seen = [(t, self._judge.update(t, travelled, size, self._shake.offset_px))
                 for t in tracks if t.last_seen == clock]
+        if self._turning(clock, fix):
+            seen = [(t, Sighting(Motion.UNKNOWN, "TURNING", s.samples)) for t, s in seen]
         self.sightings = seen
         self.obstructions = [(t, s) for t, s in seen if s.motion is Motion.STATIONARY]
         for track, sighting in seen:
@@ -197,7 +237,7 @@ class MobilePipeline:
                      "location_accuracy_m": round(accuracy, 1)}
         # Weaker detections only helped to follow the object, so they do not count.
         confidence = float(np.mean([s for _, _, s in track.history if s >= START_SCORE]))
-        unsure = queue or confidence < self._cfg.min_confidence
+        unsure = queue or confidence < self._cfg.min_confidence or self._unmeasured
         state = "CANDIDATE" if unsure else "CONFIRMED"
         here = (place["latitude"], place["longitude"])
         for then, latitude, longitude, before in self._places:

@@ -14,6 +14,8 @@ from pathlib import Path
 from typing import Protocol
 
 EARTH_RADIUS_M = 6_371_000
+# Below this a GPS heading is mostly noise. The backend uses the same limit.
+MIN_HEADING_SPEED_MPS = 2.5
 
 
 @dataclass(frozen=True)
@@ -49,8 +51,11 @@ def parse_fix(data) -> Fix | None:
         return None
     if abs(latitude) < 1e-6 and abs(longitude) < 1e-6:
         return None  # what a receiver without a signal often reports
-    return Fix(latitude, longitude, accuracy, _number(data.get("speed_mps"), 0, 70),
-               _number(data.get("heading_deg"), 0, 359.9999))
+    speed = _number(data.get("speed_mps"), 0, 70)
+    heading = _number(data.get("heading_deg"), 0, 359.9999)
+    if speed is None or speed < MIN_HEADING_SPEED_MPS:
+        heading = None
+    return Fix(latitude, longitude, accuracy, speed, heading)
 
 
 class LocationFile:
@@ -108,11 +113,13 @@ class LocationFile:
 class RecordedLocation:
     """A list of fixes with "t", seconds from the start of a recorded clip."""
 
-    def __init__(self, path, max_age_s=1.5):
-        self._rows = sorted(json.loads(Path(path).read_text(encoding="utf-8")),
-                            key=lambda row: row["t"])
+    def __init__(self, source, max_age_s=1.5, start=None):
+        """source: a file or a list. start: the clock at "t" 0; None is the first read."""
+        rows = source if isinstance(source, list) else json.loads(
+            Path(source).read_text(encoding="utf-8"))
+        self._rows = sorted(rows, key=lambda row: row["t"])
         self._times = [row["t"] for row in self._rows]
-        self._max_age, self._start = max_age_s, None
+        self._max_age, self._start = max_age_s, start
         self.problem = None
 
     def read(self, now, clock):

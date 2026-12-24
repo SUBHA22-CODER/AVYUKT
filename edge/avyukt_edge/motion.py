@@ -29,14 +29,21 @@ class CameraGeometry:
     hfov_deg: float = 65.0
     height_m: float = 1.2
     horizon: float = 0.42  # height of the horizon in the picture, 0 is the top
+    yaw_deg: float = 0.0  # camera turned to the right of the bike's direction
+    offset_m: float = 0.0  # camera to the right of the bike's centre
 
     def __post_init__(self):
         if not (20 <= self.hfov_deg <= 140 and 0.3 <= self.height_m <= 3
-                and 0.1 <= self.horizon <= 0.9):
+                and 0.1 <= self.horizon <= 0.9
+                and abs(self.yaw_deg) <= 15 and abs(self.offset_m) <= 0.6):
             raise ValueError("camera geometry is out of range")
 
     def focal_px(self, width) -> float:
         return width / 2 / np.tan(np.radians(self.hfov_deg / 2))
+
+    def ahead_px(self, width) -> float:
+        """The column where the road straight ahead of the camera disappears."""
+        return width / 2 - self.focal_px(width) * np.tan(np.radians(self.yaw_deg))
 
 
 class Motion(str, Enum):
@@ -153,7 +160,8 @@ class Judge:
         if range_m > cfg.max_range_m:
             return None
         return _Sample(track.last_seen, travelled, range_m,
-                       ((x1 + x2) / 2 - width / 2) / focal * range_m,
+                       ((x1 + x2) / 2 - self._geometry.ahead_px(width)) / focal * range_m
+                       + self._geometry.offset_m,
                        (x2 - x1) / 2 / focal * range_m, range_m / (y2 - y1),
                        y2 - self._geometry.horizon * height - horizon_offset_px,
                        focal * self._geometry.height_m / range_m,
@@ -208,6 +216,7 @@ class ShakeEstimator:
     def reset(self):
         self._previous = self._time = None
         self.offset_px = 0.0
+        self.rolled_deg = 0.0  # since the frame before
         self.measured = False
 
     def update(self, image, now) -> None:
@@ -237,5 +246,6 @@ class ShakeEstimator:
         if fit is None:
             return
         self.measured = True
+        self.rolled_deg = float(np.degrees(np.arctan2(fit[1, 0], fit[0, 0])))
         self.offset_px = (self.offset_px + float(fit[1, 2])) * float(
             np.exp(-(now - before) / self._settle))
