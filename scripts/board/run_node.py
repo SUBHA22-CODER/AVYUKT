@@ -1,8 +1,9 @@
 """Runs on the UNO Q: takes the phone's position and runs the camera program.
 
 Started by scripts/run_phone.py --board. secrets.json beside this file holds the keys.
-Ends when the connection to the laptop closes or either program stops. Needs only the
-standard library itself; the camera program needs edge/requirements-onnx.txt.
+Ends when the connection to the laptop closes, either program stops, or the processor
+reaches 70 °C. Needs only the standard library itself; the camera program needs
+edge/requirements.txt.
 """
 
 import json
@@ -13,9 +14,17 @@ import threading
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+STOP_AT_C = 70  # the project's own limit; the kernel slows down at 90
+
+
+def too_hot(read) -> str | None:
+    heat = read()
+    return f"the processor reached {heat} C" if heat is not None and heat >= STOP_AT_C else None
 
 
 def main() -> int:
+    from avyukt_edge.workload import chip_temperature  # beside this file on the board
+
     secrets = json.loads((HERE / "secrets.json").read_text(encoding="utf-8"))
     environment = os.environ | secrets["environment"]
     location = HERE / "location.json"
@@ -36,6 +45,9 @@ def main() -> int:
                                  stdin=subprocess.DEVNULL) for command in commands]
     try:
         while not stop.wait(0.5):
+            if problem := too_hot(chip_temperature):
+                print(f"STOPPED: {problem}", flush=True)
+                return 1
             if any(p.poll() is not None for p in programs):
                 print("a program on the board stopped by itself", flush=True)
                 return 1

@@ -1,6 +1,6 @@
 import {
   checkEvents, checkNodes, clockText, describeEvent, failureText, locationText, nodeStatus,
-  sensorText, sortNodes, splitEvents, summary, whenText,
+  objectsText, sensorText, sortNodes, splitEvents, summary, whenText,
 } from "./console-logic.js";
 
 const REFRESH_MS = 2000;
@@ -46,9 +46,14 @@ function nodeCard(node) {
     "Visibility reason": node.visibility_reason || "N/A",
     "Last frame": number(node.last_frame_age_s, " s ago", 1),
     "Received": number(node.received_fps, " fps", 1),
+    "Analysed": number(node.analysed_fps, " fps", 1),
+    "Skipped pictures": node.skipped_frames ?? "N/A",
+    "Arrival to result": number(node.result_delay_ms, " ms"),
+    "Objects seen now": objectsText(node.objects),
     "Processing, median": number(node.processing_ms_median, " ms"),
     "Processing, P95": number(node.processing_ms_p95, " ms"),
     "CPU (100% is one core)": number(node.process_cpu_percent, "%"),
+    "Processor temperature": number(node.chip_temperature_c, " °C", 1),
     "Memory": number(node.process_memory_mb, " MB"),
     "Camera reconnects": node.camera_reconnects,
     "Position": locationText(node),
@@ -56,7 +61,7 @@ function nodeCard(node) {
     "Events waiting": node.pending_events,
     "Failed / refused / dropped":
       `${node.publish_failures} / ${node.rejected_events} / ${node.discarded_events}`,
-    "Temperature": number(node.sensor?.temperature_c, " °C", 1),
+    "Air temperature": number(node.sensor?.temperature_c, " °C", 1),
     "Pressure": number(node.sensor?.pressure_hpa, " hPa", 1),
     "Sensor": sensorText(node.sensor),
     "Light level": number(node.light_sensor?.illuminance_lx, " lx"),

@@ -30,7 +30,16 @@ export function sensorText(sensor) {
   return sensor.simulated ? `${sensor.status} (SIMULATED)` : sensor.status;
 }
 
+export function objectsText(objects) {
+  if (!objects) return "N/A";
+  return Object.entries(objects).map(([kind, count]) => `${count} ${kind}`).join(", ") || "None";
+}
+
 const MANY_WAITING = 10;
+// In simulated rides, fewer pictures a second missed clearly more stopped vehicles.
+const FEW_PICTURES = 4;
+// The project's own limit for stopping load tests.
+const HOT_C = 70;
 
 function ago(seconds) {
   return seconds < 90 ? `${Math.round(seconds)} s` : `${Math.round(seconds / 60)} min`;
@@ -43,6 +52,10 @@ export function nodeStatus(node) {
   }
   const problems = [];
   if (node.camera_state !== "ONLINE") problems.push(`Camera ${plain(node.camera_state)}`);
+  else if (node.mode === "mobile" && typeof node.analysed_fps === "number" && node.analysed_fps < FEW_PICTURES) {
+    problems.push(`Only ${node.analysed_fps.toFixed(1)} pictures a second analysed`);
+  }
+  if (node.chip_temperature_c >= HOT_C) problems.push(`Processor hot: ${node.chip_temperature_c.toFixed(0)} °C`);
   const location = node.mode === "mobile" ? node.location_state : null;
   if (location && !["OK", "NO_SPEED", "UNKNOWN"].includes(location)) {
     problems.push(`GPS position not usable: ${plain(location)}`);

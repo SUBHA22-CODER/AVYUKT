@@ -184,6 +184,13 @@ class Heartbeat(_Payload):
     camera_reasons: Annotated[list[ShortText], Field(max_length=10)] = []
     last_frame_age_s: NonNegative | None = None
     received_fps: NonNegative | None = None
+    analysed_fps: NonNegative | None = None
+    skipped_frames: Count = 0
+    # From a picture's arrival at the node to its result.
+    result_delay_ms: NonNegative | None = None
+    # Objects in the latest picture by kind, for operators. Most are no hazard.
+    objects: Annotated[dict[ShortText, Count], Field(max_length=20)] | None = None
+    chip_temperature_c: Annotated[float, Field(ge=-60, le=200)] | None = None
     camera_reconnects: Count = 0
     # How well a moving node knows its position. The position itself is not wanted.
     location_state: Literal[

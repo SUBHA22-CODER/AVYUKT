@@ -128,3 +128,19 @@ test("an invented sensor value is always marked", () => {
   assert.equal(logic.sensorText({ status: "OK", simulated: false }), "OK");
   assert.equal(logic.sensorText({ status: "OK", simulated: true }), "OK (SIMULATED)");
 });
+
+test("a slow or hot node is pointed out", () => {
+  const problems = (change) => logic.nodeStatus(node(change)).problems;
+  assert.deepEqual(problems({ analysed_fps: 3.7 }), ["Only 3.7 pictures a second analysed"]);
+  assert.deepEqual(problems({ analysed_fps: 4.8, chip_temperature_c: 57 }), []);
+  assert.deepEqual(problems({ analysed_fps: 3.7, mode: "roadside" }), []);
+  assert.deepEqual(problems({ analysed_fps: 0, camera_state: "DISCONNECTED" }), ["Camera disconnected"]);
+  assert.deepEqual(problems({ analysed_fps: null, chip_temperature_c: null }), []);
+  assert.deepEqual(problems({ chip_temperature_c: 71.2 }), ["Processor hot: 71 °C"]);
+});
+
+test("objects in the latest picture are counted, never called hazards", () => {
+  assert.equal(logic.objectsText({ car: 2, person: 1 }), "2 car, 1 person");
+  assert.equal(logic.objectsText({}), "None");
+  assert.equal(logic.objectsText(undefined), "N/A");
+});

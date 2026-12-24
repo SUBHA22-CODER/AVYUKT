@@ -13,7 +13,7 @@ import os
 import re
 import sys
 import time
-from collections import deque
+from collections import Counter, deque
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -39,6 +39,7 @@ from .sensors import SensorFile
 from .visibility import (
     VisibilityAnalyser, VisibilityClass, VisibilityConfig, VisibilityReference,
 )
+from .workload import Workload, chip_temperature
 
 VERSION = "0.1.0"
 log = logging.getLogger(__name__)
@@ -273,6 +274,7 @@ class Node:
         else:
             self._pipeline = Pipeline(config, self._publisher.publish, detector, reference)
         self._sensor = SensorFile(config.sensor_file) if config.sensor_file else None
+        self._work = Workload()
         self._process = psutil.Process()
         self._process.cpu_percent()  # the first call only sets the baseline
 
@@ -281,6 +283,7 @@ class Node:
         visibility = self._pipeline.visibility
         median, p95 = self._pipeline.latency_ms()
         light = self._sensor.read_light() if self._sensor else None
+        warmth, now = chip_temperature(), time.monotonic()
         return {
             "schema_version": "2.0",
             "node_id": self._cfg.node_id,
@@ -297,6 +300,10 @@ class Node:
             "camera_reasons": list(health.reasons),
             "last_frame_age_s": health.last_frame_age_s,
             "received_fps": health.received_fps,
+            "analysed_fps": self._work.rate(now),
+            "skipped_frames": self._reader.dropped_frames,
+            "result_delay_ms": self._work.delay_ms(now),
+            "objects": self._objects(),
             "camera_reconnects": health.reconnects,
             "location_state": getattr(self._pipeline, "location_state", None),
             "processing_ms_median": median,
@@ -314,7 +321,16 @@ class Node:
             "sensor": self._sensor.read() if self._sensor else None,
             # Left out when there is none, so that an older backend still accepts it.
             **({"light_sensor": light} if light else {}),
+            **({"chip_temperature_c": warmth} if warmth is not None else {}),
         }
+
+    def _objects(self) -> dict:
+        """What the latest picture shows, counted by kind. Most of it is no hazard."""
+        if hasattr(self._pipeline, "sightings"):
+            labels = [track.label for track, _ in self._pipeline.sightings]
+        else:
+            labels = [item.label for item in self._pipeline.obstructions]
+        return dict(Counter(labels))
 
     def _report_health(self, health) -> None:
         now = datetime.now(timezone.utc)
@@ -337,6 +353,7 @@ class Node:
                 self._report_health(health)
                 if frame is not None:
                     self._pipeline.process(frame, health)
+                    self._work.finished(time.monotonic(), frame.timestamp)
                 elif not self._reader.running:
                     return
                 else:

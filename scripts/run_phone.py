@@ -45,6 +45,10 @@ from avyukt_edge.profile import load  # noqa: E402
 WORK = ROOT / "clips" / "phone"
 NODE = "PHONE-01"
 BOARD_SENSORS = "/home/arduino/ArduinoApps/avyukt-sensors/data/sensors.json"
+# The board's own Python has no OpenCV. testing/vision_board/install.sh made this one.
+BOARD_PYTHON = "/home/arduino/avyukt-vision/venv/bin/python"
+# Measured on the UNO Q: OpenCV 225 ms a picture, ONNX Runtime 241 to 320 ms.
+ON_BOARD = {"detector_runtime": "opencv", "sensor_file": BOARD_SENSORS}
 
 
 class PretendPhone:
@@ -157,7 +161,8 @@ def watch(base, admin, processes):
             if now != last:
                 print(time.strftime("%H:%M:%S"), now, {k: node.get(k) for k in (
                     "processing_ms_median", "processing_ms_p95", "process_cpu_percent",
-                    "process_memory_mb", "received_fps")}, flush=True)
+                    "process_memory_mb", "received_fps", "analysed_fps",
+                    "skipped_frames", "result_delay_ms", "chip_temperature_c")}, flush=True)
                 last = now
         time.sleep(2)
     print("a program stopped by itself")
@@ -205,7 +210,7 @@ def main():
     parser.add_argument("--split", action="store_true", help="rehearse the board's folder")
     parser.add_argument("--board", help="run the camera program there, e.g. arduino@ADDRESS")
     parser.add_argument("--key", default=os.path.expanduser("~/.ssh/avyukt_uno_q"))
-    parser.add_argument("--board-python", default="python3", help="Python on the board")
+    parser.add_argument("--board-python", default=BOARD_PYTHON, help="Python on the board")
     parser.add_argument("--database", help="PostgreSQL server; the test data is removed at the end")
     args = parser.parse_args()
     if args.board and args.rehearse or args.split and not args.rehearse:
@@ -267,7 +272,7 @@ def run(args, database, model, url):
         listen = "127.0.0.1" if args.rehearse else "0.0.0.0"
         if args.board or args.split:
             if args.board:
-                node |= {"detector_runtime": "onnxruntime", "sensor_file": BOARD_SENSORS}
+                node |= ON_BOARD
             folder = make_board_folder(
                 WORK / "board", model, node, environment, listen, args.phone_port)
             processes.append(start_on_board(args, folder) if args.board else subprocess.Popen(
