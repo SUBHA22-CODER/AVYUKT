@@ -1,0 +1,26 @@
+idle: # END 2026-12-24T19:40:19.318829+00:00 samples 720 result complete boot bc7b426b
+idle: 720 samples over 59.9 min, longest gap 5 s, kernel messages 0
+idle: chip 35.4 / 35.7 / 42.3 C, processor median 0.3 % max 43.0 %, memory 3024 to 3077 MB
+start number now: bc7b426b
+flash_2M.bin: OK
+sketch and upload script are the inspected ones
+1180cbcf31009f86
+CONDITIONS MET, now read the chip (backup_mcu.sh) and compare (compare_base.py)
+openocd exit 0
+flash_2M.bin 2097152 bytes
+f5eeed4383e8f070b3304a270769e6f23adba2b27e6c7232a2f39de7e6a9d644  flash_2M.bin
+Next: testing/hardware_logs/compare_base.py says whether a sketch upload is safe
+backup: mcu-backup-2026-12-24-1940 2097152 bytes
+boards.txt: unoq.bootloader.file=zephyr-{build.variant}.elf
+platform.txt: upload.artifacts.loader={runtime.platform.path}/firmwares/{bootloader.file}
+part at 0x8000000, 260920 bytes, different at []
+part at 0x803fb38, 4536 bytes, different at []
+part at 0x8040cf0, 4 bytes, different at []
+.elf: 265460 bytes compared, 0 different
+package .bin: 265460 bytes, 1 different [('0x3ffb3', 'chip 0x0', 'file 0xff')]
+backup of 23 December: 265460 bytes, 0 different []
+SAFE: a sketch upload leaves the base firmware alone
+compare exit 0
+compared mcu-backup-2026-12-24-1708 mcu-backup-2026-12-24-1940
+bytes changed since the backup 68933 range 0x100008 0x114c67 | below the sketch area: 0
+sketch on the chip equals the compiled sensor sketch: True size 85096 different 0

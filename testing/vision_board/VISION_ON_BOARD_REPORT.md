@@ -2,6 +2,8 @@
 
 **Status: PARTIALLY_VERIFIED** (2026-12-24). It runs and finds almost the same as the laptop, but **too slowly for the planned 5 pictures a second**. A ten-minute run was not completed: the board lost power after about 5 minutes ([audit](#power-and-reliability-audit)). **No load tests until the conditions there are met.** No live camera was used.
 
+**Update 2026-12-25:** a new charger passed [one idle hour](POWER_VALIDATION_REPORT.md), and the [sensors](SENSOR_VALIDATION_REPORT.md) answer again. Load tests stay locked: the cable's rating is unknown, and the owner has to agree and be there. The staged test (`stage_test.py`, 2, 5 and 10 minutes, with the complete camera program) is ready and was tried on the laptop only. Real phone: [not connected yet](LIVE_CAMERA_VALIDATION_REPORT.md).
+
 ## Installation
 
 | | |

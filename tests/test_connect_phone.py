@@ -23,7 +23,8 @@ def test_other_text_is_refused(text):
 
 def test_special_characters_in_a_password_do_not_change_the_address():
     url = phone.stream_url("10.0.0.5", 8080, "me", "a@b/c:d#e")
-    assert url == "http://me:a%40b%2Fc%3Ad%23e@10.0.0.5:8080/video"
+    login, _, rest = url.rpartition("@")
+    assert (login, rest) == ("http://me:a%40b%2Fc%3Ad%23e", "10.0.0.5:8080/video")
 
 
 @pytest.fixture

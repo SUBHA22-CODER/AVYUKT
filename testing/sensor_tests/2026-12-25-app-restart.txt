@@ -1,0 +1,20 @@
+== restart of the app only
+2026-12-24T19:45:01+00:00
+avyukt-sensors-main-1
+new reading 6 s after the restart finished
+{"sensor_id": "BMP280", "timestamp": "2026-12-24T19:45:08.300727+00:00", "temperature_c": 25.3, "pressure_hpa": 1015.37, "light": {"sensor_id": "BH1750", "timestamp": "2026-12-24T19:45:08.300727+00:00", "illuminance_lx": 104.2}}
+2026-12-24 19:45:03,287 INFO microcontroller: OK
+2026-12-24 19:45:03,287 INFO BMP280: OK
+2026-12-24 19:45:03,287 INFO BH1750: OK
+2026-12-24 19:45:03,299 INFO file: OK
+== raw message from the microcontroller
+/usr/local/bin/python
+/usr/local/bin/python3
+arduino             3108                3085                41                  19:45               ?                   00:00:03            python -m arduino.ap
+arduino             3151                3108                3                   19:45               ?                   00:00:00            python -m arduino.ap
+53:    address, chip, word, calibration, data = match.groups()
+54:    if address not in ("76", "77"):
+55:        return {"problem": f"0x{address} is not a BMP280 address"}
+113:            log.log(logging.INFO if state == "OK" else logging.WARNING, "%s: %s", what, state)
+125:            log.warning("microcontroller restarted")
+raw: 1;296300;76:58:ea6c076432002a92ccd5d00bfa1d16fff9ff8c3cf8c67017:4d9400810800;23:007e

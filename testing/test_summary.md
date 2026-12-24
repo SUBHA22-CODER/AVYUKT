@@ -12,13 +12,13 @@
 | I²C | VERIFIED | `0x23` and `0x76` ([report](sensor_tests/reports/I2C_REPORT.md)) |
 | BMP280 | PARTIALLY_VERIFIED | 25.5 °C, 1015.7 hPa, 302 of 302 readings good in 26 minutes; reaction not tested ([report](sensor_tests/reports/BMP280_REPORT.md)) |
 | BH1750 | PARTIALLY_VERIFIED | 16.7 lx at rest, later changes between 0 and 134 lx; cause not yet confirmed ([report](sensor_tests/reports/BH1750_REPORT.md)) |
-| Both sensors together | VERIFIED | 12 of 12 readings each, at the same times |
+| Both sensors together | VERIFIED | 107 of 107 readings each. **Silent after a power loss** until the app is started again ([report](vision_board/SENSOR_VALIDATION_REPORT.md)) |
 | Real readings in the backend | PARTIALLY_VERIFIED | [Values match](system_tests/2026-12-24-sensors-to-backend.txt). The laptop carried them from the board to the node program |
 | Vision on the board | PARTIALLY_VERIFIED | Runs on a recorded video at 3.8 pictures a second; 5 are planned ([report](vision_board/VISION_ON_BOARD_REPORT.md)) |
 | Camera node program on the board | NOT_TESTED | `psutil` 7.2.2 is installed. Waits for the power supply to be checked |
 | Smartphone camera and GPS, live | NOT_TESTED | No phone stream was used |
 | Real road video, offline | PARTIALLY_VERIFIED | [One night video](footage_tests/README.md), no labels, clear weaknesses |
-| Power supply | NOT_TESTED | Needs a meter. **The board lost all power for about 1½ to 2 minutes during a load test, cause unknown** ([audit](vision_board/VISION_ON_BOARD_REPORT.md#power-and-reliability-audit)) |
+| Power supply | PARTIALLY_VERIFIED | New charger passed one idle hour; cable, voltage and load not verified, and the earlier power loss is unexplained ([report](vision_board/POWER_VALIDATION_REPORT.md)) |
 
 ## Software on the laptop
 

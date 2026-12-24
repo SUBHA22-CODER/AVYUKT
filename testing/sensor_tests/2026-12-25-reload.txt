@@ -1,0 +1,175 @@
+before:
+2026-12-24T19:43:33+00:00
+{"sensor_id": "BMP280", "timestamp": "2026-12-24T18:33:26.467424+00:00", "temperature_c": 26.38, "pressure_hpa": 1015.5, "light": {"sensor_id": "BH1750", "times
+
++ arduino-app-cli app start --no-prepare --verbose ~/ArduinoApps/avyukt-sensors
+[ERROR] app "avyukt-sensors" is running
+exit 1
+{"sensor_id": "BMP280", "timestamp": "2026-12-24T18:33:26.467424+00:00", "temperature_c": 26.38, "pressure_hpa": 1015.5, "light": {"sensor_id": "BH1750", "timestamp": "2026-12-24T18:33:26.467424+00:00", "illuminance_lx": 108.3}}
+{"sensor_id": "BMP280", "timestamp": "2026-12-24T18:33:26.467424+00:00", "temperature_c": 26.38, "pressure_hpa": 1015.5, "light": {"sensor_id": "BH1750", "timestamp": "2026-12-24T18:33:26.467424+00:00", "illuminance_lx": 108.3}}
+{"sensor_id": "BMP280", "timestamp": "2026-12-24T18:33:26.467424+00:00", "temperature_c": 26.38, "pressure_hpa": 1015.5, "light": {"sensor_id": "BH1750", "timestamp": "2026-12-24T18:33:26.467424+00:00", "illuminance_lx": 108.3}}
+b7fba3075a1614923d9aee3740821654901f39ffde67d915329784ac413f419d  /home/arduino/ArduinoApps/avyukt-sensors/.cache/sketch/sketch.ino.elf-zsk.bin
+1180cbcf31009f86
+ 19:43:51 up  1:09,  1 user,  load average: 0.64, 0.41, 0.16
+avyukt-sensors-main-1 Up About an hour
+
+== second try, after stopping the container
+avyukt-sensors-main-1
+2026-12-24T19:44:10+00:00
++ arduino-app-cli app start --no-prepare --verbose ~/ArduinoApps/avyukt-sensors
+[INFO] Starting app "avyukt-sensors"
+Progress[preparing]: 0%
+Progress[sketch compiling and uploading]: 0%
+[INFO] Sketch profile configured: Name="default", Port=""
+[INFO] FQBN: arduino:zephyr:unoq:wait_linux_boot=app
+[INFO] Using board 'unoq' from platform in folder: /home/arduino/.arduino15/packages/arduino/hardware/zephyr/1.1.0
+[INFO] Using core 'arduino' from platform in folder: /home/arduino/.arduino15/packages/arduino/hardware/zephyr/1.1.0
+[INFO] sh -c "if [ ! -f \"/home/arduino/.arduino15/packages/arduino/hardware/zephyr/1.1.0/variants/arduino_uno_q_stm32u585xx/includes.txt\" ]; then echo \"Error: No binaries found for unoq. See README.md to compile or download them first.\" && exit 1; fi"
+[INFO] Detecting libraries used...
+[INFO] The library Arduino_RPClite has been queued for inclusion from sketch project.
+[INFO] The library Arduino_RouterBridge has been queued for inclusion from sketch project.
+[INFO] The library ArxContainer has been queued for inclusion from sketch project.
+[INFO] The library ArxTypeTraits has been queued for inclusion from sketch project.
+[INFO] The library DebugLog has been queued for inclusion from sketch project.
+[INFO] The library MsgPack has been queued for inclusion from sketch project.
+[INFO] Using cached library dependencies for file: /home/arduino/ArduinoApps/avyukt-sensors/.cache/sketch/sketch/sketch.ino.cpp.merged
+[INFO] Alternatives for Wire.h: [Wire@1.0.0]
+[INFO] ResolveLibrary(Wire.h)
+[INFO]   -> candidates: [Wire@1.0.0]
+[INFO] The library Arduino_RouterBridge has been added from sketch project.
+[INFO] The library Arduino_RPClite has been added from sketch project.
+[INFO] The library MsgPack has been added from sketch project.
+[INFO] The library DebugLog has been added from sketch project.
+[INFO] The library ArxTypeTraits has been added from sketch project.
+[INFO] The library ArxContainer has been added from sketch project.
+[INFO] Using cached library dependencies for file: /home/arduino/.arduino15/packages/arduino/hardware/zephyr/1.1.0/libraries/Wire/Wire.cpp
+[INFO] Using cached library dependencies for file: /home/arduino/.arduino15/internal/Arduino_RouterBridge_0.4.4_5c166a9aa15aeb64/Arduino_RouterBridge/src/singletons.cpp
+[INFO] Using cached library dependencies for file: /home/arduino/.arduino15/internal/Arduino_RouterBridge_0.4.4_5c166a9aa15aeb64/Arduino_RouterBridge/src/tcp/tcp_client.cpp
+[INFO] Using cached library dependencies for file: /home/arduino/.arduino15/internal/Arduino_RouterBridge_0.4.4_5c166a9aa15aeb64/Arduino_RouterBridge/src/tcp/tcp_server.cpp
+[INFO] Generating function prototypes...
+[INFO] Using cached sketch with function prototypes.
+[INFO] Compiling sketch...
+[INFO] Using previously compiled file: /home/arduino/ArduinoApps/avyukt-sensors/.cache/sketch/sketch/sketch.ino.cpp.o
+[INFO] Compiling libraries...
+[INFO] Compiling library "Wire"
+[INFO] Using previously compiled file: /home/arduino/ArduinoApps/avyukt-sensors/.cache/sketch/libraries/Wire/Wire.cpp.o
+[INFO] Compiling library "Arduino_RouterBridge"
+[INFO] Using previously compiled file: /home/arduino/ArduinoApps/avyukt-sensors/.cache/sketch/libraries/Arduino_RouterBridge/singletons.cpp.o
+[INFO] Using previously compiled file: /home/arduino/ArduinoApps/avyukt-sensors/.cache/sketch/libraries/Arduino_RouterBridge/tcp/tcp_server.cpp.o
+[INFO] Using previously compiled file: /home/arduino/ArduinoApps/avyukt-sensors/.cache/sketch/libraries/Arduino_RouterBridge/tcp/tcp_client.cpp.o
+[INFO] Compiling library "Arduino_RPClite"
+[INFO] Compiling library "MsgPack"
+[INFO] Compiling library "DebugLog"
+[INFO] Compiling library "ArxTypeTraits"
+[INFO] Compiling library "ArxContainer"
+[INFO] Compiling core...
+[INFO] /home/arduino/.arduino15/packages/zephyr/tools/arm-zephyr-eabi/1.0.1/bin/arm-zephyr-eabi-g++ -c -x assembler-with-cpp @/home/arduino/.arduino15/packages/arduino/hardware/zephyr/1.1.0/variants/arduino_uno_q_stm32u585xx/machine_flags.txt -DARDUINO=10607 -DARDUINO_UNO_Q -DARDUINO_ARCH_ZEPHYR -DARDUINO_ARCH_ZEPHYR -I/home/arduino/.arduino15/packages/arduino/hardware/zephyr/1.1.0/cores/arduino -I/home/arduino/.arduino15/packages/arduino/hardware/zephyr/1.1.0/variants/arduino_uno_q_stm32u585xx -I/home/arduino/.arduino15/packages/arduino/hardware/zephyr/1.1.0/cores/arduino/api/deprecated -I/home/arduino/.arduino15/packages/arduino/hardware/zephyr/1.1.0/cores/arduino/api/deprecated-avr-comp -iprefix/home/arduino/.arduino15/packages/arduino/hardware/zephyr/1.1.0/variants/arduino_uno_q_stm32u585xx @/home/arduino/.arduino15/packages/arduino/hardware/zephyr/1.1.0/variants/arduino_uno_q_stm32u585xx/includes.txt /home/arduino/.arduino15/packages/arduino/hardware/zephyr/1.1.0/variants/arduino_uno_q_stm32u585xx/tls-syms.S -o /home/arduino/ArduinoApps/avyukt-sensors/.cache/sketch/core/tls-syms.S.o
+[INFO] Using previously compiled file: /home/arduino/ArduinoApps/avyukt-sensors/.cache/sketch/core/analogReference.cpp.o
+[INFO] Using previously compiled file: /home/arduino/ArduinoApps/avyukt-sensors/.cache/sketch/core/USB.cpp.o
+[INFO] Using previously compiled file: /home/arduino/ArduinoApps/avyukt-sensors/.cache/sketch/core/WMath.cpp.o
+[INFO] Using previously compiled file: /home/arduino/ArduinoApps/avyukt-sensors/.cache/sketch/core/abi.cpp.o
+[INFO] Using previously compiled file: /home/arduino/ArduinoApps/avyukt-sensors/.cache/sketch/core/Tone.cpp.o
+[INFO] Using previously compiled file: /home/arduino/ArduinoApps/avyukt-sensors/.cache/sketch/core/WInterrupts.cpp.o
+[INFO] Using previously compiled file: /home/arduino/ArduinoApps/avyukt-sensors/.cache/sketch/core/api/CanMsgRingbuffer.cpp.o
+[INFO] Using previously compiled file: /home/arduino/ArduinoApps/avyukt-sensors/.cache/sketch/core/api/Common.cpp.o
+[INFO] Using previously compiled file: /home/arduino/ArduinoApps/avyukt-sensors/.cache/sketch/core/api/CanMsg.cpp.o
+[INFO] Using previously compiled file: /home/arduino/ArduinoApps/avyukt-sensors/.cache/sketch/core/api/IPAddress.cpp.o
+[INFO] Using previously compiled file: /home/arduino/ArduinoApps/avyukt-sensors/.cache/sketch/core/api/Print.cpp.o
+[INFO] Using previously compiled file: /home/arduino/ArduinoApps/avyukt-sensors/.cache/sketch/core/api/Stream.cpp.o
+[INFO] Using previously compiled file: /home/arduino/ArduinoApps/avyukt-sensors/.cache/sketch/core/api/PluggableUSB.cpp.o
+[INFO] Using previously compiled file: /home/arduino/ArduinoApps/avyukt-sensors/.cache/sketch/core/api/String.cpp.o
+[INFO] Using previously compiled file: /home/arduino/ArduinoApps/avyukt-sensors/.cache/sketch/core/itoa.cpp.o
+[INFO] Using previously compiled file: /home/arduino/ArduinoApps/avyukt-sensors/.cache/sketch/core/new.cpp.o
+[INFO] Using previously compiled file: /home/arduino/ArduinoApps/avyukt-sensors/.cache/sketch/core/llext_wrappers.c.o
+[INFO] Using previously compiled file: /home/arduino/ArduinoApps/avyukt-sensors/.cache/sketch/core/threads.cpp.o
+[INFO] Using previously compiled file: /home/arduino/ArduinoApps/avyukt-sensors/.cache/sketch/core/main.cpp.o
+[INFO] Using previously compiled file: /home/arduino/ArduinoApps/avyukt-sensors/.cache/sketch/core/usb_device_descriptor.c.o
+[INFO] Using previously compiled file: /home/arduino/ArduinoApps/avyukt-sensors/.cache/sketch/core/wiring_analog.cpp.o
+[INFO] Using previously compiled file: /home/arduino/ArduinoApps/avyukt-sensors/.cache/sketch/core/wiring_digital.cpp.o
+[INFO] Using previously compiled file: /home/arduino/ArduinoApps/avyukt-sensors/.cache/sketch/core/wiring_shift.cpp.o
+[INFO] Using previously compiled file: /home/arduino/ArduinoApps/avyukt-sensors/.cache/sketch/core/zephyrCommon.cpp.o
+[INFO] Using previously compiled file: /home/arduino/ArduinoApps/avyukt-sensors/.cache/sketch/core/wiring_pulse.cpp.o
+[INFO] Using previously compiled file: /home/arduino/ArduinoApps/avyukt-sensors/.cache/sketch/core/zephyrPinctrl.cpp.o
+[INFO] Using previously compiled file: /home/arduino/ArduinoApps/avyukt-sensors/.cache/sketch/core/zephyrSerial.cpp.o
+[INFO] Using previously compiled file: /home/arduino/ArduinoApps/avyukt-sensors/.cache/sketch/core/core.a
+[INFO] Linking everything together...
+[INFO] /home/arduino/.arduino15/packages/zephyr/tools/arm-zephyr-eabi/1.0.1/bin/arm-zephyr-eabi-g++ -L/home/arduino/ArduinoApps/avyukt-sensors/.cache/sketch -L/home/arduino/.arduino15/packages/arduino/hardware/zephyr/1.1.0/variants/arduino_uno_q_stm32u585xx -Wl,--gc-sections -Wl,-z,noexecstack @/home/arduino/.arduino15/packages/arduino/hardware/zephyr/1.1.0/variants/arduino_uno_q_stm32u585xx/machine_flags.txt -std=gnu++17 -fno-exceptions -fno-rtti -fno-threadsafe-statics -fno-unwind-tables -fno-use-cxa-atexit -lnosys -nostdlib -Wl,-u,__cxa_allocate_exception /home/arduino/ArduinoApps/avyukt-sensors/.cache/sketch/sketch/sketch.ino.cpp.o /home/arduino/ArduinoApps/avyukt-sensors/.cache/sketch/libraries/Wire/Wire.cpp.o /home/arduino/ArduinoApps/avyukt-sensors/.cache/sketch/libraries/Arduino_RouterBridge/singletons.cpp.o /home/arduino/ArduinoApps/avyukt-sensors/.cache/sketch/libraries/Arduino_RouterBridge/tcp/tcp_client.cpp.o /home/arduino/ArduinoApps/avyukt-sensors/.cache/sketch/libraries/Arduino_RouterBridge/tcp/tcp_server.cpp.o /home/arduino/ArduinoApps/avyukt-sensors/.cache/sketch/core/analogReference.cpp.o /home/arduino/ArduinoApps/avyukt-sensors/.cache/sketch/core/tls-syms.S.o -Wl,--start-group /home/arduino/ArduinoApps/avyukt-sensors/.cache/sketch/core/core.a -lstdc++ -lsupc++ -lm -lgcc -lc -Wl,--end-group -e main -T/home/arduino/.arduino15/packages/arduino/hardware/zephyr/1.1.0/variants/arduino_uno_q_stm32u585xx/syms-dynamic.ld -T/home/arduino/.arduino15/packages/arduino/hardware/zephyr/1.1.0/variants/_ldscripts/memory-check.ld -T/home/arduino/.arduino15/packages/arduino/hardware/zephyr/1.1.0/variants/_ldscripts/build-static.ld -o /home/arduino/ArduinoApps/avyukt-sensors/.cache/sketch/sketch.ino_check.tmp
+[INFO] /home/arduino/.arduino15/packages/zephyr/tools/arm-zephyr-eabi/1.0.1/bin/arm-zephyr-eabi-g++ -L/home/arduino/ArduinoApps/avyukt-sensors/.cache/sketch -L/home/arduino/.arduino15/packages/arduino/hardware/zephyr/1.1.0/variants/arduino_uno_q_stm32u585xx -Wl,--gc-sections -Wl,-z,noexecstack @/home/arduino/.arduino15/packages/arduino/hardware/zephyr/1.1.0/variants/arduino_uno_q_stm32u585xx/machine_flags.txt -std=gnu++17 -fno-exceptions -fno-rtti -fno-threadsafe-statics -fno-unwind-tables -fno-use-cxa-atexit -lnosys -nostdlib -Wl,-u,__cxa_allocate_exception /home/arduino/ArduinoApps/avyukt-sensors/.cache/sketch/sketch/sketch.ino.cpp.o /home/arduino/ArduinoApps/avyukt-sensors/.cache/sketch/libraries/Wire/Wire.cpp.o /home/arduino/ArduinoApps/avyukt-sensors/.cache/sketch/libraries/Arduino_RouterBridge/singletons.cpp.o /home/arduino/ArduinoApps/avyukt-sensors/.cache/sketch/libraries/Arduino_RouterBridge/tcp/tcp_client.cpp.o /home/arduino/ArduinoApps/avyukt-sensors/.cache/sketch/libraries/Arduino_RouterBridge/tcp/tcp_server.cpp.o /home/arduino/ArduinoApps/avyukt-sensors/.cache/sketch/core/analogReference.cpp.o /home/arduino/ArduinoApps/avyukt-sensors/.cache/sketch/core/tls-syms.S.o -Wl,--start-group /home/arduino/ArduinoApps/avyukt-sensors/.cache/sketch/core/core.a -lstdc++ -lsupc++ -lm -lgcc -lc -Wl,--end-group -e main -T/home/arduino/.arduino15/packages/arduino/hardware/zephyr/1.1.0/variants/_ldscripts/build-dynamic.ld -r -Wl,-Map,/home/arduino/ArduinoApps/avyukt-sensors/.cache/sketch/sketch.ino_temp.map -o /home/arduino/ArduinoApps/avyukt-sensors/.cache/sketch/sketch.ino_temp.elf
+[INFO] /home/arduino/.arduino15/packages/arduino/tools/gen-rodata-ld/0.1.1/gen-rodata-ld /home/arduino/ArduinoApps/avyukt-sensors/.cache/sketch/sketch.ino_temp.elf /home/arduino/ArduinoApps/avyukt-sensors/.cache/sketch/rodata_split.ld dynamic
+[INFO] Generate rodata linker script (mode: dynamic)
+[INFO] Generated: /home/arduino/ArduinoApps/avyukt-sensors/.cache/sketch/rodata_split.ld
+[INFO] /home/arduino/.arduino15/packages/zephyr/tools/arm-zephyr-eabi/1.0.1/bin/arm-zephyr-eabi-g++ -L/home/arduino/ArduinoApps/avyukt-sensors/.cache/sketch -L/home/arduino/.arduino15/packages/arduino/hardware/zephyr/1.1.0/variants/arduino_uno_q_stm32u585xx -Wl,--gc-sections -Wl,-z,noexecstack @/home/arduino/.arduino15/packages/arduino/hardware/zephyr/1.1.0/variants/arduino_uno_q_stm32u585xx/machine_flags.txt -std=gnu++17 -fno-exceptions -fno-rtti -fno-threadsafe-statics -fno-unwind-tables -fno-use-cxa-atexit -lnosys -nostdlib -Wl,-u,__cxa_allocate_exception /home/arduino/ArduinoApps/avyukt-sensors/.cache/sketch/sketch/sketch.ino.cpp.o /home/arduino/ArduinoApps/avyukt-sensors/.cache/sketch/libraries/Wire/Wire.cpp.o /home/arduino/ArduinoApps/avyukt-sensors/.cache/sketch/libraries/Arduino_RouterBridge/singletons.cpp.o /home/arduino/ArduinoApps/avyukt-sensors/.cache/sketch/libraries/Arduino_RouterBridge/tcp/tcp_client.cpp.o /home/arduino/ArduinoApps/avyukt-sensors/.cache/sketch/libraries/Arduino_RouterBridge/tcp/tcp_server.cpp.o /home/arduino/ArduinoApps/avyukt-sensors/.cache/sketch/core/analogReference.cpp.o /home/arduino/ArduinoApps/avyukt-sensors/.cache/sketch/core/tls-syms.S.o -Wl,--start-group /home/arduino/ArduinoApps/avyukt-sensors/.cache/sketch/core/core.a -lstdc++ -lsupc++ -lm -lgcc -lc -Wl,--end-group -e main -T/home/arduino/ArduinoApps/avyukt-sensors/.cache/sketch/rodata_split.ld -T/home/arduino/.arduino15/packages/arduino/hardware/zephyr/1.1.0/variants/_ldscripts/build-dynamic.ld -r -Wl,-Map,/home/arduino/ArduinoApps/avyukt-sensors/.cache/sketch/sketch.ino.map -o /home/arduino/ArduinoApps/avyukt-sensors/.cache/sketch/sketch.ino_debug.elf
+[INFO] /home/arduino/.arduino15/packages/zephyr/tools/arm-zephyr-eabi/1.0.1/bin/arm-zephyr-eabi-strip --strip-debug /home/arduino/ArduinoApps/avyukt-sensors/.cache/sketch/sketch.ino_debug.elf -o /home/arduino/ArduinoApps/avyukt-sensors/.cache/sketch/sketch.ino.elf
+[INFO] /home/arduino/.arduino15/packages/zephyr/tools/arm-zephyr-eabi/1.0.1/bin/arm-zephyr-eabi-objcopy -O binary /home/arduino/ArduinoApps/avyukt-sensors/.cache/sketch/sketch.ino.elf /home/arduino/ArduinoApps/avyukt-sensors/.cache/sketch/sketch.ino.bin
+[INFO] /home/arduino/.arduino15/packages/zephyr/tools/arm-zephyr-eabi/1.0.1/bin/arm-zephyr-eabi-objcopy -O ihex -R .eeprom /home/arduino/ArduinoApps/avyukt-sensors/.cache/sketch/sketch.ino.elf /home/arduino/ArduinoApps/avyukt-sensors/.cache/sketch/sketch.ino.hex
+[INFO] Bootloader file specified but missing: /home/arduino/.arduino15/packages/arduino/hardware/zephyr/1.1.0/bootloaders/zephyr-arduino_uno_q_stm32u585xx.elf
+[INFO] /home/arduino/.arduino15/packages/arduino/tools/zephyr-sketch-tool/0.4.2/zephyr-sketch-tool -wait_for_app /home/arduino/ArduinoApps/avyukt-sensors/.cache/sketch/sketch.ino.elf
+[INFO] File /home/arduino/ArduinoApps/avyukt-sensors/.cache/sketch/sketch.ino.elf saved as /home/arduino/ArduinoApps/avyukt-sensors/.cache/sketch/sketch.ino.elf-zsk.bin
+[INFO] /home/arduino/.arduino15/packages/arduino/tools/zephyr-sketch-tool/0.4.2/zephyr-sketch-tool -wait_for_app /home/arduino/ArduinoApps/avyukt-sensors/.cache/sketch/sketch.ino.bin
+[INFO] File does not have an ELF header, adding empty space
+[INFO] File /home/arduino/ArduinoApps/avyukt-sensors/.cache/sketch/sketch.ino.bin saved as /home/arduino/ArduinoApps/avyukt-sensors/.cache/sketch/sketch.ino.bin-zsk.bin
+[INFO] /home/arduino/.arduino15/packages/arduino/tools/zephyr-sketch-tool/0.4.2/zephyr-sketch-tool -ota -ota-loader /home/arduino/.arduino15/packages/arduino/hardware/zephyr/1.1.0/firmwares/zephyr-arduino_uno_q_stm32u585xx.bin -ota-sketch /home/arduino/ArduinoApps/avyukt-sensors/.cache/sketch/sketch.ino.elf-zsk.bin -ota-offset -ota-magic -output /home/arduino/ArduinoApps/avyukt-sensors/.cache/sketch/sketch.ino
+[INFO] Using library Wire at version 1.0.0 in folder: /home/arduino/.arduino15/packages/arduino/hardware/zephyr/1.1.0/libraries/Wire 
+[INFO] Using library Arduino_RouterBridge at version 0.4.4 in folder: /home/arduino/.arduino15/internal/Arduino_RouterBridge_0.4.4_5c166a9aa15aeb64/Arduino_RouterBridge 
+[INFO] Using library Arduino_RPClite at version 0.4.0 in folder: /home/arduino/.arduino15/internal/Arduino_RPClite_0.4.0_fcc7f88b6e61b4ab/Arduino_RPClite 
+[INFO] Using library MsgPack at version 0.4.2 in folder: /home/arduino/.arduino15/internal/MsgPack_0.4.2_a0d4adc5044d022c/MsgPack 
+[INFO] Using library DebugLog at version 0.8.4 in folder: /home/arduino/.arduino15/internal/DebugLog_0.8.4_c199e2cf6415ecc8/DebugLog 
+[INFO] Using library ArxTypeTraits at version 0.3.2 in folder: /home/arduino/.arduino15/internal/ArxTypeTraits_0.3.2_d65e2aabfeed7838/ArxTypeTraits 
+[INFO] Using library ArxContainer at version 0.7.0 in folder: /home/arduino/.arduino15/internal/ArxContainer_0.7.0_007f0bb2a1cdefe3/ArxContainer 
+[INFO] /home/arduino/.arduino15/packages/arduino/tools/zephyr-check-size/0.1.0/zephyr-check-size dynamic /home/arduino/.arduino15/packages/arduino/hardware/zephyr/1.1.0/firmwares/zephyr-arduino_uno_q_stm32u585xx.config /home/arduino/ArduinoApps/avyukt-sensors/.cache/sketch/sketch.ino.elf-zsk.bin /home/arduino/ArduinoApps/avyukt-sensors/.cache/sketch/sketch.ino.elf
+[INFO] Sketch uses 85096 bytes (10%) of program storage space. Maximum is 786432 bytes.
+[INFO] Global variables use 35256 bytes (13%) of dynamic memory, leaving 226888 bytes for local variables. Maximum is 262144 bytes.
+[INFO] Board platform: arduino:zephyr (1.1.0) in /home/arduino/.arduino15/packages/arduino/hardware/zephyr/1.1.0
+[INFO] Used library Wire (1.0.0) in /home/arduino/.arduino15/packages/arduino/hardware/zephyr/1.1.0/libraries/Wire
+[INFO] Used library Arduino_RouterBridge (0.4.4) in /home/arduino/.arduino15/internal/Arduino_RouterBridge_0.4.4_5c166a9aa15aeb64/Arduino_RouterBridge
+[INFO] Used library Arduino_RPClite (0.4.0) in /home/arduino/.arduino15/internal/Arduino_RPClite_0.4.0_fcc7f88b6e61b4ab/Arduino_RPClite
+[INFO] Used library MsgPack (0.4.2) in /home/arduino/.arduino15/internal/MsgPack_0.4.2_a0d4adc5044d022c/MsgPack
+[INFO] Used library DebugLog (0.8.4) in /home/arduino/.arduino15/internal/DebugLog_0.8.4_c199e2cf6415ecc8/DebugLog
+[INFO] Used library ArxTypeTraits (0.3.2) in /home/arduino/.arduino15/internal/ArxTypeTraits_0.3.2_d65e2aabfeed7838/ArxTypeTraits
+[INFO] Used library ArxContainer (0.7.0) in /home/arduino/.arduino15/internal/ArxContainer_0.7.0_007f0bb2a1cdefe3/ArxContainer
+[INFO] Open On-Chip Debugger 0.12.0+dev-ge6a2c12f4 (2025-05-22-15:51)
+[INFO] Licensed under GNU GPL v2
+[INFO] For bug reports, read
+[INFO] 	http://openocd.org/doc/doxygen/bugs.html
+[INFO] debug_level: 2
+[INFO] clock_config
+[INFO] /tmp/remoteocd/zephyr-arduino_uno_q_stm32u585xx.elf
+[INFO] /tmp/remoteocd/zephyr-arduino_uno_q_stm32u585xx.elf
+[INFO] /tmp/remoteocd/sketch.ino.elf-zsk.bin
+[INFO] Info : Linux GPIOD JTAG/SWD bitbang driver (libgpiod v2)
+[INFO] Info : Note: The adapter "linuxgpiod" doesn't support configurable speed
+[INFO] Info : SWD DPIDR 0x0be12477
+[INFO] Info : [stm32u5.ap0] Examination succeed
+[INFO] Info : [stm32u5.cpu] Cortex-M33 r0p4 processor detected
+[INFO] Info : [stm32u5.cpu] target has 8 breakpoints, 4 watchpoints
+[INFO] Info : [stm32u5.cpu] Examination succeed
+[INFO] Info : [stm32u5.ap0] gdb port disabled
+[INFO] Info : [stm32u5.cpu] starting gdb server on 3333
+[INFO] Info : Listening on port 3333 for gdb connections
+[INFO] CPU in Non-Secure state
+[INFO] [stm32u5.cpu] halted due to breakpoint, current mode: Thread 
+[INFO] xPSR: 0xf9000000 pc: 0x08007d58 msp: 0x2000a8b0
+[INFO] Info : device idcode = 0x30076482 (STM32U57/U58xx - Rev U : 0x3007)
+[INFO] Info : TZEN = 0 : TrustZone disabled by option bytes
+[INFO] Info : RDP level 0 (0xAA)
+[INFO] Info : flash size = 2048 KiB
+[INFO] Info : flash mode : dual-bank
+[INFO] [stm32u5.cpu] halted due to breakpoint, current mode: Thread 
+[INFO] xPSR: 0xf9000000 pc: 0x08007d58 msp: 0x2000a8b0
+[INFO] shutdown command invoked
+Progress[sketch updated]: 10%
+[INFO] python provisioning
+Progress[python provisioning]: 10%
+[INFO] python downloading
+[INFO] Container avyukt-sensors-main-1 Starting
+[INFO] Container avyukt-sensors-main-1 Started
+Progress[]: 100%
+✓ App "avyukt-sensors" started successfully
+exit 0
+{"sensor_id": "BMP280", "timestamp": "2026-12-24T19:44:30.273394+00:00", "temperature_c": 25.33, "pressure_hpa": 1015.32, "light": {"sensor_id": "BH1750", "timestamp": "2026-12-24T19:44:30.273394+00:00", "illuminance_lx": 104.2}}
+{"sensor_id": "BMP280", "timestamp": "2026-12-24T19:44:35.501012+00:00", "temperature_c": 25.33, "pressure_hpa": 1015.37, "light": {"sensor_id": "BH1750", "timestamp": "2026-12-24T19:44:35.501012+00:00", "illuminance_lx": 104.2}}
+{"sensor_id": "BMP280", "timestamp": "2026-12-24T19:44:40.726176+00:00", "temperature_c": 25.32, "pressure_hpa": 1015.32, "light": {"sensor_id": "BH1750", "timestamp": "2026-12-24T19:44:40.726176+00:00", "illuminance_lx": 104.2}}
+b7fba3075a1614923d9aee3740821654901f39ffde67d915329784ac413f419d  /home/arduino/ArduinoApps/avyukt-sensors/.cache/sketch/sketch.ino.elf-zsk.bin
+1180cbcf31009f86
+ 19:44:42 up  1:10,  1 user,  load average: 0.81, 0.50, 0.21
+avyukt-sensors-main-1 Up 18 seconds
