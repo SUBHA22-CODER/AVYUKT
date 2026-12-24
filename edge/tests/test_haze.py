@@ -63,3 +63,62 @@ def test_interruption_forgets_old_frames():
         analyser.update(road.frame(t), t)
     assert analyser.interrupted("CAMERA_FROZEN").visibility is C.UNKNOWN
     assert analyser.update(road.frame(6.5), 6.5).reason == "COLLECTING_SAMPLES"
+
+
+def headlight(image, strength, size):
+    """Adds a lamp at the horizon with a glow around it. size is a share of the height."""
+    height, width = image.shape[:2]
+    y, x = np.mgrid[:height, :width]
+    away = np.hypot(x - 0.55 * width, y - HORIZON * height) / height
+    glow = strength * np.exp(-(away / size) ** 2 / 2) + 255 * (away < 0.02)
+    return np.clip(image + glow[..., None], 0, 255).astype(np.uint8)
+
+
+def watch_glare(road, strength, size):
+    analyser = HazeAnalyser(GEOMETRY)
+    for t in np.arange(0, 4, 0.5):
+        result = analyser.update(headlight(road.frame(t), strength, size), t)
+    return result
+
+
+@pytest.mark.parametrize("light", [1.0, 0.55, 0.3])
+@pytest.mark.parametrize("strength, size", [(120, 0.1), (120, 0.2), (200, 0.1), (200, 0.2)])
+def test_headlight_glare_in_clear_weather_is_not_fog(light, strength, size):
+    result = watch_glare(Road(14, light=light), strength, size)
+    assert result.visibility is C.UNKNOWN
+    assert result.reason in ("GLARE", "TOO_DARK")
+
+
+def test_a_small_distant_lamp_does_not_hide_the_road():
+    assert watch_glare(Road(14), 40, 0.03).visibility is C.CLEAR
+    assert watch_glare(Road(14, fog=0.06), 40, 0.03).visibility is C.SEVERE
+
+
+def test_fog_is_recognised_again_after_the_glare_has_passed():
+    analyser, road = HazeAnalyser(GEOMETRY), Road(14, fog=0.06)
+    for t in np.arange(0, 6, 0.5):
+        image = road.frame(t)
+        result = analyser.update(headlight(image, 200, 0.2) if t < 2 else image, t)
+    assert result.visibility is C.SEVERE
+
+
+@pytest.mark.parametrize("fog, ahead, height, label, expected", [
+    (0.0, 8, 1.6, "van", C.CLEAR), (0.0, 14, 1.6, "van", C.CLEAR), (0.0, 12, 3.2, "truck", C.CLEAR),
+    (0.06, 14, 1.6, "van", C.SEVERE), (0.06, 12, 3.2, "truck", C.SEVERE),
+    # A known weakness, older than the glare check: so close, it hides most of the foggy road.
+    (0.06, 8, 1.6, "van", C.REDUCED),
+])
+def test_a_white_vehicle_is_not_glare(fog, ahead, height, label, expected):
+    vehicle = Thing(ahead, 14, 0, 1.9, height, label, 250)
+    assert watch(Road(14, [vehicle], fog=fog, lean_deg=5), seconds=4).visibility is expected
+
+
+def test_a_sky_that_is_brighter_near_the_horizon_is_not_glare():
+    analyser, road = HazeAnalyser(GEOMETRY), Road(14, shake_deg=0.5, lean_deg=8)
+    for t in np.arange(0, 4, 0.5):
+        image = road.frame(t).astype(float)
+        rows = np.arange(len(image)) / (HORIZON * len(image))
+        sky = image[..., 0] > 175
+        image[sky] += (60 * np.clip(rows, 0, 1) - 40)[np.nonzero(sky)[0], None]
+        result = analyser.update(np.clip(image, 0, 255).astype(np.uint8), t)
+    assert result.visibility is C.CLEAR

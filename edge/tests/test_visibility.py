@@ -117,3 +117,11 @@ def test_featureless_or_short_calibration_is_refused():
         VisibilityReference.from_images([shot(0.0) for _ in range(10)])
     with pytest.raises(ValueError, match="at least 10"):
         VisibilityReference.from_images([shot()])
+
+
+def test_headlight_glare_is_not_reported_as_fog(play):
+    y, x = np.mgrid[:SCENE.shape[0], :SCENE.shape[1]]
+    glow = 200 * np.exp(-((x - 170) ** 2 + (y - 80) ** 2) / (2 * 25 ** 2))[..., None]
+    play(10, shot)
+    result = play(10, lambda: np.clip(shot() + glow, 0, 255).astype(np.uint8))
+    assert result.visibility in (C.CLEAR, C.UNKNOWN)

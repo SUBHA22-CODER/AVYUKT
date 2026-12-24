@@ -59,7 +59,11 @@ The only vehicle picture in the project is small and overexposed. Pasted into th
 | Dense fog | SEVERE, all |
 | Low light, night | UNKNOWN, all |
 
-The fog thresholds were chosen on the same simulated fog, so these results are expected to look good. Real fog, rain, glare and a dirty lens are untested. The method does not work at night and says so.
+The fog thresholds were chosen on the same simulated fog, so these results are expected to look good. Real fog, rain, glare and a dirty lens are untested.
+
+**Headlight glare (added later, drawn pictures):** clear weather with a glowing lamp was called `SEVERE` fog in 20 of 80 cases. A glow is brighter than the sky, which fog never is, and has a soft outline, which a white vehicle has not. Such pictures now give `UNKNOWN`, and 5 of 80 are still `SEVERE`. The price: in dense fog with a glowing lamp, `SEVERE` is reported in 16 of 30 cases instead of 29, and the rest are `UNKNOWN`. A first version of this rule also mistook white vehicles for lamps; this evaluation showed it, and the rule was replaced.
+
+ The method does not work at night and says so.
 
 ## Techniques compared
 

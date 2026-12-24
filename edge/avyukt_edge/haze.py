@@ -36,7 +36,7 @@ class HazeConfig:
 
 
 class HazeAnalyser:
-    VERSION = "haze-0.1"
+    VERSION = "haze-0.2"
 
     def __init__(self, geometry: CameraGeometry, config: HazeConfig | None = None):
         self._geometry, self._cfg = geometry, config or HazeConfig()
@@ -85,6 +85,8 @@ class HazeAnalyser:
         sky = float(np.percentile(above, 75))
         if sky < cfg.min_sky:
             return None, "TOO_DARK"
+        if self._glare(grey, sky, int(horizon)):
+            return None, "GLARE"
         # Brightness of the road at each distance. The median ignores lane marks.
         focal = geometry.focal_px(image.shape[1]) * _WIDTH / image.shape[1]
         rows = np.arange(int(horizon) + 2, _HEIGHT)
@@ -115,6 +117,32 @@ class HazeAnalyser:
         order = np.argsort(slopes)
         middle = np.searchsorted(np.cumsum(weights[order]), weights.sum() / 2)
         return max(0.0, float(slopes[order][middle])), None
+
+    def _glare(self, grey, sky, horizon) -> bool:
+        """Whether a lamp or low sun lights up the road, which looks like fog to measure().
+
+        Fog fades the road towards the brightness of the sky, never beyond it. A white
+        vehicle can be brighter too, but it has a sharp outline and a glow has not.
+        """
+        smooth = cv2.blur(grey, (3, 3))
+        bright = (smooth > sky + self._cfg.min_difference).astype(np.uint8)
+        count, labels, stats, _ = cv2.connectedComponentsWithStats(bright)
+        road = np.zeros_like(bright)  # the middle, so that a leaning bike sees no sky in it
+        road[horizon + 5:, _WIDTH * 3 // 8:-_WIDTH * 3 // 8] = 1
+        slope = cv2.magnitude(cv2.Sobel(smooth, cv2.CV_32F, 1, 0, scale=1 / 8),
+                              cv2.Sobel(smooth, cv2.CV_32F, 0, 1, scale=1 / 8))
+        for i in range(1, count):
+            if stats[i, cv2.CC_STAT_AREA] < 0.02 * bright.size:
+                continue
+            area = (labels == i).astype(np.uint8)
+            if (area & road).sum() < 10:  # a bright part of the sky ends at the horizon
+                continue
+            inner = cv2.erode(area, np.ones((3, 3), np.uint8), borderValue=1)
+            outline = slope[area > inner]
+            height = float(smooth[area > 0].max()) - sky
+            if len(outline) and np.mean(outline < 0.12 * height) > 0.33:
+                return True
+        return False
 
     def _raw(self, loss):
         if loss >= self._cfg.severe_above:

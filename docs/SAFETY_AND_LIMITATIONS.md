@@ -7,7 +7,7 @@ AVYUKT is a software demonstrator. It does not replace road signs, traffic rules
 ## Not Shown to Work Yet
 
 - **Real-world accuracy is unknown.** There is no labelled real-road footage dataset, so there are no precision, recall, or false-alarm figures. Every threshold is an uncalibrated starting point.
-- **Hardware and field integrations not tested:** live phone camera stream (MJPEG/RTSP), Arduino UNO Q (`ABX00162`), BMP280 sensor and MCU `Bridge` writer, real smartphone GPS/audio/vibration, HTTPS reverse proxy, or outdoor weatherproof operation.
+- **Hardware and field integrations not tested:** live phone camera stream (MJPEG/RTSP), Arduino UNO Q (`ABX00162`), BMP280 and BH1750 sensors, the microcontroller sketch and `Bridge` writer, real smartphone GPS/audio/vibration, HTTPS reverse proxy, or outdoor weatherproof operation.
 
 ## Visibility Analysis
 
@@ -15,6 +15,8 @@ AVYUKT is a software demonstrator. It does not replace road signs, traffic rules
 - Requires a clear-weather reference image for each fixed camera position; re-run `setup_node` whenever the camera moves.
 - Checked only with evenly drawn synthetic fog; real fog is thicker farther away.
 - Rain, dust, haze, or smoke can look like fog. At night the daytime reference does not apply and output becomes `UNKNOWN`.
+- **Glare, motorcycle camera:** a large glow from lamps or a low sun gives `UNKNOWN`. In 80 drawn clear-weather glare pictures, 5 were still called `SEVERE` and 14 `REDUCED`. In real fog the same glow hides the fog: 16 of 30 drawn pictures were still `SEVERE`, 29 of 30 without this check. Real glare is untested.
+- In dense fog, a white vehicle about 8 m ahead hides most of the road, and the result is `REDUCED` instead of `SEVERE`.
 - Fog forming within seconds can resemble a covered/low-detail lens and report `UNKNOWN`.
 
 ## Stationary Obstructions
