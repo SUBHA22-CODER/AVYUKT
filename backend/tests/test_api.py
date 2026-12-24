@@ -25,8 +25,8 @@ def clock():
 
 
 @pytest.fixture
-def client(tmp_path, clock):
-    settings = Settings({"NODE-01": KEY, "NODE-02": OTHER}, ADMIN, str(tmp_path / "t.db"))
+def client(database, clock):
+    settings = Settings({"NODE-01": KEY, "NODE-02": OTHER}, ADMIN, database)
     with TestClient(create_app(settings, clock)) as client:
         yield client
 

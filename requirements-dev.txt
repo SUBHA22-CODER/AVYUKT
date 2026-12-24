@@ -1,5 +1,6 @@
 -r edge/requirements.txt
 -r backend/requirements.txt
+-r backend/requirements-postgres.txt
 httpx>=0.28
 pytest>=8
 ruff==0.17.8

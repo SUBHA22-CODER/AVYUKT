@@ -21,6 +21,9 @@ class MatchingConfig:
     ahead_deg: float = 60.0
     behind_deg: float = 90.0
     min_alert_confidence: float = 0.4
+    # Reports from different nodes this close together describe one hazard.
+    same_obstruction_m: float = 30.0
+    same_visibility_m: float = 300.0
 
 
 @dataclass(frozen=True)
@@ -53,6 +56,54 @@ def bearing_deg(lat1, lon1, lat2, lon2) -> float:
     return math.degrees(math.atan2(y, x)) % 360
 
 
+def _same_hazard(a, b, config) -> bool:
+    if a["event_type"] != b["event_type"]:
+        return False
+    if (a["road_direction_deg"] is None) != (b["road_direction_deg"] is None):
+        return False
+    if a["road_direction_deg"] is not None and angle_difference(
+            a["road_direction_deg"], b["road_direction_deg"]) > config.same_direction_deg:
+        return False
+    limit = (config.same_visibility_m if a["event_type"] == "visibility_degradation"
+             else config.same_obstruction_m)
+    return distance_m(a["latitude"], a["longitude"], b["latitude"], b["longitude"]) <= limit
+
+
+_SEVERITIES = ("LOW", "MEDIUM", "HIGH")
+
+
+def group_reports(events, config: MatchingConfig) -> list[dict]:
+    """Merge reports of one hazard by different nodes and count the nodes.
+
+    The earliest report gives the id and the position, so that riders are not
+    warned again each time another motorcycle passes. Confidence is the highest
+    one: whether several reports justify more has not been measured.
+    """
+    groups: list[list[dict]] = []
+    for event in sorted(events, key=lambda e: (e["first_observed_at"], e["event_id"])):
+        for group in groups:
+            if (all(event["node_id"] != other["node_id"] for other in group)
+                    and _same_hazard(group[0], event, config)):
+                group.append(event)
+                break
+        else:
+            groups.append([event])
+    merged = []
+    for group in groups:
+        worst = max(group, key=lambda e: _SEVERITIES.index(e["severity"]))
+        merged.append(group[0] | {
+            "reports": len(group),
+            "severity": worst["severity"], "visibility_class": worst["visibility_class"],
+            "state": "CONFIRMED" if any(e["state"] == "CONFIRMED" for e in group)
+            else "CANDIDATE",
+            "confidence": max(e["confidence"] for e in group),
+            "observed_at": max(e["observed_at"] for e in group),
+            "expires_at": max(e["expires_at"] for e in group),
+            "simulated": any(e["simulated"] for e in group),
+        })
+    return merged
+
+
 def match(rider, event, config: MatchingConfig) -> Match | None:
     """Return how the event relates to the rider, or None if it is irrelevant.
 
@@ -62,8 +113,8 @@ def match(rider, event, config: MatchingConfig) -> Match | None:
     distance = distance_m(
         rider.latitude, rider.longitude, event["latitude"], event["longitude"]
     )
-    # The rider may be closer than reported by up to the GPS error.
-    slack = min(rider.accuracy_m, 200.0)
+    # Either position may be wrong by up to its stated accuracy.
+    slack = min(rider.accuracy_m + (event.get("location_accuracy_m") or 0.0), 200.0)
     if distance - slack > config.warning_distance_m:
         return None
 

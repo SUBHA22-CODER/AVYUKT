@@ -10,6 +10,18 @@ jobs:
       fail-fast: false
       matrix:
         python: ["3.11", "3.13"]  # development laptop, UNO Q
+    services:
+      postgres:
+        image: postgis/postgis:16-3.4-alpine
+        env:
+          POSTGRES_USER: test
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: test
+        ports: ["55432:5432"]
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U test" --health-interval 2s --health-retries 30
+    env:
+      AVYUKT_REQUIRE_POSTGRES: "1"  # a missing database is a failure here, not a skip
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

@@ -16,6 +16,7 @@ import sys
 import time
 import urllib.error
 import urllib.request
+from contextlib import contextmanager
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -27,6 +28,27 @@ CLIP_S = 76
 def python(*args, cwd, **env):
     return subprocess.Popen(
         [sys.executable, *args], cwd=ROOT / cwd, env=os.environ | env)
+
+
+@contextmanager
+def demo_database(server, file):
+    """The SQLite file, or a new database on a PostgreSQL server that is removed afterwards."""
+    if not server:
+        yield str(file)
+        return
+    import psycopg
+    sys.path.insert(0, str(ROOT / "backend"))
+    from avyukt_backend.database import upgrade
+    name = f"avyukt_demo_{secrets.token_hex(6)}"
+    with psycopg.connect(server, autocommit=True) as db:
+        db.execute(f"CREATE DATABASE {name}")
+        try:
+            url = server.rsplit("/", 1)[0] + "/" + name
+            upgrade(url)
+            print("Database: PostgreSQL", flush=True)
+            yield url
+        finally:
+            db.execute(f"DROP DATABASE {name} WITH (FORCE)")
 
 
 def call(url, body=None, token=None):
@@ -165,7 +187,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--serve", action="store_true", help="repeat the clip until Ctrl+C")
     parser.add_argument("--port", type=int, default=8000)
+    parser.add_argument("--database", help="PostgreSQL server to use instead of a SQLite file")
     args = parser.parse_args()
+    with demo_database(args.database, WORK / "demo.db") as database:
+        return run(args, database)
+
+
+def run(args, database):
     base = f"http://127.0.0.1:{args.port}"
     config = prepare(base)
     node_key, admin = secrets.token_urlsafe(24), secrets.token_urlsafe(24)
@@ -175,7 +203,7 @@ def main():
             "-m", "uvicorn", "--factory", "avyukt_backend.app:from_environment",
             "--port", str(args.port), "--no-access-log", "--log-level", "warning",
             cwd="backend", AVYUKT_NODE_KEYS=f"{config['node_id']}={node_key}",
-            AVYUKT_ADMIN_TOKEN=admin, AVYUKT_DATABASE=str(WORK / "demo.db"))
+            AVYUKT_ADMIN_TOKEN=admin, AVYUKT_DATABASE=database)
         processes.append(backend)
         wait_until_up(base, backend)
         clip = ["-m", "avyukt_edge.node", "--config", str(WORK / "node.json"),

@@ -10,6 +10,7 @@ import sqlite3
 import threading
 
 from .schemas import severity_of_old_event
+from .storage import FINAL_STATES, RETENTION_S, UNLINK_AFTER_S, EventConflict
 
 _NODES = """(
     node_id TEXT PRIMARY KEY, latitude REAL, longitude REAL,
@@ -33,20 +34,15 @@ CREATE TABLE IF NOT EXISTS events {_EVENTS};
 CREATE INDEX IF NOT EXISTS events_live ON events (state, latitude);
 CREATE TABLE IF NOT EXISTS event_state_history (
     event_id TEXT NOT NULL REFERENCES events ON DELETE CASCADE,
-    state TEXT NOT NULL, at REAL NOT NULL
+    state TEXT NOT NULL, at REAL NOT NULL, source TEXT NOT NULL DEFAULT 'NODE'
 );
 CREATE INDEX IF NOT EXISTS history_event ON event_state_history (event_id);
+CREATE TABLE IF NOT EXISTS node_keys (
+    node_id TEXT PRIMARY KEY, key_hash TEXT NOT NULL UNIQUE, created_at REAL NOT NULL
+);
 """
 _LIVE = "('CANDIDATE', 'CONFIRMED')"
 _HAZARDS = "('visibility_degradation', 'stationary_obstruction')"
-FINAL_STATES = {"CLEARED", "RETRACTED"}
-
-
-class EventConflict(Exception):
-    def __init__(self, code, message):
-        super().__init__(message)
-        self.code = code
-
 
 def _box(latitude, longitude, radius_m):
     dlat = math.degrees(radius_m / 6_371_000)
@@ -55,9 +51,22 @@ def _box(latitude, longitude, radius_m):
     return latitude - dlat, latitude + dlat, longitude - dlon, longitude + dlon
 
 
+def _columns(db, table):
+    return [row["name"] for row in db.execute(f"PRAGMA table_info({table})")]
+
+
 def _upgrade(db):
-    """Rebuild the tables of a file written before event format 2.0."""
-    columns = [row["name"] for row in db.execute("PRAGMA table_info(events)")]
+    """Bring a file written by an earlier version up to date."""
+    _upgrade_to_format_2(db)
+    history = _columns(db, "event_state_history")
+    if history and "source" not in history:
+        with db:
+            db.execute("ALTER TABLE event_state_history "
+                       "ADD COLUMN source TEXT NOT NULL DEFAULT 'NODE'")
+
+
+def _upgrade_to_format_2(db):
+    columns = _columns(db, "events")
     if not columns or "severity" in columns:
         return
     # Must be off while tables are replaced, or the history would be deleted.
@@ -90,12 +99,17 @@ def _event(row) -> dict:
     """Undo the conversions SQLite needs."""
     event = dict(row)
     event["evidence"] = json.loads(event["evidence"])
-    event["simulated"] = bool(event["simulated"])
+    event["node_id"] = event["node_id"] or None  # empty once the link is removed
+    for name in ("affects_all_directions", "lane_occupied", "simulated"):
+        if event[name] is not None:
+            event[name] = bool(event[name])
     return event
 
 
 class Store:
-    def __init__(self, path, retention_s: float = 7 * 86400):
+    errors = (sqlite3.Error,)
+
+    def __init__(self, path, retention_s: float = RETENTION_S):
         self._db = sqlite3.connect(path, check_same_thread=False)
         self._db.row_factory = sqlite3.Row
         self._db.execute("PRAGMA journal_mode = WAL")
@@ -114,13 +128,17 @@ class Store:
             self._db.execute("SELECT 1 FROM events LIMIT 1").fetchone()
 
     def _expire(self, now):
-        """Mark overdue events and drop old ones. Call within a transaction."""
+        """Expire, unlink and delete. Call within a transaction."""
         self._db.execute(
-            "INSERT INTO event_state_history SELECT event_id, 'EXPIRED', expires_at "
+            "INSERT INTO event_state_history SELECT event_id, 'EXPIRED', expires_at, 'SYSTEM' "
             f"FROM events WHERE state IN {_LIVE} AND expires_at <= ?", (now,))
         self._db.execute(
             f"UPDATE events SET state = 'EXPIRED' WHERE state IN {_LIVE} AND expires_at <= ?",
             (now,))
+        self._db.execute(
+            "UPDATE events SET node_id = '', camera_id = NULL "
+            "WHERE source_type = 'mobile_camera' AND node_id <> '' AND received_at < ?",
+            (now - UNLINK_AFTER_S,))
         self._db.execute(
             "DELETE FROM events WHERE expires_at < ?", (now - self._retention,))
 
@@ -158,10 +176,29 @@ class Store:
                     "WHERE event_id = :event_id", values)
                 outcome = "updated"
             if old is None or old["state"] != values["state"]:
-                self._db.execute(
-                    "INSERT INTO event_state_history VALUES (?, ?, ?)",
-                    (event_id, values["state"], now))
+                self._add_history(event_id, values["state"], now, "NODE")
             return outcome
+
+    def _add_history(self, event_id, state, now, source):
+        self._db.execute(
+            "INSERT INTO event_state_history VALUES (?, ?, ?, ?)", (event_id, state, now, source))
+
+    def close_event(self, event_id, state, now) -> dict | None:
+        with self._lock, self._db:
+            self._expire(now)
+            old = self._db.execute(
+                "SELECT state FROM events WHERE event_id = ?", (event_id,)).fetchone()
+            if old is None:
+                return None
+            if old["state"] in FINAL_STATES:
+                raise EventConflict("EVENT_CLOSED", "the event was already closed")
+            self._db.execute("UPDATE events SET state = ? WHERE event_id = ?", (state, event_id))
+            self._add_history(event_id, state, now, "OPERATOR")
+        return self.event(event_id, now)
+
+    def event(self, event_id, now) -> dict | None:
+        found = self._with_history("WHERE event_id = ?", event_id, now)
+        return found[0] if found else None
 
     def live_events_near(self, latitude, longitude, radius_m, now) -> list[dict]:
         with self._lock:
@@ -173,13 +210,16 @@ class Store:
         return [_event(row) for row in rows]
 
     def recent_events(self, now, limit) -> list[dict]:
+        return self._with_history("ORDER BY received_at DESC LIMIT ?", limit, now)
+
+    def _with_history(self, condition, value, now):
         with self._lock, self._db:
             self._expire(now)
             events = [_event(row) for row in self._db.execute(
-                "SELECT * FROM events ORDER BY received_at DESC LIMIT ?", (limit,))]
+                f"SELECT * FROM events {condition}", (value,))]
             for event in events:
                 event["history"] = [dict(row) for row in self._db.execute(
-                    "SELECT state, at FROM event_state_history WHERE event_id = ? "
+                    "SELECT state, source, at FROM event_state_history WHERE event_id = ? "
                     "ORDER BY rowid", (event["event_id"],))]
         return events
 
@@ -202,3 +242,20 @@ class Store:
                 "AND latitude BETWEEN ? AND ? AND longitude BETWEEN ? AND ?",
                 (seen_after, *_box(latitude, longitude, radius_m))).fetchall()
         return [json.loads(row["heartbeat"]) for row in rows]
+
+    def add_node_key(self, node_id, key_hash, now) -> bool:
+        with self._lock, self._db:
+            return self._db.execute(
+                "INSERT OR IGNORE INTO node_keys VALUES (?, ?, ?)",
+                (node_id, key_hash, now)).rowcount > 0
+
+    def remove_node_key(self, node_id) -> bool:
+        with self._lock, self._db:
+            return self._db.execute(
+                "DELETE FROM node_keys WHERE node_id = ?", (node_id,)).rowcount > 0
+
+    def node_for_key(self, key_hash) -> str | None:
+        with self._lock:
+            row = self._db.execute(
+                "SELECT node_id FROM node_keys WHERE key_hash = ?", (key_hash,)).fetchone()
+        return row and row["node_id"]

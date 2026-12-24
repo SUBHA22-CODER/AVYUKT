@@ -62,7 +62,7 @@ function eventRow(event) {
     : `Visibility ${event.visibility_class}`;
   row.append(
     element("td", event.state, { state: event.state }),
-    element("td", what), element("td", event.node_id),
+    element("td", what), element("td", event.node_id ?? "removed"),
     element("td", number(event.confidence, "", 2)),
     element("td", time(event.first_observed_at)), element("td", time(event.observed_at)),
     element("td", event.history.map((s) => `${s.state} ${time(s.at)}`).join(" → ")),

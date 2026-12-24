@@ -3,11 +3,12 @@
     uvicorn --factory avyukt_backend.app:from_environment
 """
 
+import hashlib
 import hmac
 import logging
 import math
 import os
-import sqlite3
+import secrets
 import threading
 import time
 from collections import deque
@@ -15,6 +16,7 @@ from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from fastapi import Depends, FastAPI, Request, Response
 from fastapi.exceptions import RequestValidationError
@@ -23,9 +25,9 @@ from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException
 
 from . import logs
-from .matching import MatchingConfig, match
-from .schemas import AnyEvent, Heartbeat, RiderPosition
-from .store import EventConflict, Store
+from .matching import MatchingConfig, group_reports, match
+from .schemas import AnyEvent, Heartbeat, NodeRegistration, RiderPosition, StatusChange
+from .storage import RETENTION_S, EventConflict, open_storage
 
 STATIC = Path(__file__).parent / "static"
 MIN_SECRET_LENGTH = 16
@@ -36,9 +38,9 @@ log = logging.getLogger(__name__)
 class Settings:
     node_keys: dict[str, str]  # node id -> key
     admin_token: str
-    database: str = "avyukt.db"
+    database: str = "avyukt.db"  # a file, or a postgresql:// address
     max_clock_skew_s: float = 10.0
-    max_event_age_s: float = 120.0
+    max_event_age_s: float = 120.0  # format 1.0 only; 2.0 may arrive late
     max_event_ttl_s: float = 600.0
     node_offline_after_s: float = 20.0
     max_body_bytes: int = 16_384
@@ -50,10 +52,10 @@ class Settings:
     def __post_init__(self):
         if not self.node_keys:
             raise ValueError("at least one node key is required")
-        secrets = [*self.node_keys.values(), self.admin_token]
-        if any(len(secret) < MIN_SECRET_LENGTH for secret in secrets):
+        keys = [*self.node_keys.values(), self.admin_token]
+        if any(len(key) < MIN_SECRET_LENGTH for key in keys):
             raise ValueError(f"keys must be at least {MIN_SECRET_LENGTH} characters")
-        if len(set(secrets)) != len(secrets):
+        if len(set(keys)) != len(keys):
             raise ValueError("every node key and the admin token must be different")
 
 
@@ -114,8 +116,20 @@ def _same(a: str, b: str) -> bool:
     return hmac.compare_digest(a.encode(), b.encode())
 
 
+def _fingerprint(key: str) -> str:
+    # Keys are long and random, so a plain hash cannot be guessed back.
+    return hashlib.sha256(key.encode()).hexdigest()
+
+
 def _iso(epoch):
     return datetime.fromtimestamp(epoch, timezone.utc).isoformat(timespec="milliseconds")
+
+
+def _readable(event) -> dict:
+    """Epoch seconds to text, for the operator pages."""
+    times = ("first_observed_at", "observed_at", "expires_at", "received_at")
+    return event | {name: _iso(event[name]) for name in times} | {
+        "history": [step | {"at": _iso(step["at"])} for step in event["history"]]}
 
 
 def _rider_message(event) -> str:
@@ -127,7 +141,7 @@ def _rider_message(event) -> str:
 
 
 def create_app(settings: Settings, clock=time.time) -> FastAPI:
-    store = Store(settings.database)
+    store = open_storage(settings.database)
 
     @asynccontextmanager
     async def lifespan(_):
@@ -186,10 +200,13 @@ def create_app(settings: Settings, clock=time.time) -> FastAPI:
     async def http_error(_, error: HTTPException):
         return _error(error.status_code, "HTTP_ERROR", str(error.detail))
 
-    @app.exception_handler(sqlite3.Error)
     async def database_error(_, error):
-        log.error("database error", extra={"reason": str(error)})
+        # The type only: the text can hold the address, the password or a position.
+        log.error("database error", extra={"reason": type(error).__name__})
         return _error(503, "DATABASE_UNAVAILABLE", "nothing was stored")
+
+    for kind in store.errors:
+        app.add_exception_handler(kind, database_error)
 
     def node_auth(request: Request) -> str:
         token = _bearer(request)
@@ -197,6 +214,8 @@ def create_app(settings: Settings, clock=time.time) -> FastAPI:
         for node_id, key in settings.node_keys.items():
             if _same(token, key):
                 found = node_id
+        if found is None and token:
+            found = store.node_for_key(_fingerprint(token))
         if found is None:
             limiter.check(f"bad-key:{request.client.host}")
             raise ApiError(401, "UNAUTHORIZED", "unknown node key")
@@ -217,6 +236,34 @@ def create_app(settings: Settings, clock=time.time) -> FastAPI:
         store.check()
         return {"status": "ok", "time": _iso(clock())}
 
+    @app.get("/api/v1/health/live")
+    def live():
+        """The program is running. Says nothing about the database."""
+        return {"status": "ok"}
+
+    @app.get("/api/v1/health/ready")
+    def ready():
+        """The database answers and has the tables this version needs."""
+        store.check()
+        return {"status": "ok"}
+
+    @app.post("/api/v1/nodes/register", status_code=201, dependencies=[Depends(admin_auth)])
+    def register(node: NodeRegistration):
+        key = secrets.token_urlsafe(32)
+        if node.node_id in settings.node_keys or not store.add_node_key(
+                node.node_id, _fingerprint(key), clock()):
+            raise ApiError(409, "NODE_EXISTS", "the node already has a key; revoke it first")
+        log.info("node registered", extra={"node_id": node.node_id})
+        # Shown once. Only its fingerprint is stored.
+        return {"node_id": node.node_id, "key": key}
+
+    @app.delete("/api/v1/nodes/{node_id}/key", dependencies=[Depends(admin_auth)])
+    def revoke(node_id: str):
+        if not store.remove_node_key(node_id):
+            raise ApiError(404, "NODE_NOT_FOUND", "no registered node has this name")
+        log.info("node key revoked", extra={"node_id": node_id})
+        return {"node_id": node_id, "result": "revoked"}
+
     @app.post("/api/v1/nodes/heartbeat")
     def heartbeat(beat: Heartbeat, node_id: str = Depends(node_auth)):
         own_node(node_id, beat.node_id)
@@ -232,9 +279,12 @@ def create_app(settings: Settings, clock=time.time) -> FastAPI:
         observed, expires = event.observed_at.timestamp(), event.expires_at.timestamp()
         if max(observed, event.created_at.timestamp()) > now + settings.max_clock_skew_s:
             raise ApiError(422, "FUTURE_TIMESTAMP", "observed in the future; check the node clock")
-        if expires <= now:
+        # Nodes that send format 2.0 keep events while offline. A late one still warns
+        # riders if it has not expired, and is history if it has.
+        may_be_late = event.schema_version == "2.0"
+        if expires <= now and not may_be_late:
             raise ApiError(410, "EVENT_EXPIRED", "the event has already expired")
-        if now - observed > settings.max_event_age_s:
+        if now - observed > (RETENTION_S if may_be_late else settings.max_event_age_s):
             raise ApiError(410, "EVENT_TOO_OLD", "the observation is too old")
         if expires - observed > settings.max_event_ttl_s:
             raise ApiError(422, "TTL_TOO_LONG", "expires_at is too far ahead")
@@ -243,6 +293,8 @@ def create_app(settings: Settings, clock=time.time) -> FastAPI:
         except EventConflict as conflict:
             raise ApiError(409, conflict.code, str(conflict)) from None
         response.status_code = 201 if outcome == "created" else 200
+        if outcome == "created" and expires <= now:
+            outcome = "stored_expired"
         log.info("event stored", extra={
             "event_id": str(event.event_id), "node_id": event.node_id,
             "event_type": event.event_type.value, "state": event.validation_state.value,
@@ -258,7 +310,8 @@ def create_app(settings: Settings, clock=time.time) -> FastAPI:
         config = settings.matching
         radius = config.warning_distance_m + 200
         found = []
-        for event in store.live_events_near(rider.latitude, rider.longitude, radius, now):
+        live_events = store.live_events_near(rider.latitude, rider.longitude, radius, now)
+        for event in group_reports(live_events, config):
             result = match(rider, event, config)
             if result is None:
                 continue
@@ -270,6 +323,7 @@ def create_app(settings: Settings, clock=time.time) -> FastAPI:
                 "severity": event["severity"],
                 "location_quality": event["location_quality"],
                 "simulated": event["simulated"],
+                "reports": event["reports"],
                 "message": _rider_message(event),
                 "confidence": event["confidence"],
                 "distance_m": round(result.distance_m, -1),
@@ -303,14 +357,25 @@ def create_app(settings: Settings, clock=time.time) -> FastAPI:
 
     @app.get("/api/v1/events", dependencies=[Depends(admin_auth)])
     def events():
-        now = clock()
-        result = store.recent_events(now, 100)
-        for event in result:
-            for name in ("first_observed_at", "observed_at", "expires_at", "received_at"):
-                event[name] = _iso(event[name])
-            for step in event["history"]:
-                step["at"] = _iso(step["at"])
-        return {"events": result}
+        return {"events": [_readable(e) for e in store.recent_events(clock(), 100)]}
+
+    @app.get("/api/v1/events/{event_id}", dependencies=[Depends(admin_auth)])
+    def event_detail(event_id: str):
+        found = store.event(event_id, clock())
+        if found is None:
+            raise ApiError(404, "EVENT_NOT_FOUND", "no such event")
+        return {"event": _readable(found)}
+
+    @app.patch("/api/v1/events/{event_id}/status", dependencies=[Depends(admin_auth)])
+    def change_status(event_id: str, change: StatusChange):
+        try:
+            found = store.close_event(event_id, change.state, clock())
+        except EventConflict as conflict:
+            raise ApiError(409, conflict.code, str(conflict)) from None
+        if found is None:
+            raise ApiError(404, "EVENT_NOT_FOUND", "no such event")
+        log.info("event closed by operator", extra={"event_id": event_id, "state": change.state})
+        return {"event": _readable(found)}
 
     @app.get("/", include_in_schema=False)
     def rider_page():
@@ -326,5 +391,6 @@ def create_app(settings: Settings, clock=time.time) -> FastAPI:
 
 def from_environment() -> FastAPI:
     settings = settings_from_environment()
-    logs.configure([*settings.node_keys.values(), settings.admin_token])
+    logs.configure([*settings.node_keys.values(), settings.admin_token,
+                    urlsplit(settings.database).password])
     return create_app(settings)

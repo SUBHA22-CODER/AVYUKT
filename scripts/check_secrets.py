@@ -15,9 +15,11 @@ _PATTERNS = {
     "private key": r"-----BEGIN [A-Z ]*PRIVATE KEY-----",
     "GitHub token": r"\bgh[pousr]_[A-Za-z0-9]{36}",
     "AWS access key": r"\bAKIA[0-9A-Z]{16}\b",
-    "AVYUKT key": r"AVYUKT_(?:NODE_KEYS?|ADMIN_TOKEN)\W{1,6}(?:[\w.-]+=)?"
+    "AVYUKT key": r"AVYUKT_(?:NODE_KEYS?|ADMIN_TOKEN)\W{1,6}(?<!\$\{)(?:[\w.-]+=)?"
                   r"(?!replace-with|your-)[A-Za-z0-9_-]{16,}",
-    "password in an address": r"://[^/\s:@'\"<>]+:[^/\s@'\"<>]+@",
+    # Allowed: a ${VARIABLE}, and the throwaway test database on this computer.
+    "password in an address": r"://(?!test:" r"test@127\.0\.0\.1:)[^/\s:@'\"<>]+:"
+                              r"(?!\$\{\w+(?::\?)?\}@)[^/\s@'\"<>]+@",
 }
 # These files contain made-up credentials to test that they are hidden.
 _ALLOWED = {"edge/tests/test_reader.py"}

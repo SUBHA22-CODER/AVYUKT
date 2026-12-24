@@ -199,6 +199,16 @@ class Heartbeat(_Payload):
         return self
 
 
+class NodeRegistration(_Payload):
+    node_id: Identifier
+
+
+class StatusChange(_Payload):
+    """Operators can close an event, but not make one more certain."""
+
+    state: Literal["CLEARED", "RETRACTED"]
+
+
 class RiderPosition(_Payload):
     latitude: Latitude
     longitude: Longitude

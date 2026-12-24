@@ -15,7 +15,7 @@ import sys
 import time
 
 import cv2
-from run_demo import METRE, ROOT, Rider, call, python, wait_until_up
+from run_demo import METRE, ROOT, Rider, call, demo_database, python, wait_until_up
 
 sys.path[:0] = [str(ROOT / "edge" / "tests")]
 from make_demo_clip import vehicle  # noqa: E402
@@ -92,6 +92,7 @@ def check(base, admin, nodes):
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--port", type=int, default=8000)
+    parser.add_argument("--database", help="PostgreSQL server to use instead of a SQLite file")
     args = parser.parse_args()
     model = ROOT / "models" / "yolox_nano.onnx"
     for needed in (model, ROOT / "samples" / "dog.jpg"):
@@ -100,6 +101,11 @@ def main():
     WORK.mkdir(parents=True, exist_ok=True)
     for old in WORK.glob("demo.db*"):
         old.unlink()
+    with demo_database(args.database, WORK / "demo.db") as database:
+        return run(args, database, model)
+
+
+def run(args, database, model):
     base = f"http://127.0.0.1:{args.port}"
     keys = {name: secrets.token_urlsafe(24) for name in RIDES}
     admin = secrets.token_urlsafe(24)
@@ -115,7 +121,7 @@ def main():
             "-m", "uvicorn", "--factory", "avyukt_backend.app:from_environment",
             "--port", str(args.port), "--no-access-log", "--log-level", "warning",
             cwd="backend", AVYUKT_NODE_KEYS=",".join(f"{n}={k}" for n, k in keys.items()),
-            AVYUKT_ADMIN_TOKEN=admin, AVYUKT_DATABASE=str(WORK / "demo.db"))
+            AVYUKT_ADMIN_TOKEN=admin, AVYUKT_DATABASE=database)
         processes.append(backend)
         wait_until_up(base, backend)
         nodes = [python("-m", "avyukt_edge.node", "--config", str(WORK / f"{name}.json"),
