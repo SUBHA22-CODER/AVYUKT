@@ -3,8 +3,11 @@
   "label": "Example motorcycle node",
   "mode": "mobile",
   "camera_id": "phone-1",
-  "sample_fps": 2,
+  "sample_fps": 5,
   "backend_url": "http://127.0.0.1:8000",
   "model": "../models/yolox_nano.onnx",
+  "detector_runtime": "opencv",
+  "camera": {"hfov_deg": 65, "height_m": 1.2, "horizon": 0.42},
+  "location_file": "../location.json",
   "sensor_file": null
 }

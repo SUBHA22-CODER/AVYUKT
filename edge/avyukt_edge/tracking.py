@@ -43,8 +43,11 @@ class Track:
         return x - w, y - h, x + w, y + h
 
 
+START_SCORE = 0.35
+
+
 class Tracker:
-    def __init__(self, min_iou=0.2, start_score=0.35, keep_score=0.1,
+    def __init__(self, min_iou=0.2, start_score=START_SCORE, keep_score=0.1,
                  lost_after_s=1.2, second_pass=True):
         self._min_iou, self._start, self._keep = min_iou, start_score, keep_score
         self._lost_after, self._second_pass = lost_after_s, second_pass

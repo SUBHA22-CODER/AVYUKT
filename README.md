@@ -386,6 +386,9 @@ Logs are one JSON object per line. Set `AVYUKT_LOG_FORMAT=text` for short termin
 | `node_id` | Unique identifier matching `AVYUKT_NODE_KEYS` |
 | `label` | Human-readable label shown in the operations console |
 | `mode` | `roadside` (fixed camera, default) or `mobile` (motorcycle). A mobile node refuses fixed-camera settings such as position, lane polygon and visibility reference. See `config/mobile.example.json` |
+| `camera` | Mobile only: `hfov_deg` (horizontal view), `height_m` (above the road) and `horizon` (its height in the picture, 0 is the top). The horizon must be right to about 0.01 |
+| `location_file` | Mobile only: JSON file with the phone's latest position, speed and heading. Without it, stopped vehicles are never reported |
+| `detector_runtime` | `opencv` (default) or `onnxruntime`, which needs `edge/requirements-onnx.txt` |
 | `camera_id` | Name of the camera on this node (default `camera-1`) |
 | `sample_fps` | Frames analysed per second (default `5`, maximum `30`) |
 | `simulated` | `true` marks every event and heartbeat as not real. The demo sets it |
@@ -493,6 +496,7 @@ The target roadside hardware platform is the **Arduino UNO Q (`ABX00162`)** pair
 - **Relative visibility only:** Cannot estimate visibility distance in metres; night scenes, rapid onset fog, rain/dust/haze, and blur can degrade or return `UNKNOWN`.
 - **Limited obstruction classes:** `YOLOX-nano` (COCO) detects people, animals, and vehicles only — **not rocks, fallen trees, potholes, or debris**. Queues (≥ 3 stopped vehicles) are suppressed; 1–2 vehicles at a red light can trigger.
 - **No road map matching:** Straight-line distance and heading cannot distinguish parallel roads, flyovers, or sharp bends.
+- **Motorcycle camera:** tested only on simulated rides (`python scripts/run_mobile_demo.py`). Accuracy on real roads is unknown. See [docs/VISION_EVALUATION.md](docs/VISION_EVALUATION.md).
 - **Browser rider app constraints:** Mobile browsers pause background tabs; screen must stay on.
 - **Full details:** Read [`docs/SAFETY_AND_LIMITATIONS.md`](docs/SAFETY_AND_LIMITATIONS.md).
 

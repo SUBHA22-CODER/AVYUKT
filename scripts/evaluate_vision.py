@@ -8,11 +8,15 @@ after the detector. The second runs the real detector on one pasted photo, which
 is a poor picture of a car. Neither is accuracy on real roads.
 """
 
+import os
 import sys
 import time
 from concurrent.futures import ProcessPoolExecutor
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+
+# One thread per worker process. Otherwise they fight over the processor.
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "edge"), str(ROOT / "edge" / "tests"), str(ROOT / "scripts")]
@@ -36,7 +40,7 @@ MODEL = ROOT / "models" / "yolox_nano.onnx"
 START = datetime(2026, 1, 1, tzinfo=timezone.utc)
 OK = HealthSnapshot(CameraState.ONLINE, (), 0, 5, 0, 0, 0, 0, 0)
 METRE = 1 / 111_195
-SPEED, FPS, SECONDS, WORKERS = 14.0, 5, 4, 6
+SPEED, FPS, SECONDS, WORKERS = 14.0, 5, 4, 8
 CONDITIONS = {
     "clear": {}, "strong shaking and leaning": {"shake_deg": 1.0, "lean_deg": 8},
     "low light": {"light": 0.3}, "night": {"light": 0.12}, "light fog": {"fog": 0.02},

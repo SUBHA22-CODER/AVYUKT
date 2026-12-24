@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import cv2
 import numpy as np
 import pytest
@@ -47,3 +49,18 @@ def test_unknown_runtime_is_refused(tmp_path):
     model.write_bytes(b"")
     with pytest.raises(ValueError, match="runtime"):
         YoloxDetector(model, runtime="magic")
+
+
+def test_both_real_runtimes_agree():
+    """Needs the model, the sample photo and edge/requirements-onnx.txt."""
+    pytest.importorskip("onnxruntime")
+    root = Path(__file__).resolve().parents[2]
+    model, photo = root / "models" / "yolox_nano.onnx", root / "samples" / "dog.jpg"
+    if not (model.is_file() and photo.is_file()):
+        pytest.skip("model or sample photo not downloaded")
+    image = cv2.imread(str(photo))
+    first, second = (YoloxDetector(model, runtime=name).detect(image)
+                     for name in ("opencv", "onnxruntime"))
+    assert first and [d.label for d in first] == [d.label for d in second]
+    for a, b in zip(first, second, strict=True):
+        assert abs(a.score - b.score) <= 0.03 and np.allclose(a.box, b.box, atol=1)

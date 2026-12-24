@@ -19,7 +19,7 @@ from .events import event_payload
 from .haze import HazeAnalyser
 from .location import Odometer, position_ahead
 from .motion import CameraGeometry, Judge, Motion, ShakeEstimator
-from .tracking import Tracker
+from .tracking import START_SCORE, Tracker
 from .visibility import VisibilityClass
 
 _POOR = (VisibilityClass.REDUCED, VisibilityClass.SEVERE)
@@ -31,6 +31,8 @@ class MobileConfig:
     visibility_ttl_s: float = 300.0
     # Agreeing decisions needed in a row, so one lucky fit is not enough.
     confirmations: int = 2
+    # Below this the backend never warns riders, so the event stays a candidate.
+    min_confidence: float = 0.4
     visibility_confirm_s: float = 5.0
     # While fog lasts, report it again after this distance.
     visibility_repeat_m: float = 500.0
@@ -166,10 +168,10 @@ class MobilePipeline:
             place = {"latitude": latitude, "longitude": longitude,
                      "location_quality": "ESTIMATED",
                      "location_accuracy_m": round(accuracy, 1)}
-        scores = [score for _, _, score in track.history]
-        # The detector's average score, lowered when the motion fit is loose.
-        confidence = float(np.mean(scores)) * (1 - min(sighting.error, 0.5))
-        self._send("stationary_obstruction", "CANDIDATE" if queue else "CONFIRMED",
+        # Weaker detections only helped to follow the object, so they do not count.
+        confidence = float(np.mean([s for _, _, s in track.history if s >= START_SCORE]))
+        unsure = queue or confidence < self._cfg.min_confidence
+        self._send("stationary_obstruction", "CANDIDATE" if unsure else "CONFIRMED",
                    round(confidence, 3), now, self._cfg.obstruction_ttl_s,
                    self._detector.version, object_label=track.label, lane_occupied=True,
                    road_direction_deg=fix.heading_deg,

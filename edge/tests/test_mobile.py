@@ -134,3 +134,26 @@ def test_bad_camera_geometry_is_refused():
         NodeConfig("B", None, None, "http://x", mode="mobile", camera={"horizon": 2})
     with pytest.raises(ValueError, match="moving camera"):
         NodeConfig("B", 1, 1, "http://x", camera={"horizon": 0.4})
+
+
+def ride_with_scores(scores):
+    ride, count = Ride(Road(14, [Thing(60)])), iter(range(1000))
+    plain = Ride.detect
+    ride.detect = lambda image: [
+        Detection(d.label, scores[next(count) % len(scores)], d.box) for d in plain(ride, image)]
+    return ride(4.5)
+
+
+def test_weak_detections_that_hold_a_track_do_not_lower_its_confidence():
+    [event] = ride_with_scores([0.7, 0.15, 0.15])
+    assert event["confidence"] == pytest.approx(0.7)
+
+
+def test_confirmed_events_are_always_strong_enough_to_warn_riders():
+    """Otherwise a "confirmed" event would silently never reach anyone."""
+    from avyukt_backend.matching import MatchingConfig
+    from avyukt_edge.mobile import MobileConfig
+    assert MobileConfig().min_confidence >= MatchingConfig().min_alert_confidence
+    [weak] = ride_with_scores([0.37])
+    [strong] = ride_with_scores([0.45])
+    assert (weak["validation_state"], strong["validation_state"]) == ("CANDIDATE", "CONFIRMED")
