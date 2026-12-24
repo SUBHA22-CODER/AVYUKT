@@ -15,7 +15,7 @@
 | Both sensors together | VERIFIED | 12 of 12 readings each, at the same times |
 | Real readings in the backend | PARTIALLY_VERIFIED | [Values match](system_tests/2026-12-24-sensors-to-backend.txt). The laptop carried them from the board to the node program |
 | Vision on the board | PARTIALLY_VERIFIED | Runs on a recorded video at 3.8 pictures a second; 5 are planned ([report](vision_board/VISION_ON_BOARD_REPORT.md)) |
-| Camera node program on the board | NOT_TESTED | Needs `psutil` |
+| Camera node program on the board | NOT_TESTED | `psutil` 7.2.2 is installed. Waits for the power supply to be checked |
 | Smartphone camera and GPS, live | NOT_TESTED | No phone stream was used |
 | Real road video, offline | PARTIALLY_VERIFIED | [One night video](footage_tests/README.md), no labels, clear weaknesses |
 | Power supply | NOT_TESTED | Needs a meter. **The board lost power during a load test, cause unknown** |

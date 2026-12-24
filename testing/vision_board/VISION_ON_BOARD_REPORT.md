@@ -13,7 +13,9 @@
 | Import tests | All three passed |
 | Firmware backup | Checksum still correct |
 
-Not installed: `psutil`, which the camera **node program** needs. So the vision part was tested, not the complete node.
+**Added later the same day: psutil 7.2.2**, the laptop's version, which the camera **node program** needs. Only this package was added, without network or dependencies: [install_psutil.sh](install_psutil.sh), [checksum](psutil.sha256), [log](2026-12-24-psutil.txt). The interpreter belongs to the separate environment, the other packages and the system are unchanged. Its processor and memory values were compared with the kernel's for 5 s, without load, see the end of the log.
+
+The measurements below were made before that, with the vision part alone. **The complete node program has not run on the board.**
 
 ## Speed, with the real night video (478×850)
 
