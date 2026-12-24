@@ -19,17 +19,21 @@ States: `NOT_STARTED`, `IN_PROGRESS`, `BLOCKED`, `IMPLEMENTED`, `TESTED` (on a l
 | Adjustable glare limits | TESTED | `haze.py`, `evaluate_glare.py` | 7 settings compared; no better default found | Real footage | |
 | Demo ports | TESTED | `run_demo.py`, `run_mobile_demo.py` | Moved from 8000, which another project uses | | |
 | 30-minute memory test | BLOCKED, **NOT COMPLETED** | | Not started on 2026-12-24: the laptop was at 90.2 to 90.9 % memory, and the test stops itself above 90 % | At least 1 GB more free memory | Run `scripts/measure_memory.py --minutes 30` when there is room |
-| Recorded road footage | TESTED on drawn clips | `validate_footage.py`, `FOOTAGE.md` | 16 tests: rotation, uneven frame times, damaged files, labels, originals unchanged | **Real footage** | Owner gives the path |
+| Recorded road footage | TESTED on drawn clips | `validate_footage.py`, `FOOTAGE_VALIDATION.md` | 16 tests: rotation, uneven frame times, damaged files, labels, originals unchanged | **Real footage** | Owner gives the path |
 | Camera program on the board | TESTED as a rehearsal on the laptop | `run_phone.py --board`, `scripts/board/` | 6 of 6 with the board's folder; SSH part untested | The board | Login |
 | Sensor check, board audit | TESTED / IMPLEMENTED | `check_sensors.py`, `audit.sh` | 6 tests with written files; the audit has not run | The board | Login |
 | Hardware report | IN_PROGRESS | `HARDWARE_VERIFICATION_REPORT.md` | 3 of 12 partly verified, none fully | | Login, phone, charger label |
+| Motorcycle profile and camera calibration | TESTED in simulation | `profile.py`, `calibrate_camera.py`, `profile_report.py`, `motorcycle_profile.yaml` | 21 tests | **All 33 values NOT_MEASURED** | Owner mounts the phone and measures |
+| Curves, slow riding, sideways camera, unmeasured camera | TESTED in simulation | `mobile.py`, `motion.py`, `location.py` | 26 tests | Real rides | Mounted footage |
+| Phone telemetry | TESTED with written files | `telemetry.py` | Included above | No app sends motion sensors live | Choose a recording app |
+| Start by itself on the board | NOT_STARTED | | | | After the login works |
 | Reach the board | BLOCKED | | No USB connection; SSH refuses without password or key | | Owner installs a key |
 
 ## Final checks on 2026-12-24, laptop, simulated input
 
 | Check | Passed | Failed | Skipped |
 |---|---|---|---|
-| Python | 668 | 0 | 192, run separately on PostgreSQL: all passed |
+| Python | 721 | 0 | 192, run separately on PostgreSQL: all passed |
 | JavaScript | 30 | 0 | 0 |
 | Browser, SQLite | 38 | 0 | 0 |
 | Demo, motorcycle demo, phone rehearsal, integration ride | 8, 8, 6, 15 | 0 | 0 |

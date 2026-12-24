@@ -17,6 +17,8 @@ AVYUKT is a software demonstrator. It does not replace road signs, traffic rules
 - Rain, dust, haze, or smoke can look like fog. At night the daytime reference does not apply and output becomes `UNKNOWN`.
 - **Glare, motorcycle camera:** a large glow from lamps or a low sun gives `UNKNOWN`. In 80 drawn clear-weather glare pictures, 5 were still called `SEVERE` and 14 `REDUCED`. In real fog the same glow hides the fog: 16 of 30 drawn pictures were still `SEVERE`, 29 of 30 without this check. Real glare is untested.
 - In dense fog, a white vehicle about 8 m ahead hides most of the road, and the result is `REDUCED` instead of `SEVERE`.
+- **Curves, motorcycle camera:** stopped vehicles are not reported while the bike turns (above 0.14 g sideways). The GPS notices a curve about a second late.
+- **Unmeasured camera:** hazards stay unconfirmed, and riders see them without a full alert.
 - Fog forming within seconds can resemble a covered/low-detail lens and report `UNKNOWN`.
 
 ## Stationary Obstructions

@@ -9,6 +9,7 @@ import numpy as np
 import pytest
 
 from avyukt_edge.detection import Detection
+from run_demo import ROOT
 from validate_footage import main, read_labels, score_obstructions, score_visibility
 
 
@@ -193,3 +194,45 @@ def test_wrong_labels_are_refused(tmp_path, row):
     path.write_text("video,start_s,end_s,kind,value\n" + row + "\n")
     with pytest.raises(ValueError, match="line 2"):
         read_labels(path)
+
+
+def test_passenger_footage_is_kept_apart_from_mounted_footage(tmp_path):
+    video = clip(tmp_path / "a.mp4")
+    _, metrics, text = run(tmp_path, video, extra=["--mount", "passenger"])
+    assert metrics["mount"] == "passenger" and metrics["camera_measured"] is False
+    assert "says nothing about the camera on the motorcycle" in text
+    profile = str(ROOT / "config" / "motorcycle_profile.yaml")
+    assert main([str(video), "--reports", str(tmp_path / "reports"), "--output",
+                 str(tmp_path / "out"), "--mount", "motorcycle", "--profile", profile],
+                SeesOneCar()) == 0
+    folder = tmp_path / "reports" / "motorcycle_mounted"
+    mounted = json.loads((folder / "raw_footage_metrics.json").read_text())
+    assert mounted["mount"] == "motorcycle" and mounted["camera_measured"] is False
+    assert "NOT_MEASURED" in (folder / "raw_footage_validation.md").read_text(encoding="utf-8")
+    assert json.loads((tmp_path / "reports" / "raw_footage_metrics.json").read_text()) == metrics
+
+
+@pytest.mark.parametrize("extra", [
+    ["--mount", "motorcycle"],  # needs the profile
+    ["--mount", "passenger", "--profile", "x.yaml"],  # which is not about a passenger
+    ["--mount", "motorcycle", "--camera", "fixed"], ["--telemetry", "x", "--location", "y"],
+])
+def test_combinations_that_make_no_sense_are_refused(tmp_path, extra):
+    with pytest.raises(SystemExit):
+        run(tmp_path, clip(tmp_path / "a.mp4"), extra=extra)
+
+
+def test_telemetry_gives_speed_and_is_described_without_positions(tmp_path):
+    rows = [{"kind": "gps", "t": 7 + k, "latitude": 12.3456, "longitude": 77.6543, "accuracy_m": 4,
+             "speed_mps": 14, "heading_deg": 90} for k in range(4)]
+    path = tmp_path / "ride.jsonl"
+    path.write_text("\n".join(map(json.dumps, rows)))
+    _, metrics, text = run(tmp_path, clip(tmp_path / "a.mp4"), extra=[
+        "--telemetry", str(path), "--video-starts-at", "7"])
+    [one] = metrics["videos"]
+    assert "NO_SPEED" not in one["motion_reasons"] and metrics["speed_available"] is True
+    assert one["telemetry"]["counts"] == {"gps": 4}
+    assert one["camera_motion"]["measured_share"] >= 0
+    assert "MOVING" in one["decisions"]  # it keeps its size while the bike rides on
+    everything = text + json.dumps(metrics) + (tmp_path / "out" / "a-frames.jsonl").read_text()
+    assert "12.34" not in everything and "77.65" not in everything

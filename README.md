@@ -341,7 +341,7 @@ To copy an existing SQLite file into any PostgreSQL database, set `AVYUKT_DATABA
 
 ---
 
-For a guided demonstration see [`docs/DEMO_GUIDE.md`](docs/DEMO_GUIDE.md), for a phone [`docs/PHONE_SETUP.md`](docs/PHONE_SETUP.md), for recorded road videos [`docs/FOOTAGE.md`](docs/FOOTAGE.md). What works on hardware is in [`docs/HARDWARE_VERIFICATION_REPORT.md`](docs/HARDWARE_VERIFICATION_REPORT.md).
+For a guided demonstration see [`docs/DEMO_GUIDE.md`](docs/DEMO_GUIDE.md), for a phone [`docs/PHONE_SETUP.md`](docs/PHONE_SETUP.md), for recorded road videos [`docs/FOOTAGE_VALIDATION.md`](docs/FOOTAGE_VALIDATION.md). The planned installation is in [`docs/MOTORCYCLE_DEPLOYMENT_SPEC.md`](docs/MOTORCYCLE_DEPLOYMENT_SPEC.md). What works on hardware is in [`docs/HARDWARE_VERIFICATION_REPORT.md`](docs/HARDWARE_VERIFICATION_REPORT.md).
 
 ## 12. How to Run the Edge / Video Processing Pipeline
 
@@ -445,6 +445,7 @@ Logs are one JSON object per line. Set `AVYUKT_LOG_FORMAT=text` for short termin
 | `label` | Human-readable label shown in the operations console |
 | `mode` | `roadside` (fixed camera, default) or `mobile` (motorcycle). A mobile node refuses fixed-camera settings such as position, lane polygon and visibility reference. See `config/mobile.example.json` |
 | `camera` | Mobile only: `hfov_deg` (horizontal view), `height_m` (above the road) and `horizon` (its height in the picture, 0 is the top). The horizon must be right to about 0.01 |
+| `camera_measured` | Mobile only: `false` keeps every hazard unconfirmed, because the camera's place was not measured |
 | `haze` | Mobile only: limits for fog and glare, see [`docs/PHONE_SETUP.md`](docs/PHONE_SETUP.md) |
 | `location_file` | Mobile only: JSON file with the phone's latest position, speed and heading. Without it, stopped vehicles are never reported |
 | `queue_file` | File that keeps unsent events through a restart or power cut. Without it they are in memory only |

@@ -45,7 +45,7 @@ Without a position, fog is still judged, but stopped vehicles are never reported
 
 ## 4. Mounting
 
-`--height` is the camera's height above the road in metres, `--horizon` where the horizon is in the picture (0 top, 1 bottom), `--hfov` the horizontal angle of view. Wrong values give wrong distances.
+`--height` is the camera's height above the road in metres, `--horizon` where the horizon is in the picture (0 top, 1 bottom), `--hfov` the horizontal angle of view. Wrong values give wrong distances, and unless they come from a measured profile (`--profile config/motorcycle_profile.yaml`), every hazard stays unconfirmed. See [CAMERA_CALIBRATION.md](./CAMERA_CALIBRATION.md).
 
 **Safe tests only:** point the camera at road footage on a screen, or stand still in a private place. Such a test shows that the parts work together. It does not measure accuracy, and distances from a screen are meaningless.
 

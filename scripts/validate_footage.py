@@ -1,14 +1,16 @@
 """Run recorded road footage through AVYUKT and report what it saw.
 
     python scripts/validate_footage.py D:\\ride.mp4                      # camera on a moving bike
-    python scripts/validate_footage.py D:\\ride.mp4 --location ride.json # with speed and position
+    python scripts/validate_footage.py D:\\ride.mp4 --mount passenger   # held by a passenger
+    python scripts/validate_footage.py D:\\ride.mp4 --mount motorcycle \\
+        --profile config/motorcycle_profile.yaml --telemetry ride.jsonl
     python scripts/validate_footage.py D:\\road.mp4 --camera fixed       # camera that stands still
     python scripts/validate_footage.py D:\\ride.mp4 --labels labels.csv  # compare with the truth
 
 This is an offline replay on this computer with the program's normal settings. The
 originals are only read. Reports go to reports/, annotated videos and frame logs to
 clips/footage/, which Git ignores because footage can show people and number plates.
-docs/FOOTAGE.md explains the labels and the results.
+docs/FOOTAGE_VALIDATION.md explains the labels and the results.
 """
 
 import argparse
@@ -35,10 +37,21 @@ from avyukt_edge.detection import YoloxDetector  # noqa: E402
 from avyukt_edge.location import RecordedLocation  # noqa: E402
 from avyukt_edge.mobile import MobilePipeline  # noqa: E402
 from avyukt_edge.node import NodeConfig, Pipeline  # noqa: E402
+from avyukt_edge.profile import ProfileError, load  # noqa: E402
+from avyukt_edge.telemetry import Telemetry  # noqa: E402
 from avyukt_edge.visibility import VisibilityReference  # noqa: E402
 
 SCENARIOS = ("normal_daytime", "heavy_traffic", "parked_vehicles", "stationary_obstruction",
              "shadows", "sun_or_glare", "low_light", "motion_blur", "reduced_visibility")
+MOUNTS = {
+    "not_stated": "Nobody stated how the camera was held.",
+    "passenger": "The phone was held by a passenger. This is an early visual check. It says "
+                 "nothing about the camera on the motorcycle: height, direction and vibration "
+                 "are different.",
+    "motorcycle": "The phone was fixed to the motorcycle.",
+    "stand": "The camera stood still.",
+    "drawn": "SIMULATED: the pictures are drawn.",
+}
 CLASSES = ("CLEAR", "REDUCED", "SEVERE", "UNKNOWN")
 REPORTS = ("raw_footage_validation.md", "raw_footage_metrics.json", "event_timeline.csv")
 # Two events of one kind and label this close together are worth a look by a person.
@@ -121,8 +134,12 @@ def build(args, detector, publish):
     config = NodeConfig(
         node_id="REPLAY", latitude=None, longitude=None, backend_url="http://unused",
         mode="mobile", sample_fps=args.fps,
-        camera={"hfov_deg": args.hfov, "height_m": args.height, "horizon": args.horizon})
-    location = RecordedLocation(args.location) if args.location else None
+        camera=args.geometry, camera_measured=args.camera_measured)
+    location = None
+    if args.telemetry:
+        location = Telemetry(args.telemetry, args.video_starts_at)
+    elif args.location:
+        location = RecordedLocation(args.location)
     return MobilePipeline(config, publish, detector, location)
 
 
@@ -131,11 +148,12 @@ def seen_objects(pipeline):
     if isinstance(pipeline, MobilePipeline):
         return [{"id": t.id, "label": t.label, "box": t.box, "motion": s.motion.value,
                  "reason": s.reason, "range_m": s.range_m and round(s.range_m, 1),
-                 "in_path": s.in_path, "stationary": s.motion.value == "STATIONARY"}
+                 "in_path": s.in_path, "decision": pipeline.decision(t, s)}
                 for t, s in pipeline.sightings]
     return [{"id": o.key[:8], "label": o.label, "box": o.box, "motion": o.stage.value,
              "reason": " ".join(o.reasons), "stationary_s": round(o.stationary_s, 1),
-             "stationary": True} for o in pipeline.obstructions]
+             "decision": "CONFIRMED_OBSTRUCTION" if o.stage.value == "CONFIRMED"
+             else "STATIONARY_CANDIDATE"} for o in pipeline.obstructions]
 
 
 def draw(image, record, objects, detections):
@@ -153,9 +171,11 @@ def draw(image, record, objects, detections):
         text(f"{d.label} {d.score:.2f}", x1, y1 - 5, (255, 255, 255))
     for o in objects:
         x1, y1, x2, y2 = map(int, o["box"])
-        if o["stationary"]:
+        if o["decision"] == "CONFIRMED_OBSTRUCTION":
             cv2.rectangle(image, (x1, y1), (x2, y2), (0, 0, 255), 3)
-        text(f"#{o['id']} {o['motion']}", x1, y2 + 15, (0, 200, 255))
+        elif o["decision"].startswith("STATIONARY"):
+            cv2.rectangle(image, (x1, y1), (x2, y2), (0, 200, 255), 2)
+        text(f"#{o['id']} {o['decision']}", x1, y2 + 15, (0, 200, 255))
     colour = {"CLEAR": (0, 255, 0), "REDUCED": (0, 200, 255), "SEVERE": (0, 0, 255)}.get(
         record["visibility"], (200, 200, 200))
     text(f"{record['t']:.1f}s  visibility {record['visibility']} {record['visibility_reason']}",
@@ -203,6 +223,7 @@ def process(path, args, detector):
     cap.release()
 
     sent, rows, records, latencies, scores = [], [], [], [], {}
+    shakes, rolls = [], []
     known = set()
     pipeline = build(args, detector, sent.append)
     start = datetime(2000, 1, 1, tzinfo=timezone.utc)  # only differences matter
@@ -219,6 +240,9 @@ def process(path, args, detector):
             pipeline.process(frame, health)
             took = (time.perf_counter() - began) * 1000
             latencies.append(took)
+            if (shake := getattr(pipeline, "shake", None)) and shake.measured:
+                shakes.append(abs(shake.offset_px))
+                rolls.append(abs(shake.rolled_deg))
             detections = [d for d in detector.latest if d.score >= args.min_score]
             objects = seen_objects(pipeline)
             result = pipeline.visibility
@@ -282,6 +306,12 @@ def process(path, args, detector):
         "detections": {k: spread(v) for k, v in sorted(scores.items())},
         "motion_reasons": dict(Counter(o["reason"] for r in records for o in r["objects"]
                                        if o["reason"])),
+        "decisions": dict(Counter(o["decision"] for r in records for o in r["objects"])),
+        "camera_motion": None if args.camera == "fixed" else {
+            "measured_share": round(len(shakes) / len(records), 2),
+            "horizon_shift_px": spread(shakes), "roll_between_frames_deg": spread(rolls),
+            "sharpness": spread([r["sharpness"] for r in records if r["sharpness"] is not None])},
+        "telemetry": Telemetry(args.telemetry).summary() if args.telemetry else None,
         "events": dict(Counter(r["event_type"] for r in firsts)),
         "event_updates": len(rows) - len(firsts), "possible_duplicates": close,
         "processing_ms": spread(latencies),
@@ -348,7 +378,7 @@ def problems(args, summaries):
         if missing:
             found.append((f"{name}: {missing} sightings could not be judged without speed, so no "
                           "stopped vehicle can be reported", "Record the position with the video "
-                          "and pass --location, or use --camera fixed if the camera stood still"))
+                          "and pass --telemetry, or use --camera fixed if the camera stood still"))
         unknown = v["visibility"].get("UNKNOWN", 0)
         if unknown > 0.2 * v["frames_analysed"]:
             found.append((f"{name}: visibility UNKNOWN in {unknown} of {v['frames_analysed']} "
@@ -363,6 +393,14 @@ def problems(args, summaries):
     return found
 
 
+def describe(motion):
+    if not motion or not motion["horizon_shift_px"]:
+        return "not measured"
+    return (f"measured in {motion['measured_share']:.0%} of frames; horizon shift P95 "
+            f"{motion['horizon_shift_px']['p95']:.1f} px, roll between frames P95 "
+            f"{motion['roll_between_frames_deg']['p95']:.1f}°")
+
+
 def show(counts):
     return ", ".join(f"{k} {v}" for k, v in counts.items()) or "none"
 
@@ -374,11 +412,17 @@ def write_report(path, args, metrics, found):
         "test of the UNO Q, the phone's stream or a ride.",
         f"- **Camera:** {args.camera}. **Pictures a second:** {args.fps:g}. **Detector:** "
         f"{metrics['detector']}, smallest score counted {args.min_score}. Normal settings, "
-        "nothing was tuned to this footage."]
+        "nothing was tuned to this footage.", f"- **Mounting:** {MOUNTS[args.mount]}"]
     if args.camera == "moving":
-        lines.append(f"- **Camera position assumed:** {args.height} m high, {args.hfov:g}° wide, "
-                     f"horizon at {args.horizon}. Speed: "
-                     f"{'recorded' if args.location else 'not available'}.")
+        place = ", ".join(f"{k} {v:g}" for k, v in args.geometry.items())
+        lines.append(f"- **Camera place, {'measured' if args.camera_measured else 'ASSUMED'}:** "
+                     f"{place}. Speed: "
+                     f"{'recorded' if metrics['speed_available'] else 'not available'}.")
+        if not args.camera_measured:
+            lines.append("- Because the place was not measured, distances are doubtful and every "
+                         "hazard stays a *candidate*.")
+        if args.open_points:
+            lines.append(f"- Open in the profile: {'; '.join(args.open_points)}.")
     lines += ["- Everything below is **program output** unless it says *label*.", "", "## Videos"]
     for v in metrics["videos"]:
         lines += ["", f"### {v['video']}: {v['status']}", ""]
@@ -395,7 +439,10 @@ def write_report(path, args, metrics, found):
             f"| Visibility | {show(v['visibility'])} |",
             f"| Events | {show(v['events'])}; {v['event_updates']} updates, "
             f"{v['possible_duplicates']} possible duplicates |",
-            f"| Decisions about objects | {show(v['motion_reasons'])} |",
+            f"| Decisions, once per object and frame | {show(v['decisions'])} |",
+            f"| Reasons | {show(v['motion_reasons'])} |",
+            f"| Camera movement | {describe(v['camera_motion'])} |",
+            f"| Telemetry | {show(v['telemetry']['counts']) if v['telemetry'] else 'none'} |",
             f"| Processing | {ms['mean']:.1f} ms mean, {ms['median']:.1f} median, "
             f"{ms['p95']:.1f} P95; {v['processing_fps']} pictures a second |",
             f"| CPU, memory | {v['cpu_percent_of_one_core']} % of one core, "
@@ -443,9 +490,15 @@ def main(argv=None, detector=None) -> int:
     parser.add_argument("videos", nargs="+", type=Path)
     parser.add_argument("--camera", choices=("moving", "fixed"), default="moving")
     parser.add_argument("--fps", type=float, default=5, help="pictures analysed a second")
-    parser.add_argument("--location", type=Path, help="recorded positions of one moving video")
+    parser.add_argument("--mount", choices=MOUNTS, default="not_stated",
+                        help="how the phone was held")
+    parser.add_argument("--profile", type=Path, help="motorcycle profile, for --mount motorcycle")
+    parser.add_argument("--telemetry", type=Path, help="the phone's sensors, one moving video")
+    parser.add_argument("--video-starts-at", type=float, default=0.0,
+                        help='telemetry time "t" at the first frame')
+    parser.add_argument("--location", type=Path, help="positions only, one moving video")
     parser.add_argument("--reference", type=Path, help="clear-weather reference, fixed camera")
-    parser.add_argument("--labels", type=Path, help="CSV made by a person, see docs/FOOTAGE.md")
+    parser.add_argument("--labels", type=Path, help="CSV made by a person, see docs/FOOTAGE_VALIDATION.md")
     parser.add_argument("--hfov", type=float, default=65)
     parser.add_argument("--height", type=float, default=1.2)
     parser.add_argument("--horizon", type=float, default=0.42)
@@ -453,8 +506,26 @@ def main(argv=None, detector=None) -> int:
     parser.add_argument("--output", type=Path, default=ROOT / "clips" / "footage")
     args = parser.parse_args(argv)
     args.min_score = 0.35  # weaker detections only help to follow an object
-    if args.location and (len(args.videos) != 1 or args.camera == "fixed"):
-        parser.error("--location belongs to one video of a moving camera")
+    if args.location and args.telemetry:
+        parser.error("use --telemetry or --location, not both")
+    if (args.location or args.telemetry) and (len(args.videos) != 1 or args.camera == "fixed"):
+        parser.error("--telemetry and --location belong to one video of a moving camera")
+    if (args.mount == "motorcycle") != bool(args.profile):
+        parser.error("--mount motorcycle and --profile belong together")
+    if args.camera == "fixed" and args.mount not in ("not_stated", "stand", "drawn"):
+        parser.error("a camera on a motorcycle or with a passenger is not fixed")
+    args.geometry = {"hfov_deg": args.hfov, "height_m": args.height, "horizon": args.horizon}
+    args.camera_measured, args.open_points = False, []
+    if args.mount == "drawn":
+        args.camera_measured = True  # the drawing's own values are exact
+    if args.profile:
+        try:
+            measured, args.camera_measured, args.open_points = load(args.profile).camera()
+        except (OSError, ProfileError) as error:
+            parser.error(f"profile: {error}")
+        args.geometry |= measured
+        # Kept apart, so that nobody takes a passenger's video for a test of the real mount.
+        args.reports, args.output = (p / "motorcycle_mounted" for p in (args.reports, args.output))
     if args.reference and args.camera == "moving":
         parser.error("--reference is for a fixed camera")
     if not 0 < args.fps <= 30:
@@ -492,7 +563,10 @@ def main(argv=None, detector=None) -> int:
     found = problems(args, summaries)
     metrics = {"kind": "offline replay", "created": now.isoformat(timespec="seconds"),
                "camera": args.camera, "sample_fps": args.fps, "detector": detector.version,
-               "speed_available": bool(args.location), "videos": summaries,
+               "speed_available": bool(args.location) or any(
+                   (v.get("telemetry") or {}).get("speed_rows") for v in summaries),
+               "mount": args.mount, "camera_place": args.geometry,
+               "camera_measured": args.camera_measured, "videos": summaries,
                "ground_truth": truth, "scenarios": scenarios,
                "problems": [{"seen": a, "do": b} for a, b in found]}
     (args.reports / REPORTS[1]).write_text(json.dumps(metrics, indent=2), encoding="utf-8")
