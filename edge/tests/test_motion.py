@@ -126,3 +126,35 @@ def test_sighting_reports_why_it_is_undecided():
     [track] = Tracker().update([Detection("car", 0.9, (300, 140, 340, 175))], 0)
     result = Judge(GEOMETRY).update(track, 0.0, (W, H))
     assert isinstance(result, Sighting) and result.reason == "FEW_SAMPLES"
+
+
+# A vehicle's height is not known, and the detector mixes up cars and trucks.
+@pytest.mark.parametrize("label, height", [
+    ("car", 1.85), ("car", 2.3), ("truck", 1.5), ("truck", 2.2), ("truck", 3.8)])
+def test_stopped_vehicle_of_unusual_height_is_found(label, height):
+    for seed in range(4):
+        road = Road(14, [Thing(60, label=label, height=height)], shake_deg=0.3, seed=seed)
+        assert Motion.STATIONARY in kinds(ride(road, seed=seed))
+
+
+@pytest.mark.parametrize("label, height", [("car", 1.85), ("car", 2.3), ("truck", 3.8)])
+def test_tall_oncoming_vehicle_is_rarely_called_stationary(label, height):
+    wrong = 0
+    for seed in range(20):
+        road = Road(14, [Thing(80, -8, label=label, height=height)], shake_deg=0.3, seed=seed)
+        wrong += Motion.STATIONARY in kinds(ride(road, seed=seed))
+    assert wrong <= 2
+
+
+def test_measured_shake_is_removed_from_the_road_contact():
+    """The same box, once level and once with the horizon known to be 10 px lower."""
+    ranges = []
+    for shift in (0, 10):
+        judge, tracker = Judge(GEOMETRY), Tracker()
+        road = Road(14, [Thing(60)])
+        for t in np.arange(0, 3, 0.2):
+            box = np.array(road.box(road.things[0], t)) + [0, shift, 0, shift]
+            [track] = tracker.update([Detection("car", 0.9, tuple(box))], t)
+            result = judge.update(track, 14 * t, (W, H), horizon_offset_px=shift)
+        ranges.append(result.range_m)
+    assert ranges[0] == pytest.approx(ranges[1])

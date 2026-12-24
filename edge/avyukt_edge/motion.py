@@ -4,9 +4,11 @@ Plot the object's distance against the distance the bike has travelled. A
 stationary object gives a slope of -1, one keeping pace gives 0, an oncoming one
 gives less than -1. Braking and accelerating need no special treatment.
 
-Distance comes from the object's height in the picture and the usual height of
-such an object. Unlike the point where it meets the road, that does not change
-when the bike pitches. docs/VISION_EVALUATION.md compares the two.
+Distance needs two clues. The object's height in the picture shows how the
+distance changes and is steady when the bike pitches, but the real height is not
+known. The point where it meets the road gives the scale, but jumps about when the
+bike pitches, so it is averaged over the whole track. Either clue alone fails;
+docs/VISION_EVALUATION.md has the comparison.
 """
 
 from collections import deque
@@ -16,10 +18,9 @@ from enum import Enum
 import cv2
 import numpy as np
 
-# Typical heights in metres, and how far real ones may differ (as a fraction).
+# Typical heights in metres. Only a starting point: the road contact corrects them.
 HEIGHTS = {
-    "car": (1.55, 0.2), "truck": (3.0, 0.35), "bus": (3.1, 0.2),
-    "motorcycle": (1.45, 0.25), "bicycle": (1.5, 0.25), "person": (1.65, 0.15),
+    "car": 1.55, "truck": 3.0, "bus": 3.1, "motorcycle": 1.45, "bicycle": 1.5, "person": 1.65,
 }
 
 
@@ -64,7 +65,7 @@ class JudgeConfig:
     min_samples: int = 4
     min_travel_m: float = 8.0
     max_range_m: float = 60.0
-    tolerance: float = 0.3  # allowed difference from a slope of -1
+    tolerance: float = 0.3  # allowed difference from a slope of -1, error included
     max_error: float = 0.15
     # Half the lane, less the overlap an object needs before it matters.
     path_half_width_m: float = 1.25
@@ -80,55 +81,77 @@ class _Sample:
     across_m: float
     half_width_m: float
     metres_per_pixel: float
+    below_horizon_px: float  # where the object meets the road
+    expected_below_px: float  # the same, if it had the typical height
 
 
 class Judge:
     def __init__(self, geometry: CameraGeometry, config: JudgeConfig | None = None):
         self._geometry, self._cfg = geometry, config or JudgeConfig()
         self._samples: dict[int, deque] = {}
+        self._contacts: dict[int, deque] = {}
 
     def reset(self):
         self._samples.clear()
+        self._contacts.clear()
 
     def forget_all_but(self, track_ids) -> None:
         self._samples = {k: v for k, v in self._samples.items() if k in track_ids}
+        self._contacts = {k: v for k, v in self._contacts.items() if k in track_ids}
 
-    def update(self, track, travelled: float | None, size) -> Sighting:
+    def update(self, track, travelled: float | None, size, horizon_offset_px=0.0) -> Sighting:
         """travelled is the bike's distance in metres, or None if speed is unknown."""
         cfg = self._cfg
         if travelled is None:
             self._samples.pop(track.id, None)
             return Sighting(Motion.UNKNOWN, "NO_SPEED")
         samples = self._samples.setdefault(track.id, deque())
-        sample = self._measure(track, travelled, size)
+        # A vehicle's real size does not change, so contacts outlive the window.
+        contacts = self._contacts.setdefault(track.id, deque(maxlen=60))
+        sample = self._measure(track, travelled, size, horizon_offset_px)
         if sample:
             samples.append(sample)
+            contacts.append((sample.below_horizon_px, sample.expected_below_px))
         while samples and track.last_seen - samples[0].time > cfg.window_s:
             samples.popleft()
         if len(samples) < cfg.min_samples:
             return Sighting(Motion.UNKNOWN, "FEW_SAMPLES", len(samples))
         if samples[-1].travelled - samples[0].travelled < cfg.min_travel_m:
             return Sighting(Motion.UNKNOWN, "BIKE_TOO_SLOW", len(samples))
-        return self._decide(samples)
+        return self._decide(samples, *self._scale(contacts))
 
-    def _measure(self, track, travelled, size):
+    @staticmethod
+    def _scale(contacts):
+        """(real size compared with the typical one, its relative error)."""
+        below, expected = np.array(contacts).T
+        total = np.sum(expected**2)
+        ratio = np.sum(below * expected) / total
+        if ratio < 0.3:
+            return 1.0, 1.0  # not on the road: no usable scale
+        spread = np.sum((below - ratio * expected) ** 2) / (len(below) - 1)
+        return float(1 / ratio), float(np.sqrt(spread / total) / ratio)
+
+    def _measure(self, track, travelled, size, horizon_offset_px):
         cfg, (width, height) = self._cfg, size
         x1, y1, x2, y2 = track.box
         if (track.label not in HEIGHTS or y2 - y1 < 4 or min(x1, y1) < cfg.edge_px
                 or x2 > width - cfg.edge_px or y2 > height - cfg.edge_px):
             return None  # a box cut by the edge has the wrong size
         focal = self._geometry.focal_px(width)
-        range_m = focal * HEIGHTS[track.label][0] / (y2 - y1)
+        range_m = focal * HEIGHTS[track.label] / (y2 - y1)
         if range_m > cfg.max_range_m:
             return None
         return _Sample(track.last_seen, travelled, range_m,
                        ((x1 + x2) / 2 - width / 2) / focal * range_m,
-                       (x2 - x1) / 2 / focal * range_m, range_m / (y2 - y1))
+                       (x2 - x1) / 2 / focal * range_m, range_m / (y2 - y1),
+                       y2 - self._geometry.horizon * height - horizon_offset_px,
+                       focal * self._geometry.height_m / range_m)
 
-    def _decide(self, samples) -> Sighting:
+    def _decide(self, samples, scale, scale_error) -> Sighting:
         cfg = self._cfg
         s, z, across, half = np.array(
             [(a.travelled, a.range_m, a.across_m, a.half_width_m) for a in samples]).T
+        z, across, half = z * scale, across * scale, half * scale
         # One pixel changes the distance by an amount that grows with its square.
         # The second pass weights by the fitted distance, not the noisy one.
         expected = z
@@ -141,16 +164,16 @@ class Judge:
         variance = np.sum(weight * (z - expected) ** 2) / (len(s) - 2)
         # A few lucky samples can agree by chance, so never claim to be more
         # accurate than the detector's boxes allow.
-        per_pixel = np.array([a.metres_per_pixel for a in samples]) / z**2
+        per_pixel = scale * np.array([a.metres_per_pixel for a in samples]) / z**2
         variance = max(variance, (cfg.box_error_px * per_pixel.mean()) ** 2)
-        error = float(np.sqrt(variance / spread))
+        error = float(np.hypot(np.sqrt(variance / spread), slope * scale_error))
         range_now = float(max(mean_z + slope * (s[-1] - mean_s), 0.0))
         middle = float(np.average(across, weights=weight))
         gap = abs(middle) - float(np.average(half, weights=weight))
         closing = float(-slope)
         if error > cfg.max_error:
             motion, reason = Motion.UNKNOWN, "NOISY"
-        elif abs(closing - 1) <= cfg.tolerance:
+        elif abs(closing - 1) + error <= cfg.tolerance:
             motion, reason = Motion.STATIONARY, "CLOSES_AT_BIKE_SPEED"
         elif abs(closing - 1) >= 1.4 * cfg.tolerance:
             motion, reason = Motion.MOVING, "MOVES_ON_ITS_OWN"

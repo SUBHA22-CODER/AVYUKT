@@ -29,7 +29,7 @@ _POOR = (VisibilityClass.REDUCED, VisibilityClass.SEVERE)
 class MobileConfig:
     obstruction_ttl_s: float = 600.0
     visibility_ttl_s: float = 300.0
-    # Agreeing decisions needed, so one lucky fit is not enough.
+    # Agreeing decisions needed in a row, so one lucky fit is not enough.
     confirmations: int = 2
     visibility_confirm_s: float = 5.0
     # While fog lasts, report it again after this distance.
@@ -138,13 +138,13 @@ class MobilePipeline:
         size = (image.shape[1], image.shape[0])
         tracks = self._tracker.update(self._detector.detect(image), clock)
         self._judge.forget_all_but({t.id for t in tracks})
-        seen = [(t, self._judge.update(t, travelled, size))
+        seen = [(t, self._judge.update(t, travelled, size, self._shake.offset_px))
                 for t in tracks if t.last_seen == clock]
         self.obstructions = [(t, s) for t, s in seen if s.motion is Motion.STATIONARY]
         for track, sighting in seen:
             if sighting.motion is Motion.STATIONARY:
                 self._agreed[track.id] += 1
-            elif sighting.motion is Motion.MOVING:
+            else:
                 self._agreed[track.id] = 0
         queue = sum(t.label in VEHICLES for t, _ in self.obstructions) >= self._cfg.queue_size
         for track, sighting in self.obstructions:
