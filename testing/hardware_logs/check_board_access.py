@@ -71,7 +71,8 @@ def main():
          f"arduino@{board}", "sh -s"], input=(ROOT / "scripts/board/audit.sh").read_bytes(),
         capture_output=True)
     if login.returncode:
-        print("RESULT: BLOCKED, login refused:", login.stderr.decode()[-200:].replace(board, "BOARD"))
+        reason = login.stderr.decode("utf-8", "replace")[-200:].replace(board, "BOARD")
+        print("RESULT: BLOCKED, login refused:", reason)
         return 1
     print(login.stdout.decode("utf-8", "replace").replace(board, "BOARD"))
     print("RESULT: login works")
