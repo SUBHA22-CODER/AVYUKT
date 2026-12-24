@@ -166,3 +166,54 @@ def test_same_vehicle_followed_again_after_a_loss_is_not_reported_twice():
     ride.pipeline._tracker.reset()  # as after a short camera interruption
     ride(1.6)
     assert (first, len(ride.sent)) == (1, 1)
+
+
+# --- GPS lost and found again ------------------------------------------------
+
+def test_vehicle_is_found_after_the_gps_returns():
+    ride = Ride(Road(14, [Thing(150)]))
+    ride(2)
+    ride.gps = False
+    assert ride(3) == [] and ride.pipeline.location_state == "MISSING"
+    ride.gps = True
+    [event] = ride(5.7)
+    assert ride.pipeline.location_state == "OK"
+    assert event["location_quality"] == "ESTIMATED"
+    assert (event["latitude"] - 22.5) / METRE == pytest.approx(150, abs=25)
+
+
+def test_fog_first_seen_without_gps_is_placed_once_the_gps_returns():
+    """An event without a position warns nobody."""
+    ride = Ride(Road(14, fog=0.06), fps=2)
+    ride.gps = False
+    ride(10)
+    ride.gps = True
+    lost, placed = ride(6)
+    assert (lost["location_quality"], placed["location_quality"]) == ("UNKNOWN", "NODE_POSITION")
+
+
+def test_location_state_covers_every_case():
+    ride = Ride(Road(14))
+    assert ride.pipeline.location_state == "UNKNOWN"  # nothing read yet
+    ride(0.4)
+    assert ride.pipeline.location_state == "OK"
+    ride.problem, ride.gps = "STALE", False
+    ride(0.4)
+    assert ride.pipeline.location_state == "STALE"
+    ride(0.4, BROKEN)
+    assert ride.pipeline.location_state == "UNKNOWN"
+    assert MobilePipeline(CONFIG, print).location_state == "NOT_CONFIGURED"
+
+
+def test_restarted_odometer_does_not_mix_with_older_distances():
+    from avyukt_edge.motion import CameraGeometry, Judge, Motion
+    from avyukt_edge.tracking import Track
+    judge = Judge(CameraGeometry(HFOV_DEG, CAMERA_HEIGHT, HORIZON))
+    road = Road(14, [Thing(45)])
+    for step, travelled in enumerate((20, 22.8, 25.6, 28.4, 0, 2.8)):
+        if step == 4:
+            judge.forget_distances()
+        track = Track(1, road.box(road.things[0], step / 5), 0.8, 0, step / 5)
+        track.labels["car"] = 1
+        sighting = judge.update(track, travelled, (640, 360))
+    assert (sighting.motion, sighting.samples) == (Motion.UNKNOWN, 2)

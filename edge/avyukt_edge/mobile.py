@@ -53,13 +53,15 @@ class MobilePipeline:
         geometry = CameraGeometry(**(config.camera or {}))
         self._tracker, self._judge = Tracker(), Judge(geometry)
         self._shake, self._haze = ShakeEstimator(geometry), HazeAnalyser(geometry)
-        self._odometer = Odometer()
+        self._odometer, self._travelled = Odometer(), 0.0
+        # For the heartbeat. It says how well the position is known, never where.
+        self.location_state = "UNKNOWN" if location else "NOT_CONFIGURED"
         self._connection = None
         self._agreed: Counter = Counter()
         self._reported: set[int] = set()
         self._places = deque(maxlen=50)  # (time, latitude, longitude, state) of events
         self._poor_since = None
-        self._fog_event = None  # (class, time sent, metres since then)
+        self._fog_event = None  # (class, time sent, metres since then, had a position)
         self._latencies = deque(maxlen=200)
         self.visibility = self._haze.interrupted("NO_FRAMES")
         self.obstructions = []
@@ -81,6 +83,24 @@ class MobilePipeline:
         self.obstructions = []
         self._poor_since = None
         self.visibility = self._haze.interrupted(reason)
+        if self._location:
+            self.location_state = "UNKNOWN"
+
+    def _read_location(self, now, clock):
+        """(fix, distance travelled); either may be None."""
+        if self._location is None:
+            return None, None
+        fix = self._location.read(now, clock)
+        speed = fix.speed_mps if fix else None
+        if fix is None:
+            self.location_state = getattr(self._location, "problem", None) or "MISSING"
+        else:
+            self.location_state = "OK" if speed is not None else "NO_SPEED"
+        travelled = self._odometer.update(speed, clock)
+        if travelled is None or travelled < self._travelled:
+            self._judge.forget_distances()
+        self._travelled = travelled or 0.0
+        return fix, travelled
 
     def process(self, frame, health) -> None:
         started = time.perf_counter()
@@ -97,9 +117,8 @@ class MobilePipeline:
             self._interrupt(f"CAMERA_{health.state.value}")
             return
         now, clock = frame.received_at, frame.timestamp
-        fix = self._location.read(now, clock) if self._location else None
+        fix, travelled = self._read_location(now, clock)
         speed = fix.speed_mps if fix else None
-        travelled = self._odometer.update(speed, clock)
         self._shake.update(frame.image, clock)
         self.visibility = self._haze.update(frame.image, clock, self._shake.offset_px)
         self._report_visibility(now, clock, fix, speed)
@@ -124,13 +143,14 @@ class MobilePipeline:
         if clock - self._poor_since < self._cfg.visibility_confirm_s:
             return
         if self._fog_event:
-            label, last, metres = self._fog_event
+            label, last, metres, placed = self._fog_event
             metres += (speed or 0.0) * (clock - last)
-            self._fog_event = (label, clock, metres)
+            self._fog_event = (label, clock, metres, placed)
             sent_recently = metres < self._cfg.visibility_repeat_m
-            if sent_recently and label is result.visibility:
+            # Without a position it warned nobody, so report it again once there is one.
+            if sent_recently and label is result.visibility and (placed or fix is None):
                 return
-        self._fog_event = (result.visibility, clock, 0.0)
+        self._fog_event = (result.visibility, clock, 0.0, fix is not None)
         place = {"location_quality": "UNKNOWN"}
         if fix:
             place = {"latitude": fix.latitude, "longitude": fix.longitude,

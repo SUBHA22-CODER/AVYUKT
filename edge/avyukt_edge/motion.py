@@ -98,6 +98,10 @@ class Judge:
         self._samples.clear()
         self._contacts.clear()
 
+    def forget_distances(self) -> None:
+        """The bike's distance starts again at zero, so older ones cannot be compared."""
+        self._samples.clear()
+
     def forget_all_but(self, track_ids) -> None:
         self._samples = {k: v for k, v in self._samples.items() if k in track_ids}
         self._contacts = {k: v for k, v in self._contacts.items() if k in track_ids}

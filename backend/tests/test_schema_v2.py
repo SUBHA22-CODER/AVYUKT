@@ -123,3 +123,10 @@ def test_same_event_sent_ten_times_is_stored_once(client):
     assert [a.status_code for a in answers] == [201] + [200] * 9
     stored = client.get("/api/v1/events", headers=ADMIN_AUTH).json()["events"]
     assert [e["event_id"] for e in stored] == [ID]
+
+
+@pytest.mark.parametrize("state, status", [("STALE", 200), (None, 200), ("somewhere", 422)])
+def test_heartbeat_says_whether_the_node_knows_its_position(client, state, status):
+    beat = heartbeat(schema_version="2.0", mode="mobile", latitude=None, longitude=None,
+                     location_state=state)
+    assert client.post("/api/v1/nodes/heartbeat", json=beat, headers=AUTH).status_code == status

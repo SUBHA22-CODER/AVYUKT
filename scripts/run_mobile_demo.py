@@ -31,21 +31,22 @@ RIDES = {
 }
 
 
-def record(name):
+def record(name, ride=None, folder=WORK, gps_lost=(0, 0)):
     """Write the clip and the matching positions of one ride north."""
-    latitude, longitude, seconds, options = RIDES[name]
+    latitude, longitude, seconds, options = ride or RIDES[name]
     road = Road(SPEED, shake_deg=0.3, lean_deg=4, cutout=vehicle(), **options)
     clip = cv2.VideoWriter(
-        str(WORK / f"{name}.avi"), cv2.VideoWriter_fourcc(*"MJPG"), FPS, (W, H))
+        str(folder / f"{name}.avi"), cv2.VideoWriter_fourcc(*"MJPG"), FPS, (W, H))
     fixes = []
     for index in range(int(seconds * FPS)):
         t = index / FPS
         clip.write(road.frame(t))
-        fixes.append({"t": t, "latitude": latitude + road.travelled(t) * METRE,
-                      "longitude": longitude, "accuracy_m": 5,
-                      "speed_mps": SPEED, "heading_deg": 0})
+        if not gps_lost[0] <= t < gps_lost[1]:
+            fixes.append({"t": t, "latitude": latitude + road.travelled(t) * METRE,
+                          "longitude": longitude, "accuracy_m": 5,
+                          "speed_mps": SPEED, "heading_deg": 0})
     clip.release()
-    (WORK / f"{name}-location.json").write_text(json.dumps(fixes))
+    (folder / f"{name}-location.json").write_text(json.dumps(fixes))
 
 
 def rider(name, ride, north_m, heading):

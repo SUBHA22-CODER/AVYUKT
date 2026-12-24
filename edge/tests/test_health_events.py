@@ -60,3 +60,22 @@ def test_motorcycle_health_events_have_no_position():
 ])
 def test_which_camera_states_count_as_faults(state, fault):
     assert camera_fault(state) == fault
+
+
+def test_a_long_fault_is_renewed_so_that_it_does_not_expire():
+    events = play(["CAMERA_FROZEN"] * 1500)
+    assert len({e["event_id"] for e in events}) == 1
+    ends = [datetime.fromisoformat(e["expires_at"]) for e in events]
+    starts = [datetime.fromisoformat(e["observed_at"]) for e in events]
+    assert all(start < end for start, end in zip(starts[1:], ends, strict=False))
+    assert len(events) == 5  # every five minutes, not more
+
+
+@pytest.mark.parametrize("state, fault", [
+    ("OK", None), ("NOT_CONFIGURED", None), ("NO_SPEED", None),
+    ("MISSING", "LOCATION_UNAVAILABLE"), ("STALE", "LOCATION_UNAVAILABLE"),
+    ("INVALID", "LOCATION_UNAVAILABLE"), ("JUMPED", "LOCATION_UNAVAILABLE"),
+])
+def test_which_location_states_count_as_faults(state, fault):
+    from avyukt_edge.health_events import location_fault
+    assert location_fault(state) == fault

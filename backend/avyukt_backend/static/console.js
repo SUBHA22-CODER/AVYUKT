@@ -1,3 +1,5 @@
+import { clockText, describeEvent, locationText } from "./console-logic.js";
+
 const REFRESH_MS = 2000;
 const $ = (id) => document.getElementById(id);
 let token = sessionStorage.getItem("avyukt-admin");
@@ -37,6 +39,8 @@ function nodeCard(node) {
     "CPU (100% is one core)": number(node.process_cpu_percent, "%"),
     "Memory": number(node.process_memory_mb, " MB"),
     "Camera reconnects": node.camera_reconnects,
+    "Position": locationText(node),
+    "Clock": clockText(node.clock_offset_s),
     "Events waiting": node.pending_events,
     "Failed / refused / dropped":
       `${node.publish_failures} / ${node.rejected_events} / ${node.discarded_events}`,
@@ -57,12 +61,9 @@ function nodeCard(node) {
 
 function eventRow(event) {
   const row = element("tr");
-  const what = event.event_type === "stationary_obstruction"
-    ? `Stationary ${event.object_label ?? "object"}`
-    : `Visibility ${event.visibility_class}`;
   row.append(
     element("td", event.state, { state: event.state }),
-    element("td", what), element("td", event.node_id ?? "removed"),
+    element("td", describeEvent(event)), element("td", event.node_id ?? "removed"),
     element("td", number(event.confidence, "", 2)),
     element("td", time(event.first_observed_at)), element("td", time(event.observed_at)),
     element("td", event.history.map((s) => `${s.state} ${time(s.at)}`).join(" → ")),

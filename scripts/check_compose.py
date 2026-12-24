@@ -1,16 +1,20 @@
 """Start the Docker setup from nothing and check that it keeps its promises.
 
-    python scripts/check_compose.py      # about a minute, then a pass/fail report
+    python scripts/check_compose.py                  # about three minutes, then a report
+    python scripts/check_compose.py --part outages   # only one part: setup or outages
 
-It uses its own project name, port, keys and data, and removes them afterwards.
+Each part uses its own project name, port, keys and data, and removes them afterwards,
+so both can run at the same time.
 Your normal `docker compose` data is not touched.
 """
 
+import argparse
 import json
 import os
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -26,8 +30,8 @@ from make_env import contents  # noqa: E402
 from avyukt_edge.publisher import HttpTransport, Publisher  # noqa: E402
 from avyukt_edge.queue import EventQueue  # noqa: E402
 
-PORT = 8011
-BASE = f"http://127.0.0.1:{PORT}"
+PORTS = {"setup": 8011, "outages": 8012}
+BASE = ""  # set by main
 RIDER = {"latitude": 22.505, "longitude": 88.30, "accuracy_m": 8, "heading_deg": 180,
          "speed_mps": 14}
 
@@ -81,14 +85,14 @@ def ready():
     return request("GET", "/api/v1/health/ready")[0] == 200
 
 
-def run(env_file, folder):
+def run(part, env_file, folder):
     settings = dict(line.split("=", 1) for line in env_file.read_text().splitlines()[1:])
     admin = settings["AVYUKT_ADMIN_TOKEN"]
     environment = {k: v for k, v in os.environ.items() if not k.startswith("AVYUKT_")}
 
     def compose(*args):
         subprocess.run(
-            ["docker", "compose", "-p", "avyukt-check", "--env-file", str(env_file),
+            ["docker", "compose", "-p", f"avyukt-check-{part}", "--env-file", str(env_file),
              "-f", str(ROOT / "compose.yml"), *args],
             check=True, env=environment, stdout=subprocess.DEVNULL,
             stderr=None if args[0] == "up" else subprocess.DEVNULL)
@@ -97,6 +101,9 @@ def run(env_file, folder):
     try:
         compose("up", "-d", "--build", "--wait")
         checks["starts from nothing and is ready"] = ready()
+        if part == "outages":
+            outages(compose, admin, checks)
+            return report(checks)
 
         key = request("POST", "/api/v1/nodes/register", {"node_id": "BIKE-1"}, admin)[1]["key"]
         send = lambda e: request("POST", "/api/v1/events", e, key)  # noqa: E731
@@ -152,16 +159,105 @@ def run(env_file, folder):
         checks["registered node key survives too"] = send(first)[1].get("result") == "duplicate"
     finally:
         compose("down", "--volumes")
+    return report(checks)
+
+
+class Bike:
+    """The real sender with a disk queue, and made-up events."""
+
+    def __init__(self, name, admin, folder):
+        self.name, self.sent = name, []
+        key = request("POST", "/api/v1/nodes/register", {"node_id": name}, admin)[1]["key"]
+        self.publisher = Publisher(
+            HttpTransport(BASE, key), self.heartbeat, max_backoff_s=3,
+            queue=EventQueue(folder / f"{name}.db"))
+        self.publisher.start()
+
+    def heartbeat(self):
+        return {"schema_version": "2.0", "node_id": self.name, "mode": "mobile",
+                "latitude": None, "longitude": None, "software_version": "check",
+                "sent_at": datetime.now(timezone.utc).isoformat(), "camera_state": "ONLINE"}
+
+    def report(self, count):
+        for _ in range(count):
+            self.sent.append(event(self.name))
+            self.publisher.publish(self.sent[-1])
+            time.sleep(0.1)
+
+
+def outages(compose, admin, checks):
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
+        bikes = [Bike(f"BIKE-{i}", admin, Path(folder)) for i in range(3)]
+
+        def during(count, *actions):
+            """Every bike reports events while the actions are carried out."""
+            threads = [threading.Thread(target=b.report, args=(count,)) for b in bikes]
+            for thread in threads:
+                thread.start()
+            time.sleep(0.5)
+            for action in actions:
+                action()
+            for thread in threads:
+                thread.join()
+            return wait_for(lambda: not any(b.publisher.pending for b in bikes))
+
+        def differs():
+            """True unless the table holds exactly the events that were sent."""
+            stored = subprocess.run(
+                ["docker", "exec", "avyukt-check-outages-db-1", "psql", "-U", "avyukt", "-Atc",
+                 "SELECT event_id FROM hazard_events"], check=True, capture_output=True,
+                text=True).stdout.split()
+            return sorted(stored) != sorted(e["event_id"] for b in bikes for e in b.sent)
+
+        try:
+            checks["database killed during delivery: all events stored once"] = during(
+                30, lambda: compose("kill", "db"), lambda: compose("start", "db")
+            ) and not differs()
+            checks["backend restarted during delivery: all events stored once"] = during(
+                20, lambda: compose("restart", "api")) and not differs()
+
+            seen = {}
+
+            def frozen():
+                compose("pause", "db")
+                time.sleep(8)
+                seen["live"] = request("GET", "/api/v1/health/live")[0] == 200
+                seen["waiting"] = sum(b.publisher.pending for b in bikes)
+                compose("unpause", "db")
+
+            delivered = during(10, frozen)
+            checks["database frozen: backend still answers, events wait on the nodes"] = (
+                seen["live"] and seen["waiting"] > 0)
+            checks["database thawed: all events stored once"] = delivered and not differs()
+            checks["no event was refused or dropped"] = not any(
+                b.publisher.rejected + b.publisher.discarded for b in bikes)
+            nodes = request("GET", "/api/v1/nodes", token=admin)[1]["nodes"]
+            checks["all nodes are shown as online again"] = (
+                len(nodes) == 3 and all(n["online"] for n in nodes))
+        finally:
+            for bike in bikes:
+                bike.publisher.stop(flush_s=0)
+
+
+def report(checks) -> bool:
     for name, ok in checks.items():
         print(f"{'PASS' if ok else 'FAIL'}  {name}")
     return all(checks.values())
 
 
 def main() -> int:
+    global BASE
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--part", choices=PORTS)
+    part = parser.parse_args().part
+    if part is None:  # separate programs, so that nothing is shared
+        return max(subprocess.run([sys.executable, __file__, "--part", p]).returncode
+                   for p in PORTS)
+    BASE = f"http://127.0.0.1:{PORTS[part]}"
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
         env_file = Path(folder) / "check.env"
-        env_file.write_text(contents(port=PORT), encoding="utf-8")
-        return 0 if run(env_file, Path(folder)) else 1
+        env_file.write_text(contents(port=PORTS[part]), encoding="utf-8")
+        return 0 if run(part, env_file, Path(folder)) else 1
 
 
 if __name__ == "__main__":

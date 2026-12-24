@@ -217,6 +217,9 @@ AVYUKT/
 │   └── tests/                   # 7 pytest modules
 ├── scripts/
 │   ├── make_demo_clip.py        # Generates drawn demo.avi and clear.avi
+│   ├── run_integration.py       # One ride through every kind of failure
+│   ├── bad_network.py           # A connection that fails on purpose, for tests
+│   ├── check_compose.py         # Docker setup and outages
 │   └── run_demo.py              # Full demo orchestrator (--serve to keep running)
 └── docs/
     ├── ARCHITECTURE.md          # Implemented + target architecture
@@ -389,11 +392,15 @@ The console displays each node's online status, camera state/reasons, FPS, media
 docker compose -f compose.test.yml up -d --wait
 docker compose -f compose.test.yml down
 
-# Docker setup, restarts, outages and offline delivery (about 90 seconds)
-.venv\Scripts\python scripts/check_compose.py
+# Docker setup, restarts, outages and offline delivery (one to two minutes each)
+.venv\Scripts\python scripts/check_compose.py --part setup
+.venv\Scripts\python scripts/check_compose.py --part outages
+
+# One drawn ride through network, power, GPS and backend failures (about a minute)
+.venv\Scripts\python scripts/run_integration.py
 
 # Rider UI decision & announcement logic tests
-node --test backend/tests/rider-logic.test.mjs
+node --test backend/tests/rider-logic.test.mjs backend/tests/console-logic.test.mjs
 ```
 
 See [`docs/TESTING.md`](docs/TESTING.md) for verified test run outputs (latest results are in [`docs/DEVELOPMENT_LOG.md`](docs/DEVELOPMENT_LOG.md)) and the list of tests still pending hardware and real footage.
@@ -493,6 +500,7 @@ curl http://127.0.0.1:8000/api/v1/nodes \
 | Direction-aware matching (straight-line, no road map) | Implemented; unit-tested |
 | Rider web app (`/`) & speech alerts | Implemented; JS logic tested; real phone GPS/audio **untested** |
 | Operations console (`/console`) | Implemented; returns HTTP 200 locally |
+| Delivery through network, backend, database and GPS failures | Implemented; tested on a laptop with made-up input |
 | End-to-end demo script (`scripts/run_demo.py`) | Implemented; laptop run logged 2026-12-22 (drawn clip) |
 | Arduino UNO Q deployment & MCU `Bridge` sketch | **Not implemented / not tested** |
 | BMP280 sensor reading (file consumer) | Reader implemented & unit-tested; **hardware/sketch not built** |

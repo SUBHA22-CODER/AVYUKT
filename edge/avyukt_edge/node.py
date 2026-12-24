@@ -27,7 +27,7 @@ from .camera import (
 )
 from .detection import YoloxDetector
 from .events import EventLedger
-from .health_events import HealthReporter, camera_fault
+from .health_events import HealthReporter, camera_fault, location_fault
 from .location import LocationFile, RecordedLocation
 from .mobile import MobilePipeline
 from .motion import CameraGeometry
@@ -288,6 +288,7 @@ class Node:
             "last_frame_age_s": health.last_frame_age_s,
             "received_fps": health.received_fps,
             "camera_reconnects": health.reconnects,
+            "location_state": getattr(self._pipeline, "location_state", None),
             "processing_ms_median": median,
             "processing_ms_p95": p95,
             "process_cpu_percent": self._process.cpu_percent(),
@@ -306,6 +307,9 @@ class Node:
     def _report_health(self, health) -> None:
         now = datetime.now(timezone.utc)
         self._health.update("camera", camera_fault(health.state), now)
+        location = getattr(self._pipeline, "location_state", None)  # moving cameras only
+        if location not in (None, "UNKNOWN"):
+            self._health.update("location", location_fault(location), now)
         offline = self._publisher.reachable is False
         self._health.update("network", "BACKEND_UNREACHABLE" if offline else None, now)
         self._health.update("queue", self._publisher.queue_problem, now)

@@ -362,13 +362,17 @@ sequenceDiagram
 
 | Failure | Behaviour | Status |
 |---|---|---|
-| Network lost | Keep detecting; queue on disk; retry | [Existing] |
+| Network lost | Keep detecting; queue on disk; retry at most 10 s apart | [Existing] |
+| Something else answers, such as a Wi-Fi login page | Not counted as delivered; redirects are not followed, so the node's key stays private | [Existing] |
+| Answer lost after the event was stored | Sent again; the backend recognises it | [Existing] |
+| Event refused as invalid | Dropped with the reason in the log; the next one is sent | [Existing] |
+| Node clock wrong | Shown to operators. Slightly ahead: events wait. Far wrong: events expire or are refused | [Existing] |
 | Node restarts | Continue sending saved events | [Existing] |
 | Queue full | Drop expired events first, then the oldest, with a log entry and count | [Existing] |
 | Same event sent twice | Stored once | [Existing] |
 | Camera lost, frozen or covered | Stop reporting hazards, report the fault, never say "clear" | [Existing] |
-| GPS lost | Send with location `UNKNOWN`; no rider alert | [Existing] |
-| Database down | Refuse with an error so the node retries | [Existing] |
+| GPS missing, old, impossible or jumping | No stopped vehicles are claimed; fog is sent with location `UNKNOWN` and again once the position is back; operators see the fault | [Existing] |
+| Database down, restarting or frozen | Refuse with an error so the node retries | [Existing] |
 | Backend down | Rider app says information is unavailable | [Existing] |
 | Board loses power | Queue survives; unsaved work is lost | Process kill [Existing]; real power cut [Unverified] |
 

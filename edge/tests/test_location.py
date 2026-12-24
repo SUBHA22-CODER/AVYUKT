@@ -69,3 +69,52 @@ def test_position_ahead():
     assert (lat, lon) == (pytest.approx(0, abs=1e-6), pytest.approx(1, abs=0.01))
     lat, lon = position_ahead(22.5, 88.3, 0, 100)
     assert (lat - 22.5) * 111_195 == pytest.approx(100, abs=1) and lon == pytest.approx(88.3)
+
+
+# --- What is wrong with the GPS ----------------------------------------------
+
+@pytest.mark.parametrize("changes, problem", [
+    ({}, None),
+    ({"timestamp": (NOW - timedelta(seconds=5)).isoformat()}, "STALE"),
+    ({"timestamp": (NOW + timedelta(seconds=30)).isoformat()}, "STALE"),
+    ({"latitude": 95}, "INVALID"), ({"accuracy_m": 500}, "INVALID"),
+    ({"latitude": 0, "longitude": 0}, "INVALID"),  # what a failed receiver often reports
+])
+def test_the_problem_is_named(tmp_path, changes, problem):
+    source = write(tmp_path / "l.json", **changes)
+    assert (source.read(NOW, 0) is None) == (problem is not None)
+    assert source.problem == problem
+
+
+def test_missing_and_half_written_files_are_named_and_recover(tmp_path):
+    path = tmp_path / "l.json"
+    source = LocationFile(path)
+    assert source.read(NOW, 0) is None and source.problem == "MISSING"
+    path.write_text(json.dumps(FIX)[:40])
+    assert source.read(NOW, 0) is None and source.problem == "INVALID"
+    path.write_text(json.dumps(FIX))
+    assert source.read(NOW, 0) and source.problem is None
+
+
+def moved(path, seconds, north_m):
+    now = NOW + timedelta(seconds=seconds)
+    write(path, latitude=22.5 + north_m / 111_195, timestamp=now.isoformat())
+    return now
+
+
+def test_an_impossible_jump_is_ignored_until_the_position_is_steady_again(tmp_path):
+    path = tmp_path / "l.json"
+    source = LocationFile(path)
+    seen = []
+    # Riding at 14 m/s, with one reading 5 km away. Each reading is read twice.
+    for second, north in enumerate((0, 14, 28, 5000, 56, 70, 84)):
+        now = moved(path, second, north)
+        seen += [source.read(now, 0) is not None for _ in range(2)]
+    assert seen == [True] * 6 + [False] * 4 + [True] * 4
+
+
+def test_a_long_gap_is_not_a_jump(tmp_path):
+    path = tmp_path / "l.json"
+    source = LocationFile(path)
+    assert source.read(moved(path, 0, 0), 0)
+    assert source.read(moved(path, 300, 4200), 0)  # out of a tunnel, 14 m/s

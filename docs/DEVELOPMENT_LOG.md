@@ -11,7 +11,8 @@ A record of what was built, what was tested and what does not work. Laptop, simu
 | 2 Vision | Built and tested in simulation. **Not complete:** no real road footage yet |
 | 3 Event reliability | Done on a laptop. Not tested on the UNO Q |
 | 4 Backend | Done on a laptop. Not deployed anywhere |
-| 5 to 9 | Not started |
+| 5 Edge-to-backend integration | Done on a laptop with made-up input |
+| 6 to 9 | Not started |
 
 ## Phase 1: Foundation (2026-12-24)
 
@@ -128,3 +129,50 @@ A real node was also killed while offline and restarted. Its waiting events arri
 - If the first of several merged reports expires, the hazard gets a new id and riders may be told again. Closing a merged hazard needs each report to be closed.
 - Alerts do not become more careful with age, and the merging distances are estimates. Both need field data.
 - The GitHub checks, now with PostgreSQL, have still never run on GitHub.
+
+## Phase 5: Edge-to-backend integration (2026-12-24)
+
+**Built:** 17 delivery tests, which make 56 runs over the different failures and both databases (`tests/test_delivery.py`); a connection that fails on purpose (`scripts/bad_network.py`); one command that takes a drawn ride through every failure (`scripts/run_integration.py`); outage checks with real containers (`check_compose.py --part outages`).
+
+| Criterion | Result | Evidence |
+|---|---|---|
+| 5.1 One command, pass or fail | Met, with drawn video | `scripts/run_integration.py`, 15 checks in about a minute. No real recording exists yet |
+| 5.2 Cuts of 10 s, 2 min and 10 min: all delivered or recorded as expired, none twice | Met | `test_after_a_network_cut_...`, with the clock moved by hand. A real 10 s cut is part of the integration run; 2 and 10 minutes were not waited out in real time |
+| 5.3 Restarts lose no saved events | Met | Node killed twice, backend restarted twice and database connections cut repeatedly while sending 150 events; database container killed during delivery |
+| 5.4 Video processing continues without a backend | Met | The integration run finds the vehicle while the network is down |
+| 5.5 Approaching rider warned, opposite rider not | Met | Integration run and `test_event_reaches_the_rider_behind_...` |
+
+| Asked for | Tested by |
+|---|---|
+| Offline buffering, recovery | Seven kinds of bad network, three lengths of cut |
+| Duplicates | Lost answers; mixed-up repeats of old and new versions |
+| Malformed, refused, expired | Six kinds of bad event, each followed by a good one that must arrive |
+| GPS missing, stale, invalid, jumping, recovering | `test_location.py`, `test_mobile.py`, integration run |
+| Heartbeat and health | Stuck events, failing sensors, faults during an outage, long faults, wrong clock |
+| Order and timestamps | Arrival order, exact times on both databases, history that never runs backwards |
+
+**Final run (laptop, made-up input):** 536 Python and 9 JavaScript tests passed, none skipped. On SQLite and on PostgreSQL, both demos passed 8 of 8 checks and the integration run 15 of 15. The Docker checks passed 11 of 11 and 7 of 7.
+
+**Faults found and fixed**
+
+- **Lost warnings:** a Wi-Fi login page answering `200` was taken for the backend, and the event was deleted.
+- **Key given away:** a redirect was followed, with the node's key, to whatever address it named.
+- An answer that is not valid HTTP, or an error while making a heartbeat, ended the sending thread for good.
+- One event that the backend could not store also stopped the heartbeats, so the node looked offline.
+- Events from a node whose clock was slightly ahead were deleted.
+- After an outage the node could wait 30 s before trying again. Now 10 s at most.
+- Fog found without GPS was not reported again when the GPS came back, so nobody was warned.
+- GPS jumps and the position 0, 0 were believed.
+- Operators could not see GPS loss or a wrong node clock, and faults were shown as "Visibility null".
+- Faults longer than 10 minutes were shown as expired. History of late events ran backwards.
+
+**Known gaps**
+
+- Everything ran on one laptop with made-up events, drawn video and simulated failures. No phone, mobile network, UNO Q or road was involved.
+- Update the backend before the nodes: an older backend refuses heartbeats with `location_state`.
+- A clock that is far wrong still costs events. The UNO Q may start with a wrong clock until it has a network; this must be checked in Phase 8.
+- After a wrong GPS reading, the next correct one is ignored too.
+- The limits for a jump (70 m/s plus 100 m) and for retries are estimates.
+- A roadside node that restarts gives a hazard a new id, so riders may be told twice within a minute.
+- The program that brings the phone's position to the node does not exist yet.
+- If the database is frozen rather than stopped, requests wait up to about 5 seconds before they are refused, and some may wait until it returns.

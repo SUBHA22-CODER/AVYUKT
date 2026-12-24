@@ -111,10 +111,13 @@ class PostgresStore:
         overdue = (
             update(events)
             .where(events.c.state.in_(LIVE_STATES), events.c.expires_at <= from_epoch(now))
-            .values(state="EXPIRED").returning(events.c.event_id, events.c.expires_at).cte())
+            .values(state="EXPIRED").returning(
+                events.c.event_id,
+                # A late event had expired before it came.
+                func.greatest(events.c.expires_at, events.c.received_at).label("at")).cte())
         db.execute(insert(history).from_select(
             ["event_id", "state", "source", "at"],
-            select(overdue.c.event_id, text("'EXPIRED'"), text("'SYSTEM'"), overdue.c.expires_at)))
+            select(overdue.c.event_id, text("'EXPIRED'"), text("'SYSTEM'"), overdue.c.at)))
         db.execute(
             update(events).where(
                 events.c.source_type == "mobile_camera", events.c.node_id.is_not(None),

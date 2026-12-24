@@ -50,7 +50,7 @@ Keys are passed in `Authorization: Bearer <key>`. Each node key can only write f
 - **Late events (format 2.0):** accepted for up to 7 days after the observation. If the event has not expired it warns riders; if it has, the answer is `201` with `"result": "stored_expired"` and it is only kept as history. Format 1.0 keeps its 120 s limit.
 - Each history entry has a `source`: `NODE`, `OPERATOR` or `SYSTEM` (time ran out).
 - After 24 hours, `node_id` and `camera_id` of `mobile_camera` events become `null`.
-- Camera and node health travel in `POST /api/v1/nodes/heartbeat`, not as hazard events.
+- The current state of camera and node travels in heartbeats. Faults are also recorded as `camera_health` and `node_health` events: one event per fault, renewed every 5 minutes while it lasts and `CLEARED` when it ends. Riders never see them.
 
 ## Status / Error Codes
 
@@ -63,9 +63,10 @@ Keys are passed in `Authorization: Bearer <key>`. Each node key can only write f
 | `409 NODE_EXISTS` | The node already has a key; revoke it first |
 | `410 EVENT_EXPIRED` | Format 1.0 only: already expired |
 | `410 EVENT_TOO_OLD` | Observed over 7 days ago (format 2.0) or 120 s ago (1.0) |
+| `422 FUTURE_TIMESTAMP` | Node clock more than 10 s ahead. The node keeps the event and sends it again later |
 | `411 LENGTH_REQUIRED` | Missing or non-numeric `Content-Length` on `POST` or `PATCH` |
 | `413 PAYLOAD_TOO_LARGE` | Request body exceeds 16 KB |
-| `422 INVALID_PAYLOAD`, `FUTURE_TIMESTAMP`, `TTL_TOO_LONG` | Schema mismatch, clock skew > 10 s ahead, or TTL > 600 s |
+| `422 INVALID_PAYLOAD`, `TTL_TOO_LONG` | Schema mismatch, or TTL > 600 s |
 | `429 RATE_LIMITED` | Sliding-window rate limit exceeded |
 | `503 DATABASE_UNAVAILABLE` | Database error (nothing stored); send again later |
 
@@ -118,6 +119,8 @@ Keys are passed in `Authorization: Bearer <key>`. Each node key can only write f
 - `evidence` holds up to 20 small measured values. It never holds images.
 - `severity` is `LOW` for candidates, `HIGH` for severe visibility or a confirmed obstruction in the lane, and `MEDIUM` otherwise.
 - **Mobile heartbeats** (`"mode": "mobile"`) must not contain a position. The server refuses one that does.
+- `location_state` in a mobile heartbeat says how well the node knows its position: `OK`, `NO_SPEED`, `MISSING`, `STALE`, `INVALID`, `JUMPED`, `NOT_CONFIGURED` or `UNKNOWN` (camera not working).
+- `GET /api/v1/nodes` adds `clock_offset_s`: how far the node's clock was ahead of the server at its last heartbeat, network delay included. Negative means behind.
 
 ### Older format 1.0
 

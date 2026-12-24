@@ -26,6 +26,8 @@ class Fix:
 
 
 class LocationSource(Protocol):
+    problem: str | None  # why the last read gave no fix: MISSING, STALE, INVALID or JUMPED
+
     def read(self, now: datetime, clock: float) -> Fix | None:
         """now is UTC time, clock the frame's time in seconds. Must never raise."""
 
@@ -45,6 +47,8 @@ def parse_fix(data) -> Fix | None:
     accuracy = _number(data.get("accuracy_m"), 0.01, 100)
     if None in (latitude, longitude, accuracy):
         return None
+    if abs(latitude) < 1e-6 and abs(longitude) < 1e-6:
+        return None  # what a receiver without a signal often reports
     return Fix(latitude, longitude, accuracy, _number(data.get("speed_mps"), 0, 70),
                _number(data.get("heading_deg"), 0, 359.9999))
 
@@ -52,16 +56,50 @@ def parse_fix(data) -> Fix | None:
 class LocationFile:
     """Latest fix as JSON: latitude, longitude, accuracy_m, speed_mps, heading_deg, timestamp."""
 
+    MAX_SPEED_MPS = 70
+    JUMP_MARGIN_M = 100
+
     def __init__(self, path, max_age_s=3.0):
         self._path, self._max_age = Path(path), max_age_s
+        self.problem = None
+        self._last = None  # (time, fix, whether it was a jump) of the latest reading
 
     def read(self, now, clock):
+        fix, self.problem = self._read(now)
+        return fix
+
+    def _read(self, now):
         try:
-            data = json.loads(self._path.read_text(encoding="utf-8"))
-            age = (now - datetime.fromisoformat(data["timestamp"])).total_seconds()
-            return parse_fix(data) if -1 <= age <= self._max_age else None
-        except (OSError, ValueError, KeyError, TypeError, AttributeError):
-            return None
+            text = self._path.read_text(encoding="utf-8")
+        except OSError:
+            return None, "MISSING"
+        except ValueError:
+            return None, "INVALID"
+        try:
+            data = json.loads(text)
+            time = datetime.fromisoformat(data["timestamp"])
+            age, fix = (now - time).total_seconds(), parse_fix(data)
+        except (ValueError, KeyError, TypeError, AttributeError):
+            return None, "INVALID"
+        if not -1 <= age <= self._max_age:
+            return None, "STALE"
+        if fix is None:
+            return None, "INVALID"
+        return (None, "JUMPED") if self._jumped(time, fix) else (fix, None)
+
+    def _jumped(self, time, fix) -> bool:
+        """Compared with the reading before, right or wrong. So one bad reading
+        costs two, and a position that stays is believed again."""
+        if self._last is None:
+            self._last = (time, fix, False)
+        before, old, jumped = self._last
+        if (before, old) != (time, fix):
+            possible = (self.JUMP_MARGIN_M + old.accuracy_m + fix.accuracy_m
+                        + self.MAX_SPEED_MPS * abs((time - before).total_seconds()))
+            jumped = distance_between(
+                old.latitude, old.longitude, fix.latitude, fix.longitude) > possible
+            self._last = (time, fix, jumped)
+        return jumped
 
     def restart(self):
         pass
@@ -75,6 +113,7 @@ class RecordedLocation:
                             key=lambda row: row["t"])
         self._times = [row["t"] for row in self._rows]
         self._max_age, self._start = max_age_s, None
+        self.problem = None
 
     def read(self, now, clock):
         if self._start is None:
@@ -82,8 +121,11 @@ class RecordedLocation:
         t = clock - self._start
         index = bisect.bisect_right(self._times, t) - 1
         if index < 0 or t - self._times[index] > self._max_age:
+            self.problem = "MISSING"
             return None
-        return parse_fix(self._rows[index])
+        fix = parse_fix(self._rows[index])
+        self.problem = None if fix else "INVALID"
+        return fix
 
     def restart(self):
         self._start = None

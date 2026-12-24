@@ -176,6 +176,10 @@ class Heartbeat(_Payload):
     last_frame_age_s: NonNegative | None = None
     received_fps: NonNegative | None = None
     camera_reconnects: Count = 0
+    # How well a moving node knows its position. The position itself is not wanted.
+    location_state: Literal[
+        "OK", "NO_SPEED", "MISSING", "STALE", "INVALID", "JUMPED",
+        "NOT_CONFIGURED", "UNKNOWN"] | None = None
     processing_ms_median: NonNegative | None = None
     processing_ms_p95: NonNegative | None = None
     process_cpu_percent: NonNegative | None = None

@@ -350,6 +350,8 @@ def create_app(settings: Settings, clock=time.time) -> FastAPI:
             node | {
                 "last_seen": _iso(node["last_seen"]),
                 "last_seen_age_s": round(now - node["last_seen"], 1),
+                "clock_offset_s": round(
+                    datetime.fromisoformat(node["sent_at"]).timestamp() - node["last_seen"], 1),
                 "online": now - node["last_seen"] <= settings.node_offline_after_s,
             }
             for node in store.nodes()

@@ -41,4 +41,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - run: node --test backend/tests/rider-logic.test.mjs
+      - run: node --test backend/tests/rider-logic.test.mjs backend/tests/console-logic.test.mjs

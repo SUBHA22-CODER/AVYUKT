@@ -131,7 +131,8 @@ class Store:
     def _expire(self, now):
         """Expire, unlink and delete. Call within a transaction."""
         self._db.execute(
-            "INSERT INTO event_state_history SELECT event_id, 'EXPIRED', expires_at, 'SYSTEM' "
+            "INSERT INTO event_state_history SELECT event_id, 'EXPIRED', "
+            "MAX(expires_at, received_at), 'SYSTEM' "  # a late event expired before it came
             f"FROM events WHERE state IN {_LIVE} AND expires_at <= ?", (now,))
         self._db.execute(
             f"UPDATE events SET state = 'EXPIRED' WHERE state IN {_LIVE} AND expires_at <= ?",

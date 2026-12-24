@@ -1,5 +1,7 @@
 # Testing and Verification
 
+> Current results are in [DEVELOPMENT_LOG.md](./DEVELOPMENT_LOG.md), and all commands are in the [README](../README.md#15-how-to-run-tests). The runs below are older and kept as a record.
+
 ## Latest Verified Automated Runs (2026-12-23)
 
 Environment: Windows 11, Python 3.11.9 (`.venv`), `pytest 9.2.0`, `fastapi 0.168.4`, `opencv-python-headless 5.1.0`, Node.js.
