@@ -65,6 +65,7 @@ class MobilePipeline:
         self._latencies = deque(maxlen=200)
         self.visibility = self._haze.interrupted("NO_FRAMES")
         self.obstructions = []
+        self.sightings = []  # every object in the latest picture and what was made of it
 
     def latency_ms(self):
         if not self._latencies:
@@ -81,6 +82,7 @@ class MobilePipeline:
         self._shake.reset()
         self._agreed.clear()
         self.obstructions = []
+        self.sightings = []
         self._poor_since = None
         self.visibility = self._haze.interrupted(reason)
         if self._location:
@@ -166,6 +168,7 @@ class MobilePipeline:
         self._judge.forget_all_but({t.id for t in tracks})
         seen = [(t, self._judge.update(t, travelled, size, self._shake.offset_px))
                 for t in tracks if t.last_seen == clock]
+        self.sightings = seen
         self.obstructions = [(t, s) for t, s in seen if s.motion is Motion.STATIONARY]
         for track, sighting in seen:
             if sighting.motion is Motion.STATIONARY:
