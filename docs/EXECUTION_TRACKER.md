@@ -61,3 +61,7 @@ One mobile demo run failed with `401`, because two demos were started on one por
 | 12 | Final validation report | NOT_STARTED: needs 3, 4, 9 and 10 |
 
 **AVYUKT is not complete.** The chain from phone camera through the UNO Q to a rider has never run on hardware.
+
+## Update 2026-12-25
+
+Newer than the table above: one idle hour on the new charger passed, both sensors answer (107 readings each), and the dashboard runs on the laptop's own network. Phone camera, phone GPS and load on the UNO Q are still open. See the [end-to-end report](../testing/vision_board/END_TO_END_VALIDATION_REPORT.md).
