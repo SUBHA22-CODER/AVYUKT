@@ -341,7 +341,10 @@ def test_refused_event_does_not_block_the_next_one(backend, sender, caplog, bad,
             return
         wait_for(lambda: publisher.pending == 0)
     assert backend.stored_ids() == [good["event_id"]] and publisher.rejected == 1
-    text = " ".join(str(r.__dict__) for r in caplog.records)
+    # Without the clock's own digits, which can look like a position by chance.
+    clock = {"created", "msecs", "relativeCreated"}
+    text = " ".join(str({k: v for k, v in r.__dict__.items() if k not in clock})
+                    for r in caplog.records)
     assert reason in text  # an operator can see why
     assert "22.5" not in text and "88.3" not in text and KEY not in text
 

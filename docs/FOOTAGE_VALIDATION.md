@@ -2,12 +2,34 @@
 
 > This is an **offline replay on a laptop**. It tests the detection on real pictures. It does not test the UNO Q, the phone's live stream or a ride.
 
-```powershell
-.venv\Scripts\python scripts/validate_footage.py "D:\ride.mp4"
-.venv\Scripts\python scripts/validate_footage.py "D:\road.mp4" --camera fixed
+## Folder and command
+
+One folder for each ride, outside this repository. Only the video is required.
+
+```
+D:\avyukt-footage\ride1\
+    ride1.mp4      the original, MP4 or MOV
+    gps.csv        optional: GPSLogger's CSV file of the same ride
+    labels.csv     optional: what a person saw, see below
 ```
 
+Video alone, filmed by a passenger. Tests detection and visibility, not stopped vehicles:
+
+```powershell
+.venv\Scripts\python scripts/validate_footage.py "D:\avyukt-footage\ride1\ride1.mp4" --mount passenger
+```
+
+With GPS and labels. `--video-starts-at` is the time of the first picture, with zone:
+
+```powershell
+.venv\Scripts\python scripts/validate_footage.py "D:\avyukt-footage\ride1\ride1.mp4" --mount passenger --telemetry "D:\avyukt-footage\ride1\gps.csv" --video-starts-at "2027-01-10T11:00:01+05:30" --labels "D:\avyukt-footage\ride1\labels.csv"
+```
+
+**Finding the start:** at the beginning, before riding, film another phone's clock that shows seconds. Start = time on the clock minus the video's time at that picture. Without it, GPS is refused, because speeds would be matched to the wrong pictures. The date inside the video file is not used: some phones store the end of the recording there.
+
 MP4, MOV, AVI and whatever else OpenCV's FFmpeg reads. Several files may be given. The originals are only read, and compared by checksum before and after. Rotation and uneven frame times are respected.
+
+**Damaged videos:** the program goes on after the damage. A picture stores only what changed since the one before, so everything from the damage to the next intact key frame is left out. The report, the numbers and the frame log give its times, and the annotated video shows a black picture there. The status is then `INCOMPLETE`. Damage that the decoder does not notice cannot be reported.
 
 | Result | Where |
 |---|---|
@@ -28,14 +50,14 @@ Unless every camera value was measured, the report says *ASSUMED*, and every haz
 ## Which footage
 
 - **Moving camera** (default): film sideways, at a steady height, with the horizon in the picture. `--height`, `--horizon` and `--hfov` describe the camera.
-- **Speed is needed to tell stopped from moving vehicles.** Without `--telemetry` or `--location`, a moving video tests detection and visibility only. `--telemetry` takes one JSON object per line with GPS, accelerometer, gyroscope and orientation; the format is at the top of `edge/avyukt_edge/telemetry.py`. `--location` takes positions only, a list of `{"t": seconds from the start, "latitude", "longitude", "accuracy_m", "speed_mps", "heading_deg"}`.
+- **Speed is needed to tell stopped from moving vehicles.** Without `--telemetry` or `--location`, a moving video tests detection and visibility only. `--telemetry` takes the CSV file of GPSLogger, or one JSON object per line with GPS, accelerometer, gyroscope and orientation; that format is at the top of `edge/avyukt_edge/telemetry.py`. `--location` takes positions only, a list of `{"t": seconds from the start, "latitude", "longitude", "accuracy_m", "speed_mps", "heading_deg"}`.
 - **`--camera fixed`**: the camera stood still, for example on a tripod. A vehicle that stays 5 seconds becomes a candidate. Without a marked lane it stays a candidate. Visibility needs `--reference`, or it is `UNKNOWN`.
 
 Do not film while riding with a phone in the hand, and do not stop where it is dangerous.
 
 ## Labels
 
-Without labels made by a person, the report gives no accuracy. A label file is a CSV:
+Without labels made by a person, the report gives no accuracy. For a moving camera, stopped vehicles are only scored if the speed was also known for 90% of the pictures. Otherwise the report says `NOT MEASURED`. A label file is a CSV:
 
 ```
 video,start_s,end_s,kind,value

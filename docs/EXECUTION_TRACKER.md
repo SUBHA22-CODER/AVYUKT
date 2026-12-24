@@ -19,7 +19,7 @@ States: `NOT_STARTED`, `IN_PROGRESS`, `BLOCKED`, `IMPLEMENTED`, `TESTED` (on a l
 | Adjustable glare limits | TESTED | `haze.py`, `evaluate_glare.py` | 7 settings compared; no better default found | Real footage | |
 | Demo ports | TESTED | `run_demo.py`, `run_mobile_demo.py` | Moved from 8000, which another project uses | | |
 | 30-minute memory test | TESTED | | **Passed** on `03b0422`: backend -9.3 MB, camera program -11.9 MB, 0 of 3,512 questions failed | Motorcycle program and UNO Q not covered; memory outside RAM not recorded | Repeat on the board |
-| Recorded road footage | TESTED on drawn clips | `validate_footage.py`, `FOOTAGE_VALIDATION.md` | 16 tests: rotation, uneven frame times, damaged files, labels, originals unchanged | **Real footage** | Owner gives the path |
+| Recorded road footage | TESTED on drawn clips | `validate_footage.py`, `FOOTAGE_VALIDATION.md` | 47 tests: rotation, uneven frame times, damage with its times, labels, GPSLogger files, wrong arguments, originals unchanged. Damage also tried on public H.264 and H.265 clips | **Real footage** | Owner gives the path |
 | Camera program on the board | TESTED as a rehearsal on the laptop | `run_phone.py --board`, `scripts/board/` | 6 of 6 with the board's folder; SSH part untested | The board | Login |
 | Sensor check, board audit | TESTED / IMPLEMENTED | `check_sensors.py`, `audit.sh` | 6 tests with written files; the audit has not run | The board | Login |
 | Hardware report | IN_PROGRESS | `HARDWARE_VERIFICATION_REPORT.md` | 3 of 12 partly verified, none fully | | Login, phone, charger label |
@@ -33,7 +33,8 @@ States: `NOT_STARTED`, `IN_PROGRESS`, `BLOCKED`, `IMPLEMENTED`, `TESTED` (on a l
 
 | Check | Passed | Failed | Skipped |
 |---|---|---|---|
-| Python | 721 | 0 | 192, run separately on PostgreSQL: all passed |
+| Python, without a database server | 746 | 0 | 192, all PostgreSQL |
+| Python, with PostgreSQL (backend and scripts) | 536 | 0 | 0 |
 | JavaScript | 30 | 0 | 0 |
 | Browser, SQLite | 38 | 0 | 0 |
 | Demo, motorcycle demo, phone rehearsal, integration ride | 8, 8, 6, 15 | 0 | 0 |

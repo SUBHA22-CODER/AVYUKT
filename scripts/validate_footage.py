@@ -17,6 +17,7 @@ import argparse
 import csv
 import hashlib
 import json
+import math
 import shutil
 import sys
 import time
@@ -30,9 +31,9 @@ import numpy as np
 import psutil
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(ROOT / "edge")]
+sys.path[:0] = [str(ROOT / "edge"), str(ROOT / "scripts")]
 from avyukt_edge.camera import (  # noqa: E402
-    CameraConfig, SourceDisconnected, VideoFileSource, replay)
+    CameraConfig, SourceDisconnected, SourceEnded, VideoFileSource, replay)
 from avyukt_edge.detection import YoloxDetector  # noqa: E402
 from avyukt_edge.location import RecordedLocation  # noqa: E402
 from avyukt_edge.mobile import MobilePipeline  # noqa: E402
@@ -40,6 +41,7 @@ from avyukt_edge.node import NodeConfig, Pipeline  # noqa: E402
 from avyukt_edge.profile import ProfileError, load  # noqa: E402
 from avyukt_edge.telemetry import Telemetry  # noqa: E402
 from avyukt_edge.visibility import VisibilityReference  # noqa: E402
+from scan_video import scan  # noqa: E402
 
 SCENARIOS = ("normal_daytime", "heavy_traffic", "parked_vehicles", "stationary_obstruction",
              "shadows", "sun_or_glare", "low_light", "motion_blur", "reduced_visibility")
@@ -58,24 +60,80 @@ REPORTS = ("raw_footage_validation.md", "raw_footage_metrics.json", "event_timel
 CLOSE_S = 10.0
 # An event may come shortly after the bike has passed the vehicle.
 LATE_S = 2.0
+# Without speed for this share of a moving video, nothing is said about stopped vehicles.
+SPEED_SHARE = 0.9
+COLUMNS = ("video", "start_s", "end_s", "kind", "value")
 
 
 def read_labels(path):
     """[(video, start, end, kind, value)]. Raises ValueError with the line number."""
+    text = Path(path).read_text(encoding="utf-8-sig")
+    first = text.partition("\n")[0].strip().lower()
+    comma = ";" if ";" in first else ","  # Excel uses ; where the decimal sign is a comma
+    if missing := [c for c in COLUMNS if c not in [x.strip(' "') for x in first.split(comma)]]:
+        raise ValueError(f"labels, line 1: no column {', '.join(missing)}")
     rows = []
-    with open(path, newline="", encoding="utf-8-sig") as file:
-        for number, row in enumerate(csv.DictReader(file), 2):
-            try:
-                start, end = float(row["start_s"]), float(row["end_s"])
-                kind, value = row["kind"].strip(), row["value"].strip()
-                allowed = {"visibility": value in CLASSES[:3], "stationary": bool(value),
-                           "scenario": value in SCENARIOS}
-                if not 0 <= start < end or not allowed.get(kind):
-                    raise ValueError
-            except (KeyError, TypeError, ValueError, AttributeError):
-                raise ValueError(f"labels, line {number}: not understood") from None
-            rows.append((row["video"].strip(), start, end, kind, value))
+    reader = csv.DictReader(text.splitlines(), delimiter=comma)
+    reader.fieldnames = [name.strip().lower() for name in reader.fieldnames]
+    for row in reader:
+        try:
+            video, start, end, kind, value = (row[c].strip() for c in COLUMNS)
+            if not any((video, start, end, kind, value)):
+                continue
+            start, end = (float(x.replace(",", ".")) for x in (start, end))
+            kind = kind.lower()
+            value = value.upper() if kind == "visibility" else value.lower()
+            allowed = {"visibility": value in CLASSES[:3], "stationary": bool(value),
+                       "scenario": value in SCENARIOS}
+            if not video or not 0 <= start < end < math.inf or not allowed.get(kind):
+                raise ValueError
+        except (TypeError, ValueError, AttributeError):
+            raise ValueError(f"labels, line {reader.line_num}: not understood") from None
+        for v, s, e, k, old in rows:
+            if (v, k) != (video, kind):
+                continue
+            if (k == "visibility" and old != value and s < end and start < e
+                    or k == "stationary" and (old == "none") != (value == "none")):
+                raise ValueError(f"labels, line {reader.line_num}: contradicts another line")
+        rows.append((video, start, end, kind, value))
+    if not rows:
+        raise ValueError("labels: the file has no labels")
     return rows
+
+
+def find_damage(packets, decoded, doubts):
+    """Parts of a video that cannot be trusted, each up to the next intact key frame.
+
+    A picture only stores what changed since the one before, so after a damaged one all
+    others are wrong too, often without a complaint.
+    """
+    if not packets:
+        return []
+    have = {round(t, 2) for t in decoded}
+    missing = [t for t, _ in packets if round(t, 2) not in have]
+    # Pictures may be stored in another order than shown, so a complaint may come early.
+    highest, early = packets[0][0], 0.0
+    for t, _ in packets:
+        highest = max(highest, t)
+        early = max(early, highest - t)
+    last = max(t for t, _ in packets)
+    keys = sorted(t for t, key in packets if key and round(t, 2) in have)
+    spans = []
+    for t, complaint in sorted([*doubts, *((t, "") for t in missing)]):
+        end = next((k for k in keys if k > t + early), last)
+        if spans and t < spans[-1]["to_s"]:
+            spans[-1]["to_s"] = max(end, spans[-1]["to_s"])
+        elif not spans or t > spans[-1]["to_s"] or end > spans[-1]["to_s"]:
+            spans.append({"from_s": t, "to_s": end, "decoder": ""})
+        spans[-1]["decoder"] = spans[-1]["decoder"] or complaint
+    for span in spans:
+        span["to_end"] = span["to_s"] == last
+        span["frames_missing"] = sum(inside(span, t) for t in missing)
+    return spans
+
+
+def inside(span, t):
+    return span["from_s"] <= t and (span["to_end"] or t < span["to_s"])
 
 
 def ratio(part, whole):
@@ -156,6 +214,13 @@ def seen_objects(pipeline):
              else "STATIONARY_CANDIDATE"} for o in pipeline.obstructions]
 
 
+def no_picture(image, t):
+    dark = np.zeros_like(image)
+    cv2.putText(dark, f"{t:.1f} s: DAMAGED, NOT ANALYSED", (10, 30),
+                cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 200, 255), 1, cv2.LINE_AA)
+    return dark
+
+
 def draw(image, record, objects, detections):
     image = image.copy()
 
@@ -200,13 +265,23 @@ def spread(values):
             "p95": round(float(high), 3), "mean": round(float(np.mean(values)), 3)}
 
 
-class CountingSource(VideoFileSource):
-    frames = 0
+class FootageSource(VideoFileSource):
+    """Goes on after damage, and hands over nothing that is damaged."""
+
+    def __init__(self, path, damage, tries):
+        super().__init__(path)
+        self.damage, self.tries, self.frames = damage, tries, 0
 
     def read(self):
-        image = super().read()
+        for left in range(self.tries, -1, -1):
+            try:
+                image = super().read()
+                break
+            except SourceEnded:
+                if not left:
+                    raise
         self.frames += 1
-        return image
+        return None if any(inside(s, self.media_time) for s in self.damage) else image
 
 
 def process(path, args, detector):
@@ -221,6 +296,11 @@ def process(path, args, detector):
     summary["rotation_deg"] = int(cap.get(cv2.CAP_PROP_ORIENTATION_META)) if expected else None
     summary["nominal_fps"] = round(cap.get(cv2.CAP_PROP_FPS), 2) if expected else None
     cap.release()
+    if expected:
+        print("  looking for damage ...", flush=True)
+        found = scan(path)
+        summary["damage"] = None if found is None else find_damage(*found)
+    damage = summary.get("damage") or []
 
     sent, rows, records, latencies, scores = [], [], [], [], {}
     shakes, rolls = [], []
@@ -229,17 +309,30 @@ def process(path, args, detector):
     start = datetime(2000, 1, 1, tzinfo=timezone.utc)  # only differences matter
     me = psutil.Process()
     cpu, wall, memory = me.cpu_times(), time.perf_counter(), 0
-    writer, source = None, CountingSource(path)
+    writer, source, written = None, FootageSource(path, damage, max(expected, 300)), 0
+    speed_known, waiting, image = 0, list(damage), None
+
+    def fill(until):
+        """Keeps the annotated video's clock right where pictures are missing."""
+        nonlocal written
+        while written < round(until * args.fps):
+            t = written / args.fps
+            writer.write(no_picture(image, t) if any(inside(s, t) for s in damage) else image)
+            written += 1
+
     log = open(args.output / f"{path.stem}-frames.jsonl", "w", encoding="utf-8")
     try:
         for frame, health in replay(source, CameraConfig(sample_fps=args.fps)):
             sent.clear()
             detector.latest = []
+            while waiting and waiting[0]["from_s"] <= frame.timestamp:
+                log.write(json.dumps({"not_analysed": waiting.pop(0)}) + "\n")
             frame = replace(frame, received_at=start + timedelta(seconds=frame.timestamp))
             began = time.perf_counter()
             pipeline.process(frame, health)
             took = (time.perf_counter() - began) * 1000
             latencies.append(took)
+            speed_known += getattr(pipeline, "location_state", None) == "OK"
             if (shake := getattr(pipeline, "shake", None)) and shake.measured:
                 shakes.append(abs(shake.offset_px))
                 rolls.append(abs(shake.rolled_deg))
@@ -276,13 +369,23 @@ def process(path, args, detector):
                     str(args.output / f"{path.stem}-annotated.mp4"),
                     cv2.VideoWriter_fourcc(*"mp4v"), args.fps, size)
                 summary["size"] = list(size)
-            writer.write(draw(frame.image, record, objects, detections))
+                summary["annotated"] = writer.isOpened()
+            picture = draw(frame.image, record, objects, detections)
+            image = picture if image is None else image
+            fill(frame.timestamp)
+            image = picture
+            writer.write(image)
+            written += 1
             if len(records) % 25 == 0:
                 memory = max(memory, me.memory_info().rss)
     except SourceDisconnected:
         pass  # the summary says how much was read
     finally:
+        for span in waiting:
+            log.write(json.dumps({"not_analysed": span}) + "\n")
         log.close()
+        if writer is not None and damage and damage[-1]["to_end"]:
+            fill(damage[-1]["to_s"])
         if writer is not None:
             writer.release()
     if not records:
@@ -294,7 +397,8 @@ def process(path, args, detector):
                     and 0 <= b["time_s"] - a["time_s"] <= CLOSE_S for a in firsts[:i])
                 for i, b in enumerate(firsts))
     return summary | {
-        "status": "PROCESSED" if source.frames >= 0.98 * expected else "INCOMPLETE",
+        "status": "PROCESSED" if source.frames >= 0.98 * expected and not damage
+        else "INCOMPLETE",
         "original_unchanged": checksum(path) == before,
         "frames_in_file": expected, "frames_read": source.frames,
         "frames_analysed": len(records), "duration_s": records[-1]["t"],
@@ -311,6 +415,8 @@ def process(path, args, detector):
             "measured_share": round(len(shakes) / len(records), 2),
             "horizon_shift_px": spread(shakes), "roll_between_frames_deg": spread(rolls),
             "sharpness": spread([r["sharpness"] for r in records if r["sharpness"] is not None])},
+        "speed_known_share": None if args.camera == "fixed" else round(
+            speed_known / len(records), 3),
         "telemetry": Telemetry(args.telemetry).summary() if args.telemetry else None,
         "events": dict(Counter(r["event_type"] for r in firsts)),
         "event_updates": len(rows) - len(firsts), "possible_duplicates": close,
@@ -323,8 +429,8 @@ def process(path, args, detector):
     }, records, rows
 
 
-def compare(labels, records, rows, videos):
-    """(ground truth results, results of each scenario)."""
+def compare(labels, records, rows, judged):
+    """(ground truth results, results of each scenario). judged: videos with known speed."""
     def within(name, start, end):
         return [r for r in records.get(name, []) if start <= r["t"] <= end]
 
@@ -346,7 +452,7 @@ def compare(labels, records, rows, videos):
              if kind == "visibility" for f in within(name, start, end)]
     if pairs:
         truth["visibility"] = score_visibility(pairs)
-    marked = [r for r in labels if r[3] == "stationary" and r[0] in videos]
+    marked = [r for r in labels if r[3] == "stationary" and r[0] in judged]
     if marked:
         truth["obstructions"] = score_obstructions(
             [(v, s, e, value) for v, s, e, _, value in marked if value != "none"],
@@ -356,18 +462,40 @@ def compare(labels, records, rows, videos):
     return truth or None, scenarios
 
 
-def problems(args, summaries):
+def problems(args, summaries, labels, records):
     """(what was seen, what to do). Only things that follow from the numbers."""
     found = []
+    names = {v["video"] for v in summaries}
+    for name in sorted({r[0] for r in labels} - names):
+        found.append((f"{name}: labelled, but not in this run",
+                      "Write the name exactly like the file, with capital letters and ending"))
+    for name, start, end, kind, _ in labels:
+        if records.get(name) and not any(start <= r["t"] <= end for r in records[name]):
+            found.append((f"{name}: the label {kind}, {start:g} to {end:g} s, fits no analysed "
+                          "picture", "Check its times"))
     for v in summaries:
         name = v["video"]
         if "frames_analysed" not in v:
             found.append((f"{name}: {v['status'].lower()}, nothing was analysed",
                           "Copy the file again, or export it as MP4 (H.264)"))
             continue
-        if v["status"] == "INCOMPLETE":
-            found.append((f"{name}: only {v['frames_read']} of {v['frames_in_file']} frames "
-                          "could be read", "Copy the file again. Results cover the first part"))
+        if v["damage"] is None:
+            found.append((f"{name}: the check for damage did not work",
+                          "Damaged pictures may be among the results"))
+        if v["damage"]:
+            found.append((f"{name}: {len(v['damage'])} damaged parts, not analysed",
+                          "Copy the file again. If that does not help, the recording is damaged"))
+        known = v["frames_read"] + sum(s["frames_missing"] for s in v["damage"] or [])
+        if known < 0.98 * v["frames_in_file"]:
+            found.append((f"{name}: {v['frames_in_file'] - known} more frames are missing, at "
+                          "times the file no longer tells", "Copy the file again"))
+        if not v["annotated"]:
+            found.append((f"{name}: the annotated video could not be written",
+                          "Check the free space and the folder of --output"))
+        if (args.telemetry or args.location) and v["speed_known_share"] < SPEED_SHARE:
+            found.append((f"{name}: speed is known for {v['speed_known_share']:.0%} of the "
+                          "analysed pictures", "Check --video-starts-at and whether the "
+                          "recording covers the video"))
         if not v["original_unchanged"]:
             found.append((f"{name}: the file changed during the run", "Run again"))
         width, height = v["size"]
@@ -401,6 +529,15 @@ def describe(motion):
             f"{motion['roll_between_frames_deg']['p95']:.1f}°")
 
 
+def describe_damage(spans):
+    if spans is None:
+        return "check did not work"
+    return "<br>".join(
+        f"{s['from_s']:.2f} to {s['to_s']:.2f} s not analysed, {s['frames_missing']} frames "
+        f"missing{', decoder: ' + s['decoder'].replace('|', '/') if s['decoder'] else ''}"
+        for s in spans) or "no damage found"
+
+
 def show(counts):
     return ", ".join(f"{k} {v}" for k, v in counts.items()) or "none"
 
@@ -428,13 +565,14 @@ def write_report(path, args, metrics, found):
         lines += ["", f"### {v['video']}: {v['status']}", ""]
         if "frames_analysed" not in v:
             continue
-        ms = v["processing_ms"]
+        ms, speed = v["processing_ms"], v["speed_known_share"]
         lines += [
             "| | |", "|---|---|",
             f"| Length, picture | {v['duration_s']:.1f} s, {v['size'][0]}×{v['size'][1]}, "
             f"rotation mark {v['rotation_deg']}° |",
             f"| Frames read, analysed | {v['frames_read']} of {v['frames_in_file']}, "
             f"{v['frames_analysed']} |",
+            f"| Damage | {describe_damage(v['damage'])} |",
             f"| Camera health | {show(v['camera_states'])} |",
             f"| Visibility | {show(v['visibility'])} |",
             f"| Events | {show(v['events'])}; {v['event_updates']} updates, "
@@ -442,6 +580,7 @@ def write_report(path, args, metrics, found):
             f"| Decisions, once per object and frame | {show(v['decisions'])} |",
             f"| Reasons | {show(v['motion_reasons'])} |",
             f"| Camera movement | {describe(v['camera_motion'])} |",
+            f"| Speed known | {'not needed' if speed is None else format(speed, '.0%')} |",
             f"| Telemetry | {show(v['telemetry']['counts']) if v['telemetry'] else 'none'} |",
             f"| Processing | {ms['mean']:.1f} ms mean, {ms['median']:.1f} median, "
             f"{ms['p95']:.1f} P95; {v['processing_fps']} pictures a second |",
@@ -456,6 +595,10 @@ def write_report(path, args, metrics, found):
     if not truth:
         lines.append("**Accuracy was not measured**, because there are no labels made by a person. "
                      "False alarms and missed hazards are unknown.")
+    if metrics["stopped_vehicles_not_measured"]:
+        lines.append("- **Stopped vehicles: NOT MEASURED** in "
+                     f"{', '.join(metrics['stopped_vehicles_not_measured'])}. There are labels, "
+                     "but the camera moved and its speed is not known well enough to judge.")
     if truth and "obstructions" in truth:
         t = truth["obstructions"]
         lines.append(f"- **Stopped vehicles:** {t['found']} of {t['labelled']} labelled ones "
@@ -485,6 +628,20 @@ def write_report(path, args, metrics, found):
     path.write_text("\n".join(lines), encoding="utf-8")
 
 
+def moment(text):
+    """Seconds, or the UTC seconds of a date and time."""
+    try:
+        value = float(text)
+    except ValueError:
+        value = datetime.fromisoformat(text)
+        if value.tzinfo is None:
+            raise ValueError("needs a time zone") from None
+        value = value.timestamp()
+    if not math.isfinite(value):
+        raise ValueError
+    return value
+
+
 def main(argv=None, detector=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("videos", nargs="+", type=Path)
@@ -494,8 +651,9 @@ def main(argv=None, detector=None) -> int:
                         help="how the phone was held")
     parser.add_argument("--profile", type=Path, help="motorcycle profile, for --mount motorcycle")
     parser.add_argument("--telemetry", type=Path, help="the phone's sensors, one moving video")
-    parser.add_argument("--video-starts-at", type=float, default=0.0,
-                        help='telemetry time "t" at the first frame')
+    parser.add_argument("--video-starts-at", type=moment,
+                        help='telemetry time at the first frame: seconds, or a date and time '
+                             'with zone such as 2027-01-10T11:00:01+05:30')
     parser.add_argument("--location", type=Path, help="positions only, one moving video")
     parser.add_argument("--reference", type=Path, help="clear-weather reference, fixed camera")
     parser.add_argument("--labels", type=Path, help="CSV made by a person")
@@ -510,6 +668,9 @@ def main(argv=None, detector=None) -> int:
         parser.error("use --telemetry or --location, not both")
     if (args.location or args.telemetry) and (len(args.videos) != 1 or args.camera == "fixed"):
         parser.error("--telemetry and --location belong to one video of a moving camera")
+    if bool(args.telemetry) != (args.video_starts_at is not None):
+        parser.error("--telemetry and --video-starts-at belong together: without the start, "
+                     "speeds would be matched to the wrong pictures")
     if (args.mount == "motorcycle") != bool(args.profile):
         parser.error("--mount motorcycle and --profile belong together")
     if args.camera == "fixed" and args.mount not in ("not_stated", "stand", "drawn"):
@@ -536,10 +697,9 @@ def main(argv=None, detector=None) -> int:
         parser.error("--output must not be the folder of the footage")
     try:
         labels = read_labels(args.labels) if args.labels else []
-    except (OSError, ValueError) as error:
+        build(args, None, print)  # so that wrong values stop it before anything is moved
+    except (OSError, ValueError, KeyError, TypeError) as error:
         parser.error(str(error))
-    if unknown := {r[0] for r in labels} - {v.name for v in args.videos}:
-        print("Labels for videos that are not in this run:", ", ".join(sorted(unknown)))
     detector = Recorder(detector or YoloxDetector(
         ROOT / "models" / "yolox_nano.onnx", min_score=0.1 if args.camera == "moving" else 0.35))
     args.reports.mkdir(parents=True, exist_ok=True)
@@ -559,15 +719,18 @@ def main(argv=None, detector=None) -> int:
         summaries.append(summary)
         rows += new
         print(f"  {summary['status']}, {summary.get('frames_analysed', 0)} frames analysed")
-    truth, scenarios = compare(labels, records, rows, {v.name for v in args.videos})
-    found = problems(args, summaries)
+    judged = {v["video"] for v in summaries if "frames_analysed" in v and (
+        args.camera == "fixed" or v["speed_known_share"] >= SPEED_SHARE)}
+    unjudged = {r[0] for r in labels if r[3] == "stationary" and records.get(r[0])}
+    truth, scenarios = compare(labels, records, rows, judged)
+    found = problems(args, summaries, labels, records)
     metrics = {"kind": "offline replay", "created": now.isoformat(timespec="seconds"),
                "camera": args.camera, "sample_fps": args.fps, "detector": detector.version,
-               "speed_available": bool(args.location) or any(
-                   (v.get("telemetry") or {}).get("speed_rows") for v in summaries),
+               "speed_available": any(v.get("speed_known_share") for v in summaries),
                "mount": args.mount, "camera_place": args.geometry,
                "camera_measured": args.camera_measured, "videos": summaries,
-               "ground_truth": truth, "scenarios": scenarios,
+               "ground_truth": truth,
+               "stopped_vehicles_not_measured": sorted(unjudged - judged), "scenarios": scenarios,
                "problems": [{"seen": a, "do": b} for a, b in found]}
     (args.reports / REPORTS[1]).write_text(json.dumps(metrics, indent=2), encoding="utf-8")
     with open(args.reports / REPORTS[2], "w", newline="", encoding="utf-8") as file:

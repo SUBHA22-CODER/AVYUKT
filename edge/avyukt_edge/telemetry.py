@@ -7,6 +7,9 @@ One JSON object per line. "t" is in seconds on one clock of the phone:
     {"kind": "gyro", "t": 12.01, "x", "y", "z"}          rad/s
     {"kind": "orientation", "t": 12.01, "roll_deg", "pitch_deg"}   0 with the bike upright
 
+A CSV file of the Android app GPSLogger works too. Its times are UTC, so "t" is then in
+seconds since 1970. A speed or heading that the phone did not know stays unknown.
+
 A frame gets the newest value from before it, never a later one, and nothing if that is
 too old. So a replay knows no more than a live ride would.
 
@@ -16,7 +19,9 @@ serves to measure vibration.
 """
 
 import bisect
+import csv
 import json
+from datetime import datetime
 from pathlib import Path
 
 import numpy as np
@@ -40,19 +45,43 @@ def _valid(row) -> bool:
         _number(row.get(name), -limit, limit) is not None for name, limit in limits.items())
 
 
+def _gpslogger(lines):
+    comma = max(",;\t", key=lines[0].count)
+    for row in csv.DictReader(lines, delimiter=comma):
+        def number(name, row=row):
+            try:
+                return float((row.get(name) or "").replace(",", "."))
+            except ValueError:
+                return None
+
+        try:
+            t = datetime.fromisoformat(row["time"])
+            t = t.timestamp() if t.tzinfo else None
+        except (KeyError, TypeError, ValueError):
+            t = None
+        yield {"kind": "gps", "t": t, "latitude": number("lat"), "longitude": number("lon"),
+               "accuracy_m": number("accuracy"), "speed_mps": number("speed"),
+               "heading_deg": number("bearing")}
+
+
+def _json_lines(lines):
+    for line in lines:
+        try:
+            yield json.loads(line)
+        except ValueError:
+            yield None
+
+
 class Telemetry:
     """A LocationSource that also knows how far the bike leans."""
 
     def __init__(self, path, video_starts_at=0.0):
         """video_starts_at: "t" at the first frame, see docs/CAMERA_CALIBRATION.md."""
         self._rows, self._rejected = {kind: [] for kind in MAX_AGE_S}, 0
-        for line in Path(path).read_text(encoding="utf-8").splitlines():
-            if not line.strip():
-                continue
-            try:
-                row = json.loads(line)
-            except ValueError:
-                row = None
+        text = Path(path).read_text(encoding="utf-8-sig")
+        lines = [line for line in text.splitlines() if line.strip()]
+        table = bool(lines) and lines[0].lower().startswith("time")
+        for row in _gpslogger(lines) if table else _json_lines(lines):
             if _valid(row):
                 self._rows[row["kind"]].append(row | {"t": row["t"] - video_starts_at})
             else:

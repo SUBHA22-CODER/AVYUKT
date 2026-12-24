@@ -10,7 +10,8 @@ import pytest
 
 from avyukt_edge.detection import Detection
 from run_demo import ROOT
-from validate_footage import main, read_labels, score_obstructions, score_visibility
+from validate_footage import (
+    find_damage, main, read_labels, score_obstructions, score_visibility)
 
 
 class SeesOneCar:
@@ -236,3 +237,154 @@ def test_telemetry_gives_speed_and_is_described_without_positions(tmp_path):
     assert "MOVING" in one["decisions"]  # it keeps its size while the bike rides on
     everything = text + json.dumps(metrics) + (tmp_path / "out" / "a-frames.jsonl").read_text()
     assert "12.34" not in everything and "77.65" not in everything
+
+
+def damaged(path, seconds=6):
+    """A tenth of the file is wiped. The key frames are 1.2 s apart."""
+    data = bytearray(clip(path, seconds=seconds).read_bytes())
+    start, size = len(data) // 3, len(data) // 10
+    data[start:start + size] = bytes(size)
+    path.write_bytes(data)
+    return path
+
+
+def test_damage_is_recorded_with_its_time_and_the_rest_is_still_analysed(tmp_path):
+    code, metrics, text = run(tmp_path, damaged(tmp_path / "a.mp4"))
+    [one] = metrics["videos"]
+    assert code == 1 and one["status"] == "INCOMPLETE" and one["original_unchanged"]
+    [span] = one["damage"]
+    assert 1.8 <= span["from_s"] <= 2.1 and 2.4 <= span["to_s"] <= 3.7
+    assert span["frames_missing"] >= 5 and "damaged" in span["decoder"]
+    times = [f["t"] for f in frames(tmp_path, "a") if "ms" in f]
+    assert max(times) > 5  # it went on after the damage
+    assert not [t for t in times if span["from_s"] <= t < span["to_s"]]
+    marks = [f for f in frames(tmp_path, "a") if "not_analysed" in f]
+    assert [m["not_analysed"]["from_s"] for m in marks] == [span["from_s"]]
+    assert f"{span['from_s']:.2f} to {span['to_s']:.2f} s" in text
+    annotated = cv2.VideoCapture(str(tmp_path / "out" / "a-annotated.mp4"))
+    assert abs(annotated.get(cv2.CAP_PROP_FRAME_COUNT) - 30) <= 1  # its clock still fits
+    annotated.release()
+
+
+def test_a_healthy_file_shows_no_damage(tmp_path):
+    _, metrics, text = run(tmp_path, clip(tmp_path / "My ride 1.MOV"))
+    assert metrics["videos"][0]["damage"] == []
+    assert metrics["videos"][0]["status"] == "PROCESSED" and "no damage found" in text
+
+
+def test_doubt_lasts_until_the_next_key_frame():
+    packets = [(k / 10, k % 10 == 0) for k in range(30)]
+    decoded = [t for t, _ in packets if not 0.5 <= t < 0.7]
+    [span] = find_damage(packets, decoded, [(0.4, "bad"), (0.7, "worse")])
+    assert (span["from_s"], span["to_s"], span["frames_missing"]) == (0.4, 1.0, 2)
+    assert span["decoder"] == "bad"
+    # The key frame itself was hit, so only the one after it helps.
+    [span] = find_damage(packets, [t for t, _ in packets], [(1.0, "bad")])
+    assert (span["from_s"], span["to_s"], span["frames_missing"]) == (1.0, 2.0, 0)
+    # Nothing comes after it.
+    [span] = find_damage(packets, [t for t, _ in packets if t < 2.5], [])
+    assert (span["from_s"], span["to_s"], span["frames_missing"]) == (2.5, 2.9, 5)
+    assert find_damage(packets, [t for t, _ in packets], []) == []
+
+
+STOPPED = "video,start_s,end_s,kind,value\na.mp4,0,3,stationary,car\n"
+
+
+def test_stopped_vehicles_are_not_scored_without_speed(tmp_path):
+    labels = tmp_path / "labels.csv"
+    labels.write_text(STOPPED + "a.mp4,0,3,visibility,CLEAR\n")
+    _, metrics, text = run(tmp_path, clip(tmp_path / "a.mp4"), extra=["--labels", str(labels)])
+    assert "obstructions" not in metrics["ground_truth"]
+    assert "visibility" in metrics["ground_truth"]
+    assert "Stopped vehicles: NOT MEASURED" in text and "recall" not in text
+
+
+def test_stopped_vehicles_are_scored_with_speed_and_labels(tmp_path):
+    labels, path = tmp_path / "labels.csv", tmp_path / "gps.json"
+    labels.write_text(STOPPED)
+    path.write_text(json.dumps([{"t": k, "latitude": 12.3, "longitude": 77.6, "accuracy_m": 4,
+                                 "speed_mps": 14, "heading_deg": 90} for k in range(4)]))
+    _, metrics, _ = run(tmp_path, clip(tmp_path / "a.mp4"),
+                        extra=["--labels", str(labels), "--location", str(path)])
+    assert metrics["videos"][0]["speed_known_share"] == 1
+    assert metrics["ground_truth"]["obstructions"]["missed"] == 1
+
+
+def test_labels_that_fit_no_picture_are_named_in_the_report(tmp_path):
+    labels = tmp_path / "labels.csv"
+    labels.write_text("video,start_s,end_s,kind,value\nA.mp4,0,1,visibility,CLEAR\n"
+                      "a.mp4,50,60,visibility,CLEAR\n")
+    _, metrics, text = run(tmp_path, clip(tmp_path / "a.mp4"), extra=["--labels", str(labels)])
+    assert metrics["ground_truth"] is None
+    assert "A.mp4: labelled, but not in this run" in text and "50 to 60 s" in text
+
+
+def test_labels_as_excel_saves_them(tmp_path):
+    path = tmp_path / "labels.csv"
+    path.write_bytes("\ufeffVideo;start_s;end_s;kind;value\r\na.mp4;0;1,5;visibility;clear\r\n"
+                     ";;;;\r\n".encode())
+    assert read_labels(path) == [("a.mp4", 0.0, 1.5, "visibility", "CLEAR")]
+
+
+@pytest.mark.parametrize("text", [
+    "video,start_s,end_s,kind\na.mp4,0,1,visibility\n",  # a column is missing
+    "video,start_s,end_s,kind,value\n",  # no labels at all
+    "video,start_s,end_s,kind,value\na.mp4,0,inf,visibility,CLEAR\n",
+    "video,start_s,end_s,kind,value\n,0,1,visibility,CLEAR\n",
+    "video,start_s,end_s,kind,value\na.mp4,0,5,visibility,CLEAR\na.mp4,4,9,visibility,SEVERE\n",
+    "video,start_s,end_s,kind,value\na.mp4,0,5,stationary,none\na.mp4,4,9,stationary,car\n",
+])
+def test_labels_that_contradict_or_say_nothing_are_refused(tmp_path, text):
+    path = tmp_path / "labels.csv"
+    path.write_text(text)
+    with pytest.raises(ValueError, match="labels"):
+        read_labels(path)
+
+
+@pytest.mark.parametrize("extra", [
+    ["--telemetry", "gone.jsonl", "--video-starts-at", "0"], ["--location", "gone.json"],
+    ["--labels", "gone.csv"], ["--height", "9"], ["--fps", "nan"],
+    ["--camera", "fixed", "--reference", "gone.json"],
+])
+def test_wrong_arguments_leave_earlier_reports_alone(tmp_path, extra):
+    video = clip(tmp_path / "a.mp4")
+    run(tmp_path, video)
+    with pytest.raises(SystemExit) as stop:
+        run(tmp_path, video, extra=extra)
+    assert stop.value.code == 2
+    assert not list((tmp_path / "reports").glob("earlier-*"))
+
+
+GPSLOGGER = ("time,lat,lon,elevation,accuracy,bearing,speed,satellites,provider\n"
+             "2027-01-10T05:30:01Z,12.3456,77.6543,900,4.0,90.0,14.0,9,gps\n"
+             "2027-01-10T05:30:02Z,12.3456,77.6543,900,4.0,,,9,gps\n"
+             "2027-01-10T05:30:03Z,12.3456,77.6543,900,4.0,90.0,14.0,9,gps\n")
+
+
+def test_gpslogger_file_is_matched_by_the_clock_and_nothing_is_made_up(tmp_path):
+    path = tmp_path / "20270110.csv"
+    path.write_text(GPSLOGGER)
+    _, metrics, text = run(tmp_path, clip(tmp_path / "a.mp4"), extra=[
+        "--telemetry", str(path), "--video-starts-at", "2027-01-10T11:00:01+05:30"])
+    [one] = metrics["videos"]
+    assert one["telemetry"]["counts"] == {"gps": 3} and one["telemetry"]["speed_rows"] == 2
+    assert one["speed_known_share"] == pytest.approx(2 / 3, abs=0.01)
+    assert "12.34" not in text + json.dumps(metrics)
+
+
+@pytest.mark.parametrize("start", [None, "2027-01-10T11:00:01", "nan", "soon"])
+def test_the_start_of_the_video_is_never_guessed(tmp_path, start):
+    path = tmp_path / "ride.csv"
+    path.write_text(GPSLOGGER)
+    extra = ["--telemetry", str(path)] + (["--video-starts-at", start] if start else [])
+    with pytest.raises(SystemExit):
+        run(tmp_path, clip(tmp_path / "a.mp4"), extra=extra)
+
+
+def test_telemetry_of_another_time_is_reported(tmp_path):
+    path = tmp_path / "ride.csv"
+    path.write_text(GPSLOGGER)
+    _, metrics, text = run(tmp_path, clip(tmp_path / "a.mp4"), extra=[
+        "--telemetry", str(path), "--video-starts-at", "2027-01-10T09:00:00Z"])
+    assert metrics["speed_available"] is False
+    assert "speed is known for 0%" in text
