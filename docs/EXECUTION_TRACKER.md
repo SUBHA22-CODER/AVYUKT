@@ -18,6 +18,7 @@ States: `NOT_STARTED`, `IN_PROGRESS`, `BLOCKED`, `IMPLEMENTED`, `TESTED` (on a l
 | Live setup with a phone | TESTED with a pretend phone | `run_phone.py`, `PHONE_SETUP.md` | Rehearsal over real HTTP: 6 of 6, three times; position error -0.5 to -2.1 m | Real phone | Same |
 | Adjustable glare limits | TESTED | `haze.py`, `evaluate_glare.py` | 7 settings compared; no better default found | Real footage | |
 | Demo ports | TESTED | `run_demo.py`, `run_mobile_demo.py` | Moved from 8000, which another project uses | | |
+| 30-minute memory test | BLOCKED, **NOT COMPLETED** | | Not started on 2026-12-24: the laptop was at 90.2 to 90.9 % memory, and the test stops itself above 90 % | At least 1 GB more free memory | Run `scripts/measure_memory.py --minutes 30` when there is room |
 | Reach the board | BLOCKED | | No USB connection; SSH refuses without password or key | | Owner installs a key |
 
 ## Final checks on 2026-12-24, laptop, simulated input

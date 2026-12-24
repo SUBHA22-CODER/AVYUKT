@@ -11,7 +11,7 @@ Install a camera app that gives an MJPEG or RTSP address, for example *IP Webcam
 In PowerShell on the laptop, check the stream first:
 
 ```powershell
-$env:AVYUKT_CAMERA_URL = "http://USER:PASSWORD@PHONE-ADDRESS:8080/video"
+$env:AVYUKT_CAMERA_URL = "http://<user>:<password>@<phone address>:8080/video"
 cd edge; ..\.venv\Scripts\python -m avyukt_edge.check_camera --seconds 30; cd ..
 ```
 
