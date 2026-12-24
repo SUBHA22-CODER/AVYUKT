@@ -225,6 +225,8 @@ AVYUKT/
 │   ├── run_integration.py       # One ride through every kind of failure
 │   ├── bad_network.py           # A connection that fails on purpose, for tests
 │   ├── check_compose.py         # Docker setup and outages
+│   ├── validate_footage.py      # Recorded road videos: report, events, annotated video
+│   ├── board/                   # Read-only audit and launcher for the UNO Q
 │   ├── run_phone.py             # Everything with a phone as camera and GPS (--rehearse: pretend phone)
 │   └── run_demo.py              # Full demo orchestrator (--serve to keep running)
 └── docs/
@@ -339,7 +341,7 @@ To copy an existing SQLite file into any PostgreSQL database, set `AVYUKT_DATABA
 
 ---
 
-For a guided demonstration see [`docs/DEMO_GUIDE.md`](docs/DEMO_GUIDE.md), for a phone [`docs/PHONE_SETUP.md`](docs/PHONE_SETUP.md).
+For a guided demonstration see [`docs/DEMO_GUIDE.md`](docs/DEMO_GUIDE.md), for a phone [`docs/PHONE_SETUP.md`](docs/PHONE_SETUP.md), for recorded road videos [`docs/FOOTAGE.md`](docs/FOOTAGE.md). What works on hardware is in [`docs/HARDWARE_VERIFICATION_REPORT.md`](docs/HARDWARE_VERIFICATION_REPORT.md).
 
 ## 12. How to Run the Edge / Video Processing Pipeline
 

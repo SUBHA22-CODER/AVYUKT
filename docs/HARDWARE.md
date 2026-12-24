@@ -1,6 +1,6 @@
 # AVYUKT — Hardware Reference, Pin Safety & BMP280 Contract
 
-> **Status: Nothing here has been wired, enclosed, or bench-tested yet.** Board facts are referenced from official **Arduino UNO Q (`SKU: ABX00162`)** documentation (`docs.arduino.cc/hardware/uno-q/`, `ABX00162-datasheet.pdf`, and the UNO Q user manual). Check official docs again before wiring.
+> **Status: see [HARDWARE_VERIFICATION_REPORT.md](./HARDWARE_VERIFICATION_REPORT.md). Only an LED test has run on the board; the sensors are wired according to the owner, not verified.** Board facts are referenced from official **Arduino UNO Q (`SKU: ABX00162`)** documentation (`docs.arduino.cc/hardware/uno-q/`, `ABX00162-datasheet.pdf`, and the UNO Q user manual). Check official docs again before wiring.
 
 ---
 

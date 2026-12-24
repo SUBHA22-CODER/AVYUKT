@@ -45,4 +45,19 @@ They may run at the same time. Each check prints `PASS` or `FAIL`, and the exit 
 
 ## With real hardware
 
-Not demonstrated yet. The order is: scanner, sensor app ([MCU_INTEGRATION.md](./MCU_INTEGRATION.md)), phone stream ([PHONE_SETUP.md](./PHONE_SETUP.md)), then the node on the board. Do not stage a hazard on a public road.
+> **Not run yet.** The board's part was rehearsed on a laptop with a pretend phone: `run_phone.py --rehearse --split`, 6 of 6 checks. The SSH part is untested.
+
+**Before:** login to the board with a key, sensors verified ([MCU_INTEGRATION.md](./MCU_INTEGRATION.md)), a Python on the board with `edge/requirements-onnx.txt`, a 5 V, 3 A supply, and the phone apps ([PHONE_SETUP.md](./PHONE_SETUP.md)).
+
+```powershell
+$env:AVYUKT_CAMERA_URL = "http://<user>:<password>@<phone address>:8080/video"
+.venv\Scripts\python scripts/run_phone.py --board arduino@<board address> --board-python <python on the board>
+```
+
+1. The script copies the camera program to `~/avyukt-live` on the board and starts it there. The backend stays on the laptop and is reached through the SSH connection, so nothing else is opened on the laptop.
+2. In GPSLogger use the **board's** address: `http://<board address>:8070/location`.
+3. Open the dashboard address that is printed. The terminal shows camera, position, visibility, sensors, processing time, CPU and memory as the board reports them. No event is marked as simulated.
+4. With PostgreSQL: `docker compose -f compose.test.yml up -d --wait`, then add `--database postgresql://test:test@127.0.0.1:55432/test`.
+5. Ctrl+C stops the board's program and the backend. The sensor app keeps running.
+
+**Showing a hazard safely:** play road footage on a screen in front of the phone. This proves the chain, not the accuracy. A stopped vehicle also needs a speed from the GPS, so it cannot be shown at a desk. Fog can. Do not stage a hazard on a public road.
