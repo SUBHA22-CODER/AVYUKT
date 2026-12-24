@@ -16,6 +16,7 @@ from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Literal
 from urllib.parse import urlsplit
 
 from fastapi import Depends, FastAPI, Request, Response
@@ -327,6 +328,11 @@ def create_app(settings: Settings, clock=time.time) -> FastAPI:
                 "message": _rider_message(event),
                 "confidence": event["confidence"],
                 "distance_m": round(result.distance_m, -1),
+                # For the map. Relative to the rider: the position itself is not sent.
+                "bearing_deg": round(result.bearing_deg) % 360,
+                "location_accuracy_m": event["location_accuracy_m"],
+                "road_direction_deg": event["road_direction_deg"],
+                "affects_all_directions": event["affects_all_directions"],
                 "match": result.certainty,
                 "match_reasons": result.reasons,
                 "alert": result.alert,
@@ -346,20 +352,25 @@ def create_app(settings: Settings, clock=time.time) -> FastAPI:
     @app.get("/api/v1/nodes", dependencies=[Depends(admin_auth)])
     def nodes():
         now = clock()
-        return {"nodes": [
+        reported = store.nodes()
+        registered = {*settings.node_keys, *store.registered_nodes()}
+        never = sorted(registered - {node["node_id"] for node in reported})
+        return {"never_reported": never, "nodes": [
             node | {
                 "last_seen": _iso(node["last_seen"]),
                 "last_seen_age_s": round(now - node["last_seen"], 1),
                 "clock_offset_s": round(
                     datetime.fromisoformat(node["sent_at"]).timestamp() - node["last_seen"], 1),
+                "registered": node["node_id"] in registered,
                 "online": now - node["last_seen"] <= settings.node_offline_after_s,
             }
-            for node in store.nodes()
+            for node in reported
         ]}
 
     @app.get("/api/v1/events", dependencies=[Depends(admin_auth)])
-    def events():
-        return {"events": [_readable(e) for e in store.recent_events(clock(), 100)]}
+    def events(status: Literal["active", "closed"] | None = None):
+        active = None if status is None else status == "active"
+        return {"events": [_readable(e) for e in store.recent_events(clock(), 100, active)]}
 
     @app.get("/api/v1/events/{event_id}", dependencies=[Depends(admin_auth)])
     def event_detail(event_id: str):

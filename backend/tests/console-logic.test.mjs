@@ -27,3 +27,97 @@ test("an unknown position is never shown as good", () => {
   assert.equal(locationText({ mode: "mobile" }), "Not reported");
   assert.equal(locationText({ mode: "mobile", location_state: "NO_SPEED" }), "Known, but no speed");
 });
+
+// --- Phase 6 -----------------------------------------------------------------
+const logic = await import("../avyukt_backend/static/console-logic.js");
+const node = (changes = {}) => ({
+  node_id: "N1", label: "", mode: "mobile", online: true, registered: true, camera_state: "ONLINE",
+  camera_reasons: [], location_state: "OK", clock_offset_s: 0.2, last_seen_age_s: 2,
+  pending_events: 0, simulated: false, ...changes,
+});
+const event = (changes = {}) => ({
+  event_id: "E", event_type: "stationary_obstruction", state: "CONFIRMED", confidence: 0.8,
+  observed_at: "2026-12-24T06:00:00+00:00", first_observed_at: "2026-12-24T06:00:00+00:00",
+  history: [], simulated: false, ...changes,
+});
+
+test("a healthy node has no problems", () => {
+  assert.deepEqual(logic.nodeStatus(node()), { level: "good", text: "Online", problems: [] });
+  assert.equal(logic.nodeStatus(node({ mode: "roadside", location_state: null })).level, "good");
+});
+
+test("each node problem is named", () => {
+  const cases = [
+    [{ location_state: "STALE" }, "warn", /GPS.*stale/],
+    [{ location_state: "MISSING" }, "warn", /GPS.*missing/],
+    [{ clock_offset_s: -300 }, "warn", /Clock.*300 s behind/],
+    [{ camera_state: "FROZEN", camera_reasons: ["UNCHANGED_FRAMES"] }, "warn", /Camera frozen/],
+    [{ camera_state: "DEGRADED" }, "warn", /Camera degraded/],
+    [{ pending_events: 12 }, "warn", /12 events waiting/],
+    [{ registered: false }, "warn", /revoked/],
+    [{ sensor: { status: "STALE" } }, "warn", /Sensor stale/],
+  ];
+  for (const [change, level, text] of cases) {
+    const status = logic.nodeStatus(node(change));
+    assert.equal(status.level, level);
+    assert.equal(status.problems.length, 1, JSON.stringify(change));
+    assert.match(status.problems[0], text);
+  }
+  const several = logic.nodeStatus(node({ location_state: "STALE", clock_offset_s: 60 }));
+  assert.equal(several.problems.length, 2);
+});
+
+test("an offline node is bad, and its old values are not judged", () => {
+  const status = logic.nodeStatus(node({ online: false, last_seen_age_s: 200, location_state: "STALE" }));
+  assert.equal(status.level, "bad");
+  assert.deepEqual(status.problems, ["No heartbeat for 3 min"]);
+});
+
+test("the summary counts what needs attention", () => {
+  const nodes = [node(), node({ location_state: "STALE" }), node({ clock_offset_s: 90 }),
+    node({ online: false, location_state: "STALE" })];
+  const active = [event(), event({ event_type: "node_health", health_state: "LOCATION_UNAVAILABLE" })];
+  assert.deepEqual(logic.summary({ nodes, never_reported: ["X"] }, active), {
+    online: 3, nodes: 5, attention: 4, gps: 1, clock: 1, hazards: 1, faults: 1 });
+});
+
+test("nodes with problems come first", () => {
+  const order = logic.sortNodes([node({ node_id: "good" }), node({ node_id: "gps", location_state: "STALE" }),
+    node({ node_id: "off", online: false })]).map((n) => n.node_id);
+  assert.deepEqual(order, ["off", "gps", "good"]);
+});
+
+test("hazards and faults are separate lists", () => {
+  const { hazards, faults } = logic.splitEvents([event(), event({ event_type: "camera_health" })]);
+  assert.deepEqual([hazards.length, faults.length], [1, 1]);
+});
+
+test("broken answers are refused", () => {
+  const good = { nodes: [node()], never_reported: [] };
+  assert.equal(logic.checkNodes(good), good);
+  for (const bad of [null, {}, { nodes: {} }, { nodes: [node({ online: "yes" })], never_reported: [] },
+    { nodes: [node({ camera_reasons: null })], never_reported: [] }, { nodes: [] }]) {
+    assert.throws(() => logic.checkNodes(bad));
+  }
+  const events = { events: [event()] };
+  assert.equal(logic.checkEvents(events), events);
+  for (const bad of [null, {}, { events: [event({ history: null })] },
+    { events: [event({ observed_at: "soon" })] }, { events: [event({ confidence: "high" })] }]) {
+    assert.throws(() => logic.checkEvents(bad));
+  }
+});
+
+test("every failure tells the operator what is wrong", () => {
+  const texts = [{ online: false }, { online: true }, { online: true, status: 500 },
+    { online: true, status: 429 }, { online: true, status: 200 }].map(logic.failureText);
+  assert.equal(new Set(texts).size, 5);
+});
+
+test("a time on another day carries its date", () => {
+  const now = new Date(2026, 11, 24, 15, 0, 0);
+  const today = logic.whenText(new Date(2026, 11, 24, 9, 30, 0).toISOString(), now);
+  const earlier = logic.whenText(new Date(2026, 11, 21, 9, 30, 0).toISOString(), now);
+  assert.doesNotMatch(today, /21|24|Dec/);
+  assert.match(earlier, /21/);
+  assert.ok(earlier.endsWith(today));
+});

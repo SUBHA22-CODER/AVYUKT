@@ -17,16 +17,18 @@
       <button>Open console</button>
       <p id="problem" role="alert"></p>
     </form>
+    <p id="old" role="alert" hidden></p>
     <div id="content" hidden>
-      <h2>Roadside nodes</h2>
+      <dl id="summary"></dl>
+      <h2>Active hazards</h2>
+      <div id="active" class="events"></div>
+      <h2>Nodes</h2>
       <div id="nodes"></div>
-      <h2>Recent events</h2>
-      <div class="scroll">
-        <table>
-          <thead><tr><th>State</th><th>Event</th><th>Node</th><th>Confidence</th><th>First seen</th><th>Last seen</th><th>History</th></tr></thead>
-          <tbody id="events"></tbody>
-        </table>
-      </div>
+      <h2>Active faults</h2>
+      <div id="faults" class="events"></div>
+      <h2>Closed hazards</h2>
+      <p class="small">Cleared, withdrawn or expired in the last 7 days. The latest 100 events.</p>
+      <div id="closed" class="events"></div>
     </div>
   </main>
 </body>

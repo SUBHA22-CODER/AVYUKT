@@ -190,11 +190,14 @@ class PostgresStore:
                 db, select(*_COLUMNS).where(events.c.event_id == event_id))
         return found[0] if found else None
 
-    def recent_events(self, now, limit) -> list[dict]:
+    def recent_events(self, now, limit, active=None) -> list[dict]:
+        query = select(*_COLUMNS).order_by(events.c.received_at.desc()).limit(limit)
+        if active is not None:
+            live = events.c.state.in_(LIVE_STATES)
+            query = query.where(live if active else ~live)
         with self._engine.begin() as db:
             self._tidy(db, now)
-            return self._with_history(
-                db, select(*_COLUMNS).order_by(events.c.received_at.desc()).limit(limit))
+            return self._with_history(db, query)
 
     @staticmethod
     def _nearby(latitude, longitude, radius_m, now):
@@ -247,6 +250,10 @@ class PostgresStore:
         with self._engine.begin() as db:
             return db.execute(
                 delete(node_keys).where(node_keys.c.node_id == node_id)).rowcount > 0
+
+    def registered_nodes(self) -> list[str]:
+        with self._engine.connect() as db:
+            return list(db.execute(select(node_keys.c.node_id)).scalars())
 
     def node_for_key(self, key_hash) -> str | None:
         with self._engine.connect() as db:

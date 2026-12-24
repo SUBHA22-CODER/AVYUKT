@@ -29,6 +29,7 @@ class MatchingConfig:
 @dataclass(frozen=True)
 class Match:
     distance_m: float
+    bearing_deg: float  # from the rider to the hazard, in degrees from north
     certainty: str  # MATCH or UNCERTAIN
     reasons: tuple[str, ...]
     alert: bool
@@ -118,6 +119,8 @@ def match(rider, event, config: MatchingConfig) -> Match | None:
     if distance - slack > config.warning_distance_m:
         return None
 
+    bearing = bearing_deg(
+        rider.latitude, rider.longitude, event["latitude"], event["longitude"])
     reasons = []
     heading = rider.heading_deg
     if rider.accuracy_m > config.max_accuracy_m:
@@ -129,9 +132,7 @@ def match(rider, event, config: MatchingConfig) -> Match | None:
         reasons.append("HEADING_UNRELIABLE")
     else:
         if distance > slack:
-            off_course = angle_difference(heading, bearing_deg(
-                rider.latitude, rider.longitude, event["latitude"], event["longitude"]
-            ))
+            off_course = angle_difference(heading, bearing)
             if off_course > config.behind_deg:
                 return None  # already passed
             if off_course > config.ahead_deg:
@@ -154,4 +155,4 @@ def match(rider, event, config: MatchingConfig) -> Match | None:
         and event["confidence"] >= config.min_alert_confidence
         and distance <= limit
     )
-    return Match(distance, "UNCERTAIN" if reasons else "MATCH", tuple(reasons), alert)
+    return Match(distance, bearing, "UNCERTAIN" if reasons else "MATCH", tuple(reasons), alert)

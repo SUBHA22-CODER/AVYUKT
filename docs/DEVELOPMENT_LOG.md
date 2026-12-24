@@ -176,3 +176,38 @@ A real node was also killed while offline and restarted. Its waiting events arri
 - A roadside node that restarts gives a hazard a new id, so riders may be told twice within a minute.
 - The program that brings the phone's position to the node does not exist yet.
 - If the database is frozen rather than stopped, requests wait up to about 5 seconds before they are refused, and some may wait until it returns.
+
+## Phase 6: Rider app and operations dashboard (2026-12-24)
+
+**Built:** hazard list and schematic map in the rider app; named connection states; a dashboard with node problems, active hazards, faults and closed hazards; the few API fields these need; tests that drive both pages in an installed Chrome without new packages (`scripts/run_browser_tests.py`).
+
+| Criterion | Result | Evidence |
+|---|---|---|
+| 6.1 Existing rider tests pass; simulated ride, GPS, speech, vibration still work | Partly met | All 6 pass and the simulated ride works. GPS, speech and vibration were replaced by stand-ins, so only the calls are checked |
+| 6.2 Each state has an automated test | Met | `tests/browser/pages.test.mjs`: loading, empty, alert, offline, reconnecting, four bad answers, no GPS, expired |
+| 6.3 No state says the road is clear | Met | Existing test, and the wording of the empty list and map |
+| 6.4 360 px, 44 px targets, accessibility | Met by automatic checks | Four screen sizes; contrast, names and headings. The checks are our own, not a standard tool, and nobody using a screen reader has tried it |
+| 6.5 No requests to other servers | Met | Checked in every browser test |
+| 6.6 No touch during a ride | Met in the simulated ride | Hazards, outage and recovery run without a tap |
+| 6.7 Phone tests recorded | **Not met** | No phone was used, and HTTPS is not set up |
+
+**Delay from report to announcement:** 0.3 to 2.2 s in 40 measurements on one laptop. Checking every 2 seconds stays; WebSockets are not added.
+
+**Final run (laptop, made-up input):** 556 Python, 29 JavaScript and 33 browser tests passed, none skipped; the browser tests passed on SQLite and on PostgreSQL. On both databases the two demos passed 8 of 8 checks and the integration run 15 of 15. The Docker checks passed 11 of 11 and 8 of 8.
+
+**Faults found and fixed**
+
+- An answer with one broken hazard could have been shown as if it were complete. The whole answer is now refused and the rider is told.
+- An active event could be pushed off the dashboard by 100 newer closed ones.
+- Closed hazards showed a time without a date, although they can be a week old.
+- Old values on the dashboard were too faint to read (contrast 3.3, needed 4.5).
+- Refreshing the dashboard took the place of someone using the keyboard.
+- Two older checks could fail by chance: a log's time that looked like a coordinate, and a database freeze that came after the last event was delivered.
+
+**Known gaps**
+
+- The map shows no roads, so it cannot show bends, junctions or parallel roads.
+- Real GPS, voice, vibration, sunlight, gloves and riding are untested.
+- The dashboard lists the latest 100 active and 100 closed events, without search or paging, and has no button for closing a hazard; the API does.
+- One admin token is shared by all operators, over plain HTTP.
+- The browser tests have run in desktop Chrome only, never on GitHub.

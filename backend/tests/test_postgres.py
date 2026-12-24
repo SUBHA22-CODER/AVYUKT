@@ -3,6 +3,7 @@
 import io
 import json
 import logging
+import re
 import threading
 import time
 import uuid
@@ -165,8 +166,10 @@ def test_unreachable_database_refuses_events_and_logs_no_private_data(clock):
         logging.getLogger().removeHandler(handler)
     text = stream.getvalue()
     assert "database error" in text
+    # The time of a log line can look like a coordinate, for example 08:35:22.576.
+    untimed = re.sub(r"T\d\d:\d\d:\d\d\.\d+", "", text)
     for private in ("very-secret-word", "22.576", "88.361"):
-        assert private not in text
+        assert private not in untimed
 
 
 def test_failed_statement_does_not_log_the_position(empty_postgres, clock, caplog):
@@ -179,7 +182,8 @@ def test_failed_statement_does_not_log_the_position(empty_postgres, clock, caplo
         finally:
             with psycopg.connect(empty_postgres, autocommit=True) as db:
                 db.execute("ALTER TABLE hidden RENAME TO hazard_events")
-    dumped = json.dumps([{k: str(v) for k, v in vars(r).items()} for r in caplog.records])
+    clocks = ("created", "msecs", "relativeCreated", "asctime")  # may look like coordinates
+    dumped = json.dumps([{k: str(v) for k, v in vars(r).items() if k not in clocks} for r in caplog.records])
     assert "database error" in dumped and "22.576" not in dumped
 
 

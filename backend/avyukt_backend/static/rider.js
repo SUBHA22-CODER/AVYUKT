@@ -1,8 +1,9 @@
-import { Announcer, view } from "./rider-logic.js";
+import { Announcer, checkFeed, failureCode, mapModel, usableHeading, view } from "./rider-logic.js";
 
 const POLL_MS = 2000;
 const REQUEST_TIMEOUT_MS = 4000;
-const ROAD_LENGTH_M = 1000;
+const SVG = "http://www.w3.org/2000/svg";
+const MAP_SCALE = 100; // drawing units per kilometre
 const $ = (id) => document.getElementById(id);
 
 let ride = null; // everything belonging to the current ride
@@ -20,13 +21,86 @@ function render() {
     $(name).dataset.level = level;
     setText($(name).querySelector("dd"), text);
   }
-  $("marker").hidden = !current.hazard;
-  if (current.hazard) {
-    const share = Math.min(1, current.hazard.distance_m / ROAD_LENGTH_M);
-    $("marker").style.top = `${92 - share * 84}%`;
-  }
+  drawList(current);
+  drawMap(current);
   const text = ride.announcer.next(current);
   if (text) announce(text, current.screen === "alert");
+}
+
+/** Redraws only when something changed, so that the page stays calm. */
+function changed(element, content) {
+  const key = JSON.stringify(content);
+  if (element.dataset.key === key) return false;
+  element.dataset.key = key;
+  return true;
+}
+
+function make(tag, className, text) {
+  const node = document.createElement(tag);
+  node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+function drawList({ hazards, note }) {
+  setText($("list-note"), note);
+  $("list-note").hidden = !note;
+  if (!changed($("hazards"), hazards)) return;
+  $("hazards").replaceChildren(...hazards.map((hazard) => {
+    const item = make("li", "hazard");
+    item.dataset.severity = hazard.level;
+    const facts = make("p", "facts", `${hazard.distance} away, seen ${hazard.seen}`);
+    const tags = make("p", "tags");
+    tags.append(make("span", "tag severity", `${hazard.severity} severity`));
+    if (!hazard.confirmed) tags.append(make("span", "tag", "Unconfirmed"));
+    if (hazard.old) tags.append(make("span", "tag", "Older report"));
+    if (hazard.reports > 1) tags.append(make("span", "tag", `${hazard.reports} reports`));
+    if (hazard.simulated) tags.append(make("span", "tag made-up", "Simulated"));
+    const body = make("div", "body");
+    body.append(make("h3", "", hazard.what), facts, make("p", "direction", hazard.direction), tags);
+    item.append(make("span", "number", hazard.number), body);
+    return item;
+  }));
+}
+
+function shape(tag, attributes, text) {
+  const node = document.createElementNS(SVG, tag);
+  for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+function drawMap({ hazards, screen }) {
+  const known = screen !== "unavailable" && screen !== "waiting";
+  const heading = known ? ride.feedHeading : null;
+  const { markers, up, note } = mapModel(hazards, heading);
+  setText($("map-up"), known ? up : "No current information");
+  setText($("map-note"), note);
+  $("map-panel").dataset.known = known;
+  if (!changed($("map"), [known, heading === null, markers.map((m) => [m.number, m.x, m.y, m.level, m.confirmed])])) return;
+  // Hazards behind the rider are left out by the server, so show mostly what is ahead.
+  $("map").setAttribute("viewBox", heading === null ? "-116 -112 232 224" : "-116 -112 232 148");
+  const parts = [25, 50, 100].map((r) => shape("circle", { r, class: "ring" }));
+  for (const [r, text] of [[25, "250 m"], [50, "500 m"], [100, "1 km"]]) {
+    parts.push(shape("text", { x: r * 0.72 + 2, y: r * 0.72 * (heading === null ? 1 : -1), class: "ring-label" }, text));
+  }
+  if (known && heading !== null) parts.push(shape("path", { d: "M0 -12V-104", class: "ahead" }));
+  parts.push(heading === null
+    ? shape("circle", { r: 5, class: "rider" })
+    : shape("path", { d: "M0 -9L7 8L0 4L-7 8Z", class: "rider" }));
+  for (const marker of [...markers].reverse()) { // the most important one on top
+    const group = shape("g", { class: "marker", "data-severity": marker.level,
+      "data-confirmed": marker.confirmed, "data-number": marker.number,
+      transform: `translate(${(marker.x * MAP_SCALE).toFixed(1)} ${(marker.y * MAP_SCALE).toFixed(1)})` });
+    group.append(
+      shape("circle", { r: (marker.radius * MAP_SCALE).toFixed(1), class: "accuracy" }),
+      marker.kind === "stationary_obstruction"
+        ? shape("path", { d: "M0 -11L11 0L0 11L-11 0Z", class: "sign" })
+        : shape("circle", { r: 9, class: "sign" }),
+      shape("text", { y: 3.6, class: "sign-number" }, marker.number));
+    parts.push(group);
+  }
+  $("map").replaceChildren(...parts);
 }
 
 function announce(text, urgent) {
@@ -57,6 +131,8 @@ function beep() {
 async function poll(current) {
   while (ride === current) {
     if (current.position) {
+      const heading = usableHeading(current.position);
+      let status;
       try {
         const response = await fetch("/api/v1/events/nearby", {
           method: "POST",
@@ -64,12 +140,14 @@ async function poll(current) {
           body: JSON.stringify(current.position),
           signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
         });
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        current.feed = await response.json();
+        status = response.status;
+        if (!response.ok) throw new Error(`HTTP ${status}`);
+        current.feed = checkFeed(await response.json());
+        current.feedHeading = heading;
         current.feedAt = Date.now();
-        current.feedFailed = false;
+        current.failure = null;
       } catch {
-        current.feedFailed = true;
+        current.failure = failureCode({ online: navigator.onLine, status });
       }
     }
     await new Promise((resolve) => setTimeout(resolve, POLL_MS));
@@ -132,7 +210,7 @@ async function keepScreenOn(current) {
 }
 
 function start(simulated) {
-  const current = { announcer: new Announcer(), feed: null, position: null, feedFailed: false };
+  const current = { announcer: new Announcer(), feed: null, position: null, failure: null, feedHeading: null };
   ride = current;
   // Browsers allow sound only if it is set up during a tap.
   if (window.AudioContext) current.audio = new AudioContext();

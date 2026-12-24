@@ -41,4 +41,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - run: node --test backend/tests/rider-logic.test.mjs backend/tests/console-logic.test.mjs
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements-dev.txt
+      - run: node --test backend/tests/rider-logic.test.mjs backend/tests/rider-map.test.mjs backend/tests/console-logic.test.mjs
+      - run: python scripts/run_browser_tests.py  # the Chrome that comes with the runner

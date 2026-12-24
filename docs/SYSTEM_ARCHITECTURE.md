@@ -332,13 +332,13 @@ The existing app is kept and extended with plain JavaScript modules. No framewor
 |---|---|
 | GPS, speech, vibration, keeping the screen on, simulated ride | [Existing] in code; [Unverified] on a phone |
 | "No hazards reported" never means clear | [Existing], tested |
-| Hazard list and map | [Planned] |
-| Loading, empty, error and offline states | Partly [Existing]; to be completed |
-| Accessible, mobile-first layout | [Planned] review |
+| Hazard list and map | [Existing], tested in a browser. The map is a schematic of distance and direction, not a road map |
+| Loading, empty, error, offline and reconnecting states | [Existing], tested in a browser |
+| Accessible layout from 360 px to desktop | [Existing]; automatic checks only, no phone |
 
 - **While riding:** voice first, one clear message, no touch needed. The map and list are for use when stopped.
-- **Map tiles:** the current page policy blocks outside servers, and outside tiles would reveal the rider's area. Self-hosted tiles for a limited region are preferred.
-- **Updates:** checking every 2 seconds works today and stays. WebSockets are added only if measured delay shows a need.
+- **Map tiles:** the current page policy blocks outside servers, and outside tiles would reveal the rider's area. For now the app draws distance rings and hazards itself and says that it shows no roads. Self-hosted tiles for a limited region remain possible.
+- **Updates:** checking every 2 seconds works today and stays. Measured in Phase 6 on one laptop: 0.3 to 2.2 s from report to announcement. WebSockets are not needed for that; a mobile network has not been measured.
 - **Offline:** say clearly that hazard information is unavailable. Old hazards are never shown as current.
 
 ## 11. Network and failure handling

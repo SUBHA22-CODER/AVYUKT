@@ -211,8 +211,10 @@ class Store:
                 (now, *_box(latitude, longitude, radius_m))).fetchall()
         return [_event(row) for row in rows]
 
-    def recent_events(self, now, limit) -> list[dict]:
-        return self._with_history("ORDER BY received_at DESC LIMIT ?", limit, now)
+    def recent_events(self, now, limit, active=None) -> list[dict]:
+        which = {None: "", True: f"WHERE state IN {_LIVE}", False: f"WHERE state NOT IN {_LIVE}"}
+        return self._with_history(
+            f"{which[active]} ORDER BY received_at DESC LIMIT ?", limit, now)
 
     def _with_history(self, condition, value, now):
         with self._lock, self._db:
@@ -255,6 +257,10 @@ class Store:
         with self._lock, self._db:
             return self._db.execute(
                 "DELETE FROM node_keys WHERE node_id = ?", (node_id,)).rowcount > 0
+
+    def registered_nodes(self) -> list[str]:
+        with self._lock:
+            return [row["node_id"] for row in self._db.execute("SELECT node_id FROM node_keys")]
 
     def node_for_key(self, key_hash) -> str | None:
         with self._lock:

@@ -118,8 +118,8 @@ Two recurring hazard patterns sharply compress reaction time:
   - Direction-aware matching (`matching.py`): drops events >1 km away, behind rider, or opposite carriageway (>90° off for directional hazards); marks poor GPS, low speed (<2.5 m/s), uncertain heading, or unknown direction as `UNCERTAIN` (alert only within 500 m); alerts only `CONFIRMED` events with confidence ≥ 0.4.
 - **Rider web app (`/`) & operations console (`/console`):**
   - Static HTML/CSS/ES modules served directly by FastAPI (no bundler required).
-  - Rider app supports live geolocation or **Simulate a ride**, displays GPS/feed/camera coverage states, speaks each alert once (re-announcing only on worsening severity, e.g., `REDUCED` → `SEVERE`), and announces feed/GPS outages.
-  - Operations console authenticates with `AVYUKT_ADMIN_TOKEN` and displays node health cards and the latest 100 events with full state history.
+  - Rider app supports live geolocation or **Simulate a ride**, displays GPS/feed/camera coverage states, lists nearby hazards with severity, age and direction, draws them on a schematic map (distance and direction, **not a road map**), speaks each alert once (re-announcing only on worsening severity, e.g., `REDUCED` → `SEVERE`), and announces feed/GPS outages.
+  - Operations console authenticates with `AVYUKT_ADMIN_TOKEN` and displays registered nodes with their problems first (offline, camera, GPS loss, wrong clock, revoked key), and active hazards, active faults and closed hazards with their history. Old values are marked when the server stops answering.
 
 ### Not yet implemented / hardware-dependent
 - Physical camera stream testing (phone IP camera MJPEG/RTSP).
@@ -217,6 +217,7 @@ AVYUKT/
 │   └── tests/                   # 7 pytest modules
 ├── scripts/
 │   ├── make_demo_clip.py        # Generates drawn demo.avi and clear.avi
+│   ├── run_browser_tests.py     # Both pages in a real browser, every state
 │   ├── run_integration.py       # One ride through every kind of failure
 │   ├── bad_network.py           # A connection that fails on purpose, for tests
 │   ├── check_compose.py         # Docker setup and outages
@@ -378,7 +379,7 @@ Open `http://127.0.0.1:8000/console` and enter the admin token:
 - When using `scripts\run_demo.py --serve`, read the ephemeral token from the file path printed in stdout (`clips\demo-run\admin-token.txt`).
 - When running the backend directly, enter your `AVYUKT_ADMIN_TOKEN`.
 
-The console displays each node's online status, camera state/reasons, FPS, median/P95 latency, CPU %, memory MB, publish/reject counters, visibility class/trend, optional BMP280 status, and the latest 100 events with state transitions.
+The console displays each node's online status, camera state/reasons, FPS, median/P95 latency, CPU %, memory MB, publish/reject counters, visibility class/trend, optional BMP280 status, node problems, and active and closed hazards with their history. Open **All values** on a node for the details.
 
 ---
 
@@ -399,8 +400,11 @@ docker compose -f compose.test.yml down
 # One drawn ride through network, power, GPS and backend failures (about a minute)
 .venv\Scripts\python scripts/run_integration.py
 
-# Rider UI decision & announcement logic tests
-node --test backend/tests/rider-logic.test.mjs backend/tests/console-logic.test.mjs
+# Logic of the rider app and the operations console
+node --test backend/tests/rider-logic.test.mjs backend/tests/rider-map.test.mjs backend/tests/console-logic.test.mjs
+
+# Both pages in an installed Chrome or Edge, without a window (about a minute)
+.venv\Scripts\python scripts/run_browser_tests.py --screenshots clips/browser
 ```
 
 See [`docs/TESTING.md`](docs/TESTING.md) for verified test run outputs (latest results are in [`docs/DEVELOPMENT_LOG.md`](docs/DEVELOPMENT_LOG.md)) and the list of tests still pending hardware and real footage.
@@ -498,8 +502,8 @@ curl http://127.0.0.1:8000/api/v1/nodes \
 | FastAPI backend, auth & rate limiting | Implemented; API-tested via `TestClient` |
 | SQLite and PostgreSQL/PostGIS storage | Implemented; tested on a laptop only |
 | Direction-aware matching (straight-line, no road map) | Implemented; unit-tested |
-| Rider web app (`/`) & speech alerts | Implemented; JS logic tested; real phone GPS/audio **untested** |
-| Operations console (`/console`) | Implemented; returns HTTP 200 locally |
+| Rider web app (`/`) & speech alerts | Implemented; tested in a desktop browser with a simulated ride; real phone GPS, voice and vibration **untested** |
+| Operations console (`/console`) | Implemented; tested in a desktop browser |
 | Delivery through network, backend, database and GPS failures | Implemented; tested on a laptop with made-up input |
 | End-to-end demo script (`scripts/run_demo.py`) | Implemented; laptop run logged 2026-12-22 (drawn clip) |
 | Arduino UNO Q deployment & MCU `Bridge` sketch | **Not implemented / not tested** |

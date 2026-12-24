@@ -14,7 +14,7 @@
 <body data-screen="setup">
   <main id="setup">
     <h1>AVYUKT</h1>
-    <p>Speaks a warning when a roadside camera reports a hazard ahead of you.</p>
+    <p>Speaks a warning when a camera has reported a hazard ahead of you.</p>
     <p>Start before you set off, mount the phone, and keep this page open with the screen on. Do not touch the phone while riding.</p>
     <p class="small">Your location is sent to the AVYUKT server every two seconds to find hazards near you. It is not stored, and sharing stops when you end the ride.</p>
     <div class="actions">
@@ -30,13 +30,24 @@
       <div id="network"><dt>Hazard feed</dt><dd></dd></div>
       <div id="coverage"><dt>Cameras here</dt><dd></dd></div>
     </dl>
-    <section id="board">
-      <div id="road" aria-hidden="true"><div id="marker" hidden></div></div>
-      <div id="message" role="status">
-        <h1 id="headline"></h1>
-        <p id="detail"></p>
-      </div>
-    </section>
+    <div id="message">
+      <div role="status"><h1 id="headline"></h1></div>
+      <p id="detail"></p>
+    </div>
+    <div id="panels">
+      <section id="map-panel" aria-labelledby="map-title">
+        <h2 id="map-title">Around you</h2>
+        <svg id="map" role="img" aria-label="Schematic of the hazards in the list, by distance and direction"></svg>
+        <p id="map-up"></p>
+        <p id="map-note" class="small"></p>
+        <p class="small">Diamond: vehicle or object. Circle: visibility. Dashed: unconfirmed.</p>
+      </section>
+      <section id="list-panel" aria-labelledby="list-title">
+        <h2 id="list-title">Hazards near you</h2>
+        <ol id="hazards"></ol>
+        <p id="list-note"></p>
+      </section>
+    </div>
     <button id="stop" type="button" class="quiet">End ride</button>
   </main>
 </body>

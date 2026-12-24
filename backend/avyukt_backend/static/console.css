@@ -19,11 +19,43 @@ input { min-height: 56px; padding: 0 14px; width: min(420px, 80vw); color: var(-
 .node dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px 20px; margin: 18px 0 0; }
 dt { color: var(--muted); font-size: .9rem; }
 dd { margin: 2px 0 0; font-size: 1.1rem; font-variant-numeric: tabular-nums; }
-.scroll { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 th, td { text-align: left; padding: 10px 14px 10px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
 th { color: var(--muted); font-weight: 400; font-size: .9rem; }
 td[data-state=CONFIRMED] { color: var(--warn); font-weight: 700; }
 td[data-state=CANDIDATE] { font-weight: 700; }
 td[data-state=EXPIRED], td[data-state=CLEARED], td[data-state=RETRACTED] { color: var(--muted); }
-.empty { color: var(--muted); }
+[data-empty] { color: var(--muted); }
+#feed[data-level=good] { color: var(--good); }
+#old { margin-top: 18px; padding: 12px 16px; background: var(--bad); color: #17191a; font-weight: 700; }
+/* Grey, but not faded: old values must stay readable. */
+#content[data-old=true] { filter: grayscale(1); border-left: 6px dashed var(--muted); padding-left: 14px; }
+.small { color: var(--muted); }
+
+#summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 24px 0 0; }
+#summary div { background: var(--asphalt-2); border-top: 5px solid var(--line); padding: 12px 14px; }
+#summary dd { font-size: 1.8rem; font-weight: 700; }
+#summary [data-level=warn] { border-color: var(--warn); }
+#summary [data-level=bad] { border-color: var(--bad); }
+.problems { margin: 10px 0 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 8px; }
+.problems li { background: var(--warn); color: #17191a; font-weight: 700; padding: 4px 10px; border-radius: 4px; }
+.node[data-level=bad] .problems li { background: var(--bad); }
+[data-tag=made-up] { background: var(--paint); color: #17191a; font-size: .9rem; padding: 1px 8px; border-radius: 4px; }
+summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--muted); }
+summary::before { content: "+"; margin-right: 8px; font-weight: 700; }
+details[open] > summary::before { content: "\2212"; }
+.node dl { margin-top: 6px; }
+/* Only names and histories may be broken inside a word. */
+.events :is([data-label=Node], [data-label=History], [data-label=What]), .node { overflow-wrap: anywhere; }
+th, td { padding-right: 16px; }
+
+/* Nine columns do not fit on a phone, so each event becomes a small card. */
+@media (max-width: 900px) {
+  main { padding: 18px 16px 48px; }
+  .events table, .events tbody, .events tr, .events td { display: block; }
+  .events thead { display: none; }
+  .events tr { background: var(--asphalt-2); padding: 12px 14px; margin-bottom: 10px; }
+  .events td { display: grid; grid-template-columns: 96px 1fr; gap: 10px; border: 0; padding: 3px 0; }
+  .events td::before { content: attr(data-label); color: var(--muted); font-weight: 400; }
+  #summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

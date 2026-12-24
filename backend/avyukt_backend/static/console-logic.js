@@ -23,3 +23,93 @@ export function locationText(node) {
   if (node.location_state === "NO_SPEED") return "Known, but no speed";
   return node.location_state === "OK" ? "Known" : `Not known (${plain(node.location_state)})`;
 }
+
+const MANY_WAITING = 10;
+
+function ago(seconds) {
+  return seconds < 90 ? `${Math.round(seconds)} s` : `${Math.round(seconds / 60)} min`;
+}
+
+/** What an operator should look at. Old values of a silent node are not judged. */
+export function nodeStatus(node) {
+  if (!node.online) {
+    return { level: "bad", text: "Offline", problems: [`No heartbeat for ${ago(node.last_seen_age_s)}`] };
+  }
+  const problems = [];
+  if (node.camera_state !== "ONLINE") problems.push(`Camera ${plain(node.camera_state)}`);
+  const location = node.mode === "mobile" ? node.location_state : null;
+  if (location && !["OK", "NO_SPEED", "UNKNOWN"].includes(location)) {
+    problems.push(`GPS position not usable: ${plain(location)}`);
+  }
+  const clock = clockText(node.clock_offset_s);
+  if (clock.startsWith("Wrong")) problems.push(`Clock ${clock.toLowerCase()}`);
+  if (node.pending_events >= MANY_WAITING) problems.push(`${node.pending_events} events waiting to be sent`);
+  if (node.sensor && node.sensor.status !== "OK") problems.push(`Sensor ${plain(node.sensor.status)}`);
+  if (node.registered === false) problems.push("Key revoked: it can no longer report");
+  return { level: problems.length ? "warn" : "good", text: "Online", problems };
+}
+
+const isHazard = (event) => ["stationary_obstruction", "visibility_degradation"].includes(event.event_type);
+
+export function splitEvents(events) {
+  return { hazards: events.filter(isHazard), faults: events.filter((e) => !isHazard(e)) };
+}
+
+export function summary({ nodes, never_reported: never }, active) {
+  const states = nodes.map((node) => [node, nodeStatus(node)]);
+  const having = (word) => states.filter(([, s]) => s.problems.some((p) => p.startsWith(word))).length;
+  const { hazards, faults } = splitEvents(active);
+  return {
+    online: nodes.filter((n) => n.online).length, nodes: nodes.length + never.length,
+    attention: states.filter(([, s]) => s.level !== "good").length + never.length,
+    gps: having("GPS"), clock: having("Clock"), hazards: hazards.length, faults: faults.length,
+  };
+}
+
+const ORDER = { bad: 0, warn: 1, good: 2 };
+export function sortNodes(nodes) {
+  return nodes.toSorted((a, b) => ORDER[nodeStatus(a).level] - ORDER[nodeStatus(b).level]
+    || a.node_id.localeCompare(b.node_id));
+}
+
+function check(items, tests) {
+  if (!Array.isArray(items)) throw new Error("not a list");
+  for (const item of items) {
+    for (const [name, test] of Object.entries(tests)) {
+      if (!item || !test(item[name])) throw new Error(`bad field: ${name}`);
+    }
+  }
+}
+const text = (v) => typeof v === "string";
+const flag = (v) => typeof v === "boolean";
+const date = (v) => text(v) && !Number.isNaN(Date.parse(v));
+
+export function checkNodes(data) {
+  check(data?.nodes, { node_id: text, online: flag, registered: flag, camera_state: text,
+    camera_reasons: Array.isArray, last_seen_age_s: Number.isFinite, pending_events: Number.isFinite });
+  if (!Array.isArray(data.never_reported) || !data.never_reported.every(text)) throw new Error("bad list");
+  return data;
+}
+
+export function checkEvents(data) {
+  check(data?.events, { event_id: text, event_type: text, state: text, confidence: Number.isFinite,
+    observed_at: date, first_observed_at: date, history: Array.isArray });
+  return data;
+}
+
+export function failureText({ online, status }) {
+  if (!online) return "This computer has no network connection.";
+  if (status === undefined) return "The server cannot be reached.";
+  if (status >= 500) return `The server has a fault (HTTP ${status}).`;
+  if (status === 429) return "The server is busy (HTTP 429).";
+  return status >= 400 ? `The server refused the request (HTTP ${status}).`
+    : "The server's answer could not be understood.";
+}
+
+/** The time of day, with the date unless it is today. */
+export function whenText(iso, now) {
+  const when = new Date(iso);
+  const clock = when.toLocaleTimeString();
+  if (when.toDateString() === now.toDateString()) return clock;
+  return `${when.toLocaleDateString(undefined, { day: "numeric", month: "short" })}, ${clock}`;
+}

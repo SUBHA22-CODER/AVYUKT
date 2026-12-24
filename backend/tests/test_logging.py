@@ -1,6 +1,7 @@
 import io
 import json
 import logging
+import re
 
 from test_api import (  # noqa: F401
     ADMIN, AUTH, KEY, client, clock, event, nearby, send,
@@ -25,8 +26,10 @@ def test_logs_describe_requests_without_keys_or_rider_positions(client, caplog):
     finally:
         root.removeHandler(handler)
     text = stream.getvalue()
+    # The time of a log line can look like a coordinate, for example 08:35:22.576.
+    untimed = re.sub(r"T\d\d:\d\d:\d\d\.\d+", "", text)
     for private in (KEY, ADMIN, "wrong-key", "22.576", "88.361", "912.345"):
-        assert private not in text
+        assert private not in untimed
     entries = [json.loads(x) for x in text.splitlines()]
     requests = [(e["path"], e["status"]) for e in entries if e["message"] == "request"]
     assert ("/api/v1/events", 201) in requests

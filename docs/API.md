@@ -20,8 +20,8 @@ Exact request payloads are defined in [`backend/avyukt_backend/schemas.py`](../b
 | `POST /api/v1/events` | Bearer node key | Create (`201`), renew, or close (`200`) an event |
 | `POST /api/v1/nodes/heartbeat` | Bearer node key | Node and camera status, every 5 s |
 | `POST /api/v1/events/nearby` | Open, rate limited | Hazards relevant to a rider (position not stored) |
-| `GET /api/v1/nodes` | Bearer admin token | Status of all known nodes |
-| `GET /api/v1/events` | Bearer admin token | Latest 100 events with their state history |
+| `GET /api/v1/nodes` | Bearer admin token | Status of all nodes that ever reported, and the names of those that never did |
+| `GET /api/v1/events` | Bearer admin token | Latest 100 events with their state history. `?status=active` or `closed` for one kind only |
 | `GET /api/v1/events/{event_id}` | Bearer admin token | One event with its history |
 | `PATCH /api/v1/events/{event_id}/status` | Bearer admin token | Close an event: `{"state": "CLEARED"}` or `"RETRACTED"` |
 | `POST /api/v1/nodes/register` | Bearer admin token | `{"node_id": "BIKE-1"}` returns a key, shown once (`201`) |
@@ -84,6 +84,18 @@ Keys are passed in `Authorization: Bearer <key>`. Each node key can only write f
 }
 ```
 
+Each hazard in the answer has the fields of the event that a rider needs, and:
+
+| Field | Meaning |
+|---|---|
+| `distance_m`, `bearing_deg` | From the rider to the hazard. Rounded to 10 m and 1 degree; 0 is north |
+| `location_accuracy_m` | How far the hazard's position may be off, or `null` |
+| `road_direction_deg`, `affects_all_directions` | Whose traffic it concerns |
+| `match`, `match_reasons` | `MATCH`, or `UNCERTAIN` with the reasons |
+| `alert`, `age_s`, `expires_in_s` | Whether to warn, and how old and how long valid |
+
+No position is sent back. The distance and bearing do let the rider's own device work out roughly where the hazard is; that is their purpose. The node is never named.
+
 ### `POST /api/v1/events`, format 2.0
 
 ```json
@@ -120,6 +132,7 @@ Keys are passed in `Authorization: Bearer <key>`. Each node key can only write f
 - `severity` is `LOW` for candidates, `HIGH` for severe visibility or a confirmed obstruction in the lane, and `MEDIUM` otherwise.
 - **Mobile heartbeats** (`"mode": "mobile"`) must not contain a position. The server refuses one that does.
 - `location_state` in a mobile heartbeat says how well the node knows its position: `OK`, `NO_SPEED`, `MISSING`, `STALE`, `INVALID`, `JUMPED`, `NOT_CONFIGURED` or `UNKNOWN` (camera not working).
+- `GET /api/v1/nodes` adds `registered` (`false` once the key is revoked) and, beside the list, `never_reported`: names of nodes with a key but no heartbeat yet. It never contains keys.
 - `GET /api/v1/nodes` adds `clock_offset_s`: how far the node's clock was ahead of the server at its last heartbeat, network delay included. Negative means behind.
 
 ### Older format 1.0

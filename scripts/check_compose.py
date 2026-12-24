@@ -225,9 +225,10 @@ def outages(compose, admin, checks):
                 seen["waiting"] = sum(b.publisher.pending for b in bikes)
                 compose("unpause", "db")
 
-            delivered = during(10, frozen)
-            checks["database frozen: backend still answers, events wait on the nodes"] = (
-                seen["live"] and seen["waiting"] > 0)
+            # Three seconds of events, so that a slow "pause" still falls among them.
+            delivered = during(30, frozen)
+            checks["database frozen: backend still answers"] = seen["live"]
+            checks["database frozen: events wait on the nodes"] = seen["waiting"] > 0
             checks["database thawed: all events stored once"] = delivered and not differs()
             checks["no event was refused or dropped"] = not any(
                 b.publisher.rejected + b.publisher.discarded for b in bikes)
