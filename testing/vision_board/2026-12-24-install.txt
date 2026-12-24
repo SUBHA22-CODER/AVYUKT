@@ -1,0 +1,32 @@
+flatbuffers-26.12.11-py3-none-any.whl: OK
+numpy-2.4.6-cp313-cp313-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl: OK
+onnxruntime-1.32.0-cp313-cp313-manylinux_2_28_aarch64.whl: OK
+opencv_python_headless-5.1.0.95-cp37-abi3-manylinux_2_28_aarch64.whl: OK
+packaging-26.4-py3-none-any.whl: OK
+pip-26.3.1-py3-none-any.whl: OK
+protobuf-7.37.1-cp310-abi3-manylinux2014_aarch64.whl: OK
+Looking in links: wheels
+Processing ./wheels/numpy-2.4.6-cp313-cp313-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl
+Processing ./wheels/opencv_python_headless-5.1.0.95-cp37-abi3-manylinux_2_28_aarch64.whl
+Processing ./wheels/onnxruntime-1.32.0-cp313-cp313-manylinux_2_28_aarch64.whl
+Processing ./wheels/flatbuffers-26.12.11-py3-none-any.whl (from onnxruntime==1.32.0)
+Processing ./wheels/packaging-26.4-py3-none-any.whl (from onnxruntime==1.32.0)
+Processing ./wheels/protobuf-7.37.1-cp310-abi3-manylinux2014_aarch64.whl (from onnxruntime==1.32.0)
+Installing collected packages: flatbuffers, protobuf, packaging, numpy, opencv-python-headless, onnxruntime
+
+Successfully installed flatbuffers-26.12.11 numpy-2.4.6 onnxruntime-1.32.0 opencv-python-headless-5.1.0.95 packaging-26.4 protobuf-7.37.1
+flatbuffers==26.12.11
+numpy==2.4.6
+onnxruntime==1.32.0
+opencv-python-headless==5.1.0.95
+packaging==26.4
+protobuf==7.37.1
+No broken requirements found.
+import ok: numpy 2.4.6
+import ok: cv2 5.1.0
+import ok: onnxruntime 1.32.0
+['AzureExecutionProvider', 'CPUExecutionProvider']
+224M	venv
+/dev/mmcblk0p69   18G  1.6G   16G   9% /home/arduino
+system packages unchanged
+ModuleNotFoundError: No module named 'cv2'

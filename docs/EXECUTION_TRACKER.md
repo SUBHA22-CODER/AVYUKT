@@ -26,6 +26,7 @@ States: `NOT_STARTED`, `IN_PROGRESS`, `BLOCKED`, `IMPLEMENTED`, `TESTED` (on a l
 | Motorcycle profile and camera calibration | TESTED in simulation | `profile.py`, `calibrate_camera.py`, `profile_report.py`, `motorcycle_profile.yaml` | 21 tests | **All 33 values NOT_MEASURED** | Owner mounts the phone and measures |
 | Curves, slow riding, sideways camera, unmeasured camera | TESTED in simulation | `mobile.py`, `motion.py`, `location.py` | 26 tests | Real rides | Mounted footage |
 | Phone telemetry | TESTED with written files | `telemetry.py` | Included above | No app sends motion sensors live | Choose a recording app |
+| Vision on the board | IN_PROGRESS | `testing/vision_board/` | Runs, 225 ms per picture | Too slow for 5 a second; board lost power under load | Supply first, then speed |
 | Start by itself on the board | NOT_STARTED | | | | After the login works |
 | Reach the board | HARDWARE_VERIFIED | | Login with a key | | |
 | BMP280, BH1750, microcontroller link | HARDWARE_VERIFIED for reading | `mcu/avyukt-sensors` | 12 of 12 real readings each | Reaction to warmth and light, long run | Owner touches and covers the sensors |

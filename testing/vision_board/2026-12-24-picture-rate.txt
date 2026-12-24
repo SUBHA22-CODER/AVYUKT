@@ -1,0 +1,4 @@
+5 pictures a second: 34 of 36 stopped vehicles reported, median at 18 m; 0 of 108 others reported wrongly
+4 pictures a second: 31 of 36 stopped vehicles reported, median at 16 m; 0 of 108 others reported wrongly
+3 pictures a second: 19 of 36 stopped vehicles reported, median at 14 m; 0 of 108 others reported wrongly
+2 pictures a second: 8 of 36 stopped vehicles reported, median at 20 m; 0 of 108 others reported wrongly
