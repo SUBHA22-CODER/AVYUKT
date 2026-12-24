@@ -6,7 +6,7 @@ from check_secrets import find
     "-----BEGIN " + "RSA PRIVATE KEY-----",
     "token = 'ghp_" + "a1B2" * 9 + "'",
     "AKIA" + "ABCDEFGHIJKLMNOP",
-    "AVYUKT_ADMIN_TOKEN=" + "k3J9xQ2mZ7pL5vR8tW1y",
+    "AVYUKT_ADMIN_" + "TOKEN=k3J9xQ2mZ7pL5vR8tW1y",
     "url = 'http://user:" + "hunter22@192.0.2.1/video'",
 ])
 def test_secrets_are_found_but_not_repeated(text):
