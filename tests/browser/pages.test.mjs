@@ -232,7 +232,8 @@ describe("operations dashboard", { concurrency: 6 }, () => {
     const { key } = await api("POST", "/api/v1/nodes/register", { node_id: "BIKE-GPS" });
     await api("POST", "/api/v1/nodes/register", { node_id: "BIKE-SILENT" });
     const beat = { schema_version: "2.0", mode: "mobile", latitude: null, longitude: null, software_version: "test",
-      sent_at: new Date(Date.now() - 120_000).toISOString(), camera_state: "ONLINE", location_state: "STALE", simulated: true };
+      sent_at: new Date(Date.now() - 120_000).toISOString(), camera_state: "ONLINE", location_state: "STALE", simulated: true,
+      light_sensor: { sensor_id: "BH1750", illuminance_lx: 333.3, timestamp: null, status: "OK", simulated: true } };
     await api("POST", "/api/v1/nodes/heartbeat", { ...beat, node_id: "BIKE-GPS" }, key);
     const far = { latitude: 22.9, node_id: "BIKE-GPS" };
     const active = event(far), closed = event({ ...far, latitude: 22.95 });
@@ -250,6 +251,8 @@ describe("operations dashboard", { concurrency: 6 }, () => {
     assert.match(card, /GPS position not usable: stale/);
     assert.match(card, /Clock wrong: 120 s behind/);
     assert.match(card, /Simulated/);
+    await page.click('[data-node="BIKE-GPS"] summary');
+    assert.match(await page.text('[data-node="BIKE-GPS"]'), /Light level\s+333 lx[\s\S]*Light sensor\s+OK \(SIMULATED\)/);
     assert.match(await page.text('[data-node="BIKE-SILENT"]'), /never reported/);
     assert.match(await page.text(`#active [data-event="${active.event_id}"]`), /CONFIRMED[\s\S]*Stationary car \(simulated\)/);
     assert.match(await page.text(`#closed [data-event="${closed.event_id}"]`), /CLEARED/);

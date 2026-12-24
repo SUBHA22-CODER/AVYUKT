@@ -59,7 +59,7 @@ cd edge
 |---|---|
 | Live phone IP camera stream (MJPEG / RTSP) | **NOT TESTED** |
 | Arduino UNO Q (`ABX00162`) execution & 30-min thermal soak | **NOT TESTED** |
-| Physical BMP280 sensor + MCU `Bridge` writer | **NOT TESTED** |
+| Physical BMP280 and BH1750, sketch and `Bridge` writer | **NOT TESTED** on hardware; logic tested on a laptop with a pretend bus (`edge/tests/test_mcu_sketch.py`, needs g++) |
 | Rider web app on a physical smartphone (GPS, Web Speech, screen wake) | **NOT TESTED** |
 | HTTPS reverse-proxy deployment & forwarded client IP rate limiting | **NOT TESTED** |
 | Real Indian road footage (fog, rain, night, glare, queue, shoulder, stopped vehicle) | **NOT TESTED** |

@@ -271,6 +271,7 @@ class Node:
         health = self._reader.health()
         visibility = self._pipeline.visibility
         median, p95 = self._pipeline.latency_ms()
+        light = self._sensor.read_light() if self._sensor else None
         return {
             "schema_version": "2.0",
             "node_id": self._cfg.node_id,
@@ -302,6 +303,8 @@ class Node:
             "rejected_events": self._publisher.rejected,
             "discarded_events": self._publisher.discarded,
             "sensor": self._sensor.read() if self._sensor else None,
+            # Left out when there is none, so that an older backend still accepts it.
+            **({"light_sensor": light} if light else {}),
         }
 
     def _report_health(self, health) -> None:

@@ -1,6 +1,6 @@
 import {
   checkEvents, checkNodes, clockText, describeEvent, failureText, locationText, nodeStatus,
-  sortNodes, splitEvents, summary, whenText,
+  sensorText, sortNodes, splitEvents, summary, whenText,
 } from "./console-logic.js";
 
 const REFRESH_MS = 2000;
@@ -58,7 +58,9 @@ function nodeCard(node) {
       `${node.publish_failures} / ${node.rejected_events} / ${node.discarded_events}`,
     "Temperature": number(node.sensor?.temperature_c, " °C", 1),
     "Pressure": number(node.sensor?.pressure_hpa, " hPa", 1),
-    "Sensor": node.sensor?.status ?? "Not fitted",
+    "Sensor": sensorText(node.sensor),
+    "Light level": number(node.light_sensor?.illuminance_lx, " lx"),
+    "Light sensor": sensorText(node.light_sensor),
     "Detector": node.detector_version ?? "None",
     "Software": node.software_version,
   };

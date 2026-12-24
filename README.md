@@ -124,7 +124,7 @@ Two recurring hazard patterns sharply compress reaction time:
 ### Not yet implemented / hardware-dependent
 - Physical camera stream testing (phone IP camera MJPEG/RTSP).
 - Arduino UNO Q (`ABX00162`) deployment, benchmarking, and MCU `Bridge` firmware.
-- BMP280 I²C sketch and Python `Bridge` writer (the edge software reads the JSON file only).
+- BMP280 and BH1750 sketch and Python `Bridge` writer: written and tested with a pretend I²C bus only, see [`docs/MCU_INTEGRATION.md`](docs/MCU_INTEGRATION.md).
 - Real road footage dataset, ground-truth labels, and precision/recall evaluation.
 - HTTPS/TLS termination (backend serves plain HTTP; deploy behind a reverse proxy for real use).
 - Native mobile app (background alerts) and road-map matching (parallel roads, flyovers).
@@ -209,7 +209,8 @@ AVYUKT/
 │   │   ├── obstruction.py       # Overlap tracker and stationary lane filter
 │   │   ├── events.py            # Event lifecycle ledger
 │   │   ├── publisher.py         # Background HTTP sender and retry queue
-│   │   ├── sensors.py           # Optional BMP280 JSON file reader
+│   │   ├── sensors.py           # Optional BMP280 and BH1750 JSON file reader
+│   │   ├── mcu_sensors.py       # Checks and converts the microcontroller's messages
 │   │   ├── setup_node.py        # Clear-weather reference calibration CLI
 │   │   └── check_camera.py      # Standalone clip/stream health check CLI
 │   ├── scripts/
@@ -335,6 +336,8 @@ To copy an existing SQLite file into any PostgreSQL database, set `AVYUKT_DATABA
 ```
 
 ---
+
+For a guided demonstration see [`docs/DEMO_GUIDE.md`](docs/DEMO_GUIDE.md).
 
 ## 12. How to Run the Edge / Video Processing Pipeline
 
@@ -512,8 +515,8 @@ curl http://127.0.0.1:8000/api/v1/nodes \
 | Operations console (`/console`) | Implemented; tested in a desktop browser |
 | Delivery through network, backend, database and GPS failures | Implemented; tested on a laptop with made-up input |
 | End-to-end demo script (`scripts/run_demo.py`) | Implemented; laptop run logged 2026-12-22 (drawn clip) |
-| Arduino UNO Q deployment & MCU `Bridge` sketch | **Not implemented / not tested** |
-| BMP280 sensor reading (file consumer) | Reader implemented & unit-tested; **hardware/sketch not built** |
+| Arduino UNO Q deployment | **Not done.** LED and Bridge test passed on the board; the edge program has not run there |
+| BMP280 and BH1750 readings | Sketch, Bridge writer and reader implemented & unit-tested; **not tested on hardware** |
 | HTTPS deployment & reverse proxy | **Not implemented** |
 
 ---
@@ -535,7 +538,7 @@ The target roadside hardware platform is the **Arduino UNO Q (`ABX00162`)** pair
 ## 21. BMP280 Integration Status
 
 - **Software side (implemented):** `edge/avyukt_edge/sensors.py` (`SensorFile`) safely reads a JSON file referenced by `sensor_file` (`{"sensor_id", "temperature_c", "pressure_hpa", "timestamp"}`), validates staleness (`max_age_s=120`) and datasheet limits (`-40..85 °C`, `300..1100 hPa`), reports `OK`/`STALE`/`IMPLAUSIBLE`/`UNAVAILABLE` in heartbeats, and never blocks or crashes camera processing.
-- **Hardware / firmware side (not implemented):** No microcontroller sketch or Python `Bridge` writer exists yet, and no BMP280 has been wired.
+- **Hardware / firmware side (written, not hardware-tested):** `mcu/avyukt-sensors` reads BMP280 and BH1750 and answers over the Arduino `Bridge`; see [`docs/MCU_INTEGRATION.md`](docs/MCU_INTEGRATION.md).
 - **Scope:** BMP280 reports temperature and pressure only — **not humidity or visibility** — and is **never** used to decide a hazard.
 
 ---
@@ -567,7 +570,7 @@ The target roadside hardware platform is the **Arduino UNO Q (`ABX00162`)** pair
 1. Connect a real phone IP camera (MJPEG/RTSP) and record clear + hazard footage from the mounted angle.
 2. Deploy and benchmark the edge pipeline on physical Arduino UNO Q hardware (latency, CPU, memory, thermal soak ≥ 30 min).
 3. Build a labelled evaluation dataset (separating tuning and held-out test clips) and report real precision/recall/false-alarm rates.
-4. Implement the BMP280 microcontroller sketch and atomic `Bridge` file writer (optional context).
+4. Verify the BMP280 and BH1750 sketch on the board (optional context).
 5. Put the backend behind HTTPS and test the rider web app on a real phone (on foot first).
 6. Evaluate map-matched road geometry, additional hazard classes, and native mobile background alerts.
 

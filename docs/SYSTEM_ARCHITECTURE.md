@@ -28,9 +28,9 @@ flowchart TB
         PHONE["Smartphone<br/>camera, GPS, heading"]
         EDGE["Arduino UNO Q<br/>vision and event creation"]
         QUEUE[("Event queue on disk")]
-        MCU["STM32 microcontroller<br/>BMP280"]
+        MCU["STM32 microcontroller<br/>BMP280, BH1750"]
         PHONE -->|video and location| EDGE
-        MCU -->|temperature, pressure| EDGE
+        MCU -->|temperature, pressure, light| EDGE
         EDGE --> QUEUE
     end
     subgraph SERVER["Backend"]
@@ -64,7 +64,7 @@ flowchart TB
 | Database | [Existing] SQLite or PostgreSQL/PostGIS | PostgreSQL/PostGIS |
 | Rider app | [Existing] one hazard shown at a time | Map, list, offline state [Planned] |
 | Operations console | [Existing] | Extend for mobile nodes [Planned] |
-| BMP280 | [Existing] file reader | Mock source, then microcontroller program [Planned] |
+| BMP280, BH1750 | [Existing] file reader, mock source, microcontroller program [Unverified] on hardware | Verify with the sensors |
 
 ## 3. Data flow
 
@@ -389,7 +389,7 @@ sequenceDiagram
 ## 13. Hardware responsibilities
 
 - **Linux processor:** all vision, networking and storage.
-- **Microcontroller:** BMP280 through the official Bridge. It controls the I²C pins, so Linux cannot read the sensor directly.
+- **Microcontroller:** BMP280 and BH1750 through the official Bridge. It controls the I²C pins, so Linux cannot read the sensor directly.
 - `/dev/ttyHS1` belongs to Arduino's router service and is **never opened** by AVYUKT.
 - Existing microcontroller firmware and its backup are preserved.
 - BMP280 readings are context only. The sensor measures temperature and pressure, not fog or humidity.

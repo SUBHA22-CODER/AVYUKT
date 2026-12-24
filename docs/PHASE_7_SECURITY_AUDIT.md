@@ -92,7 +92,7 @@ No critical finding, and no way around a login, was found.
 | O2 | Medium | One operator token for everyone. Tokens and node keys never expire, and the log does not say which person acted | Separate operator accounts |
 | O3 | Low | Withdrawing is a request to the server only; the dashboard has no button. Keys written in `AVYUKT_NODE_KEYS` can only be removed by a restart, and their hazards closed one by one. A report already being stored at the moment of revoking can still slip in; it expires within ten minutes | Owner: is keeping them the right default? |
 | O4 | Medium | A node with a valid key can report a hazard anywhere. Nothing checks whether the place is plausible | Rules for each node, or confirmation by a second one |
-| O5 | Medium | Installed packages were **not** checked for known faults, and versions are ranges, not fixed | A checking tool with outside access, after approval |
+| O5 | Low | Checked on 2026-12-24 with `scripts/check_dependencies.py`: none of the packages AVYUKT uses has a known fault. `pip` 24.0 and `setuptools` 65.5.0, which only install packages, have some. Versions are ranges, not fixed | Update both installers after approval; repeat the check before a release |
 | O6 | Low | A wrong node key costs one small database search, even over the limit. Refusing earlier could lock out good nodes at the same address | Accepted |
 | O7 | Low | The backend uses the database owner's account. There are no backups | Before real use |
 | O8 | Low | Behind Docker or a proxy, all riders can share one request limit | With the HTTPS arrangement |

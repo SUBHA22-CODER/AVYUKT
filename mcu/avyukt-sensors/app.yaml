@@ -1,0 +1,5 @@
+name: avyukt-sensors
+icon: 🌡️
+description: AVYUKT BMP280 and BH1750 readings for the edge node
+ports: []
+bricks: []

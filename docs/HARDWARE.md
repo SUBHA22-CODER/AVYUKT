@@ -54,7 +54,8 @@ Both I²C buses belong to the STM32U585 microcontroller, so Python on Linux cann
 ```
 
 - **Implemented:** `SensorFile` parses the file, checks staleness (`max_age_s = 120 s`), checks BMP280 datasheet bounds (`-40..85 °C`, `300..1100 hPa`), reports `OK`/`STALE`/`IMPLAUSIBLE`/`UNAVAILABLE` in heartbeats, and never crashes or blocks camera processing.
-- **Still to be built (with hardware in hand):** An MCU sketch reading the BMP280 over `Wire`/`Wire1` and a small Python `Bridge` writer that atomically writes the JSON file (write temp file, then rename).
+- **Written, not hardware-tested:** the microcontroller sketch for BMP280 and BH1750 and the Python `Bridge` writer, see [MCU_INTEGRATION.md](./MCU_INTEGRATION.md).
+- **BH1750 (light, optional):** read from an optional `light` part of the same file, only once a sensor has been found.
 - **Important:** The BMP280 measures temperature and pressure only — **not humidity or visibility** — and AVYUKT **never** uses it to decide on a hazard.
 
 ---

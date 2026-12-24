@@ -56,6 +56,7 @@ test("each node problem is named", () => {
     [{ pending_events: 12 }, "warn", /12 events waiting/],
     [{ registered: false }, "warn", /revoked/],
     [{ sensor: { status: "STALE" } }, "warn", /Sensor stale/],
+    [{ light_sensor: { status: "UNAVAILABLE" } }, "warn", /Light sensor unavailable/],
   ];
   for (const [change, level, text] of cases) {
     const status = logic.nodeStatus(node(change));
@@ -120,4 +121,10 @@ test("a time on another day carries its date", () => {
   assert.doesNotMatch(today, /21|24|Dec/);
   assert.match(earlier, /21/);
   assert.ok(earlier.endsWith(today));
+});
+
+test("an invented sensor value is always marked", () => {
+  assert.equal(logic.sensorText(null), "Not fitted");
+  assert.equal(logic.sensorText({ status: "OK", simulated: false }), "OK");
+  assert.equal(logic.sensorText({ status: "OK", simulated: true }), "OK (SIMULATED)");
 });

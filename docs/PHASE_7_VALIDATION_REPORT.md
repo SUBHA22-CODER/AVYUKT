@@ -28,6 +28,8 @@ Details: [security audit](PHASE_7_SECURITY_AUDIT.md), [performance report](PHASE
 
 **Formatting:** the project has no automatic formatter. `ruff format` would rewrite 74 files, so it was not applied.
 
+> **Later changes:** newer results, after the sensor and glare work, are in [EXECUTION_TRACKER.md](EXECUTION_TRACKER.md).
+
 ## Failures on the way
 
 | Failure | Cause | What was done |
@@ -64,7 +66,6 @@ Details: [security audit](PHASE_7_SECURITY_AUDIT.md), [performance report](PHASE
 ## Not tested
 
 - Real roads, camera, phone, GPS, voice, vibration, mobile network or UNO Q.
-- Known faults in installed packages (needs a new tool and outside access).
 - More than 8 callers at once, or running for days.
 - The GitHub checks have never run on GitHub.
 - An independent security review: author and tester are the same.
@@ -75,5 +76,5 @@ Details: [security audit](PHASE_7_SECURITY_AUDIT.md), [performance report](PHASE
 2. **Power arrangement for the UNO Q**, still undecided.
 3. **Real road footage**, to learn whether hazards are found at all.
 4. **HTTPS**, before any phone or node uses a network that others share (O1).
-5. A check of the packages for known faults (O5).
+5. ~~A check of the packages for known faults (O5).~~ Done later the same day.
 6. Owner's confirmation that hazards of a revoked node stay unless the operator withdraws them (F8, O3).

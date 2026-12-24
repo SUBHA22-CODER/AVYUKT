@@ -157,6 +157,14 @@ class SensorReading(_Payload):
     simulated: bool = False
 
 
+class LightReading(_Payload):
+    sensor_id: ShortText | None
+    illuminance_lx: NonNegative | None
+    timestamp: AwareDatetime | None
+    status: Literal["OK", "STALE", "IMPLAUSIBLE", "UNAVAILABLE"]
+    simulated: bool = False
+
+
 class Heartbeat(_Payload):
     schema_version: Literal["1.0", "2.0"]
     node_id: Identifier
@@ -194,6 +202,7 @@ class Heartbeat(_Payload):
     rejected_events: Count = 0
     discarded_events: Count = 0
     sensor: SensorReading | None = None
+    light_sensor: LightReading | None = None
 
     @model_validator(mode="after")
     def _position_only_when_fixed(self):

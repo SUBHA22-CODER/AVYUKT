@@ -24,6 +24,12 @@ export function locationText(node) {
   return node.location_state === "OK" ? "Known" : `Not known (${plain(node.location_state)})`;
 }
 
+/** Invented values must never look like measured ones. */
+export function sensorText(sensor) {
+  if (!sensor) return "Not fitted";
+  return sensor.simulated ? `${sensor.status} (SIMULATED)` : sensor.status;
+}
+
 const MANY_WAITING = 10;
 
 function ago(seconds) {
@@ -45,6 +51,9 @@ export function nodeStatus(node) {
   if (clock.startsWith("Wrong")) problems.push(`Clock ${clock.toLowerCase()}`);
   if (node.pending_events >= MANY_WAITING) problems.push(`${node.pending_events} events waiting to be sent`);
   if (node.sensor && node.sensor.status !== "OK") problems.push(`Sensor ${plain(node.sensor.status)}`);
+  if (node.light_sensor && node.light_sensor.status !== "OK") {
+    problems.push(`Light sensor ${plain(node.light_sensor.status)}`);
+  }
   if (node.registered === false) problems.push("Key revoked: it can no longer report");
   return { level: problems.length ? "warn" : "good", text: "Online", problems };
 }

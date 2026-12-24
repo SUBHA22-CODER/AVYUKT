@@ -133,6 +133,7 @@ No position is sent back. The distance and bearing do let the rider's own device
 - `severity` is `LOW` for candidates, `HIGH` for severe visibility or a confirmed obstruction in the lane, and `MEDIUM` otherwise.
 - **Mobile heartbeats** (`"mode": "mobile"`) must not contain a position. The server refuses one that does.
 - `location_state` in a mobile heartbeat says how well the node knows its position: `OK`, `NO_SPEED`, `MISSING`, `STALE`, `INVALID`, `JUMPED`, `NOT_CONFIGURED` or `UNKNOWN` (camera not working).
+- `light_sensor` in a heartbeat is optional: `sensor_id`, `illuminance_lx`, `timestamp`, `status` and `simulated`. The node leaves it out when no light sensor was ever found.
 - `GET /api/v1/nodes` adds `registered` (`false` once the key is revoked) and, beside the list, `never_reported`: names of nodes with a key but no heartbeat yet. It never contains keys.
 - `GET /api/v1/nodes` adds `clock_offset_s`: how far the node's clock was ahead of the server at its last heartbeat, network delay included. Negative means behind.
 
