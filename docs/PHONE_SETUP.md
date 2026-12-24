@@ -4,11 +4,40 @@
 
 Phone and computer must be on the same private network, for example the phone's own hotspot. **Video and positions travel unencrypted, so never use a public network.**
 
+## Quick way: dashboard on, then connect the phone
+
+```powershell
+docker compose -p avyukt-test -f compose.test.yml up -d --wait
+.venv\Scripts\python scripts/run_dashboard.py --network --database postgresql://test:test@127.0.0.1:55432/test
+```
+
+It prints the addresses for the laptop and the phone, and where the token is. `--replay VIDEO` and `--simulation` add a recorded video and a drawn ride. The dashboard shows LIVE, RECORDED REPLAY and SIMULATION in separate groups, and which computer did the work. It shows no camera picture, so it never needs the camera's address or password.
+
+In a second PowerShell window:
+
+```powershell
+.venv\Scripts\python scripts/connect_phone.py --check-only   # 30 seconds, stream only
+.venv\Scripts\python scripts/connect_phone.py                # then the real thing
+```
+
+It asks for the address that *IP Webcam* shows, the user name and the password. The password is neither displayed nor saved.
+
+**Dashboard on the phone:** open the printed address in Chrome. Without HTTPS, the menu entry *Add to Home screen* makes a shortcut, not an installed app. There is no offline use. For the same reason Chrome gives the **rider page no GPS** at this address.
+
+**Windows Firewall:** allow the ports only from the own network. In PowerShell as administrator:
+
+```powershell
+Set-NetConnectionProfile -InterfaceAlias "Wi-Fi" -NetworkCategory Private
+New-NetFirewallRule -DisplayName "AVYUKT (own network only)" -Direction Inbound -Action Allow -Protocol TCP -LocalPort 8010,8070 -Profile Private -RemoteAddress LocalSubnet
+```
+
+Undo: `Remove-NetFirewallRule -DisplayName "AVYUKT (own network only)"` and the first line with `Public`. Never forward these ports in a router.
+
 ## 1. Camera
 
-Install a camera app that gives an MJPEG or RTSP address, for example *IP Webcam*. In its settings choose 640×480, about 10 to 15 pictures a second, and a user name and password. Start the server and note its address.
+Install *IP Webcam*. In *Video preferences* choose 640×480 and a limit of 10 to 15 pictures a second, in *Local broadcasting* a user name and password. Tap *Start server* and note the address at the bottom of the screen. AVYUKT uses its MJPEG stream, `/video`.
 
-In PowerShell on the laptop, check the stream first:
+To check the stream by hand:
 
 ```powershell
 $env:AVYUKT_CAMERA_URL = "http://<user>:<password>@<phone address>:8080/video"

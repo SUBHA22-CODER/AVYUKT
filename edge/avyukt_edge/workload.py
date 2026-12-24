@@ -1,5 +1,6 @@
 """How fast this node really works and how warm its processor is. For the heartbeat."""
 
+import platform
 import statistics
 from collections import deque
 from pathlib import Path
@@ -33,6 +34,18 @@ class Workload:
         network's delay before that is not included."""
         delays = self._recent(now)
         return round(statistics.median(delays) * 1000, 1) if delays else None
+
+
+def machine_name(model: Path = Path("/proc/device-tree/model")) -> str:
+    """The computer this really runs on, so that a laptop's speed is never taken for the
+    board's."""
+    try:
+        name = model.read_text(encoding="utf-8", errors="replace").strip("\0 \n")
+    except OSError:
+        name = ""
+    if name == "Arduino SA,Imola":  # what the UNO Q calls itself
+        return "Arduino UNO Q"
+    return name[:80] or f"{platform.system() or 'Unknown'} computer"
 
 
 def chip_temperature(folder: Path = Path("/sys/class/thermal")) -> float | None:

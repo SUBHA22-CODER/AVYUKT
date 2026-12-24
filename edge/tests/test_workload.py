@@ -65,3 +65,27 @@ def test_heartbeat_carries_the_measurements(tmp_path, monkeypatch):
     beat = Heartbeat.model_validate(node.heartbeat())
     assert (beat.chip_temperature_c, beat.objects) == (51.5, {"car": 2, "person": 1})
     assert beat.skipped_frames == 0
+
+
+def test_the_machine_is_read_from_the_hardware_not_assumed(tmp_path):
+    from avyukt_edge.workload import machine_name
+
+    model = tmp_path / "model"
+    assert "UNO Q" not in machine_name(model)  # a laptop has no such file
+    model.write_bytes(b"Arduino SA,Imola\0")
+    assert machine_name(model) == "Arduino UNO Q"
+    model.write_bytes(b"Another Board\0")
+    assert machine_name(model) == "Another Board"
+
+
+@pytest.mark.parametrize("source, expected", [("file", "recorded"), ("stream", "live")])
+def test_a_replayed_file_is_never_reported_as_live(tmp_path, source, expected):
+    from test_node import CONFIG
+
+    from avyukt_edge.camera import NetworkStreamSource, VideoFileSource
+
+    camera = (VideoFileSource("ride.mp4", realtime=True, loop=True) if source == "file"
+              else NetworkStreamSource("http://127.0.0.1:9/video"))
+    node = Node(replace(CONFIG, queue_file=tmp_path / "q.db"), camera, transport=None)
+    beat = Heartbeat.model_validate(node.heartbeat())
+    assert beat.input == expected and beat.machine

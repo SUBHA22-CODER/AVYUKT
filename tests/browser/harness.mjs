@@ -159,7 +159,11 @@ export async function startBrowser() {
     if (child.exitCode === null) await Promise.race([new Promise((r) => child.once("exit", r)), sleep(5000)]);
     if (child.exitCode === null) child.kill();
     socket.close();
-    rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+    try {
+      rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+    } catch (error) { // Windows can keep a closed browser's files locked for a while
+      console.warn(`temporary browser folder left behind: ${error.code}`);
+    }
   }
   return { open, close };
 }

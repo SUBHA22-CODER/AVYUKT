@@ -144,3 +144,11 @@ test("objects in the latest picture are counted, never called hazards", () => {
   assert.equal(logic.objectsText({}), "None");
   assert.equal(logic.objectsText(undefined), "N/A");
 });
+
+test("live, recorded and simulated input are never mixed up", () => {
+  assert.equal(logic.inputMode({ input: "live", simulated: false }), "LIVE");
+  assert.equal(logic.inputMode({ input: "recorded", simulated: false }), "RECORDED REPLAY");
+  assert.equal(logic.inputMode({ input: "live", simulated: true }), "SIMULATION"); // a pretend phone
+  assert.equal(logic.inputMode({ input: "recorded", simulated: true }), "SIMULATION");
+  assert.equal(logic.inputMode({ simulated: false }), "INPUT NOT STATED"); // never taken for live
+});

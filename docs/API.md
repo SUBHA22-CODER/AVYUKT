@@ -133,6 +133,7 @@ No position is sent back. The distance and bearing do let the rider's own device
 - `severity` is `LOW` for candidates, `HIGH` for severe visibility or a confirmed obstruction in the lane, and `MEDIUM` otherwise.
 - **Mobile heartbeats** (`"mode": "mobile"`) must not contain a position. The server refuses one that does.
 - `location_state` in a mobile heartbeat says how well the node knows its position: `OK`, `NO_SPEED`, `MISSING`, `STALE`, `INVALID`, `JUMPED`, `NOT_CONFIGURED` or `UNKNOWN` (camera not working).
+- `input` is `live` or `recorded`, and `machine` names the computer that did the work, read from the hardware. The dashboard groups nodes into LIVE, RECORDED REPLAY and SIMULATION; a node that does not say is never shown as live.
 - `analysed_fps`, `skipped_frames`, `result_delay_ms` and `objects` in a heartbeat say how fast the node really works and what the latest picture shows. `result_delay_ms` starts when a picture arrives at the node; the phone's delay is not included. `chip_temperature_c` is the processor's own sensor and is left out where there is none. **Update the backend before the nodes:** an older backend refuses these fields.
 - `light_sensor` in a heartbeat is optional: `sensor_id`, `illuminance_lx`, `timestamp`, `status` and `simulated`. The node leaves it out when no light sensor was ever found.
 - `GET /api/v1/nodes` adds `registered` (`false` once the key is revoked) and, beside the list, `never_reported`: names of nodes with a key but no heartbeat yet. It never contains keys.

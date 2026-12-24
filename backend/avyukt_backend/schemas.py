@@ -172,6 +172,9 @@ class Heartbeat(_Payload):
     mode: Literal["roadside", "mobile"] = "roadside"
     camera_id: Identifier | None = None
     simulated: bool = False
+    # A recorded video is not live, even when it shows a real road.
+    input: Literal["live", "recorded"] | None = None
+    machine: ShortText | None = None
     latitude: Latitude | None
     longitude: Longitude | None
     software_version: ShortText

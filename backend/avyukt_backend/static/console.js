@@ -1,5 +1,5 @@
 import {
-  checkEvents, checkNodes, clockText, describeEvent, failureText, locationText, nodeStatus,
+  MODES, checkEvents, checkNodes, clockText, describeEvent, failureText, inputMode, locationText, nodeStatus,
   objectsText, sensorText, sortNodes, splitEvents, summary, whenText,
 } from "./console-logic.js";
 
@@ -8,6 +8,7 @@ const $ = (id) => document.getElementById(id);
 let token = sessionStorage.getItem("avyukt-admin");
 let timer;
 let updatedAt = null;
+let modes = {}; // node -> kind of input
 const open = new Set(); // nodes whose values are unfolded
 
 // textContent everywhere: node labels are not trusted as HTML.
@@ -39,6 +40,8 @@ function nodeCard(node) {
   }
   const list = element("dl");
   const facts = {
+    "Input": inputMode(node),
+    "Processed on": node.machine ?? "N/A",
     "Camera": [node.camera_state, ...node.camera_reasons].join(", "),
     "Visibility": node.visibility_class,
     "Trend": node.visibility_trend,
@@ -92,7 +95,8 @@ function eventRow(event) {
   const row = element("tr", undefined, { event: event.event_id });
   const cell = (label, content, data = {}) => row.append(element("td", content, { label, ...data }));
   cell("State", event.state, { state: event.state });
-  cell("What", describeEvent(event) + (event.simulated ? " (simulated)" : ""));
+  cell("What", describeEvent(event) + (event.simulated ? " (simulated)"
+    : modes[event.node_id] === "RECORDED REPLAY" ? " (recorded video)" : ""));
   cell("Severity", event.severity ?? "N/A");
   cell("Position", position(event));
   cell("Node", event.node_id ?? "Removed");
@@ -118,6 +122,7 @@ function table(id, events, empty) {
 
 function draw(nodes, active, closed) {
   const counts = summary(nodes, active);
+  modes = Object.fromEntries(nodes.nodes.map((node) => [node.node_id, inputMode(node)]));
   const tile = (name, value, level) => {
     const box = element("div", undefined, { level, tile: name });
     box.append(element("dt", name), element("dd", value));
@@ -133,7 +138,13 @@ function draw(nodes, active, closed) {
     tile("Active faults", counts.faults, alarm(counts.faults)),
   );
   const focused = document.activeElement?.closest("#nodes .node")?.dataset.node;
-  $("nodes").replaceChildren(...sortNodes(nodes.nodes).map(nodeCard),
+  $("nodes").replaceChildren(...MODES.flatMap((mode) => {
+    const cards = sortNodes(nodes.nodes).filter((node) => modes[node.node_id] === mode).map(nodeCard);
+    if (!cards.length && mode === "LIVE" && counts.nodes) cards.push(element("p", "No live camera is connected."));
+    const heading = element("h3", mode, { mode });
+    return cards.length ? [heading, ...cards] : [];
+  }),
+    ...(nodes.never_reported.length ? [element("h3", "NOT CONNECTED YET", { mode: "NONE" })] : []),
     ...nodes.never_reported.map((name) => {
       const card = element("article", undefined, { level: "none", node: name });
       card.className = "node";
@@ -141,7 +152,7 @@ function draw(nodes, active, closed) {
       return card;
     }));
   // Redrawing must not take the place of someone using the keyboard.
-  const again = [...$("nodes").children].find((card) => focused && card.dataset.node === focused);
+  const again = [...$("nodes").querySelectorAll(".node")].find((card) => focused && card.dataset.node === focused);
   again?.querySelector("summary")?.focus({ preventScroll: true });
   if (!counts.nodes) $("nodes").append(element("p", "No node is registered.", { empty: true }));
   const now = splitEvents(active), past = splitEvents(closed);
@@ -195,7 +206,7 @@ async function refresh() {
     $("content").hidden = false;
     $("content").dataset.old = false;
     $("old").hidden = true;
-    show("good", `Live. Updated ${updatedAt.toLocaleTimeString()}`);
+    show("good", `Connected. Updated ${updatedAt.toLocaleTimeString()}`);
   } catch (error) {
     if (asked !== token) return;
     if (error.message === "unauthorized") return signOut("That token was not accepted.");

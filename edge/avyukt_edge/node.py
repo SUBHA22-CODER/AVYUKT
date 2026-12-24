@@ -39,7 +39,7 @@ from .sensors import SensorFile
 from .visibility import (
     VisibilityAnalyser, VisibilityClass, VisibilityConfig, VisibilityReference,
 )
-from .workload import Workload, chip_temperature
+from .workload import Workload, chip_temperature, machine_name
 
 VERSION = "0.1.0"
 log = logging.getLogger(__name__)
@@ -274,7 +274,8 @@ class Node:
         else:
             self._pipeline = Pipeline(config, self._publisher.publish, detector, reference)
         self._sensor = SensorFile(config.sensor_file) if config.sensor_file else None
-        self._work = Workload()
+        self._work, self._machine = Workload(), machine_name()
+        self._input = "recorded" if isinstance(source, VideoFileSource) else "live"
         self._process = psutil.Process()
         self._process.cpu_percent()  # the first call only sets the baseline
 
@@ -290,6 +291,8 @@ class Node:
             "mode": self._cfg.mode,
             "camera_id": self._cfg.camera_id,
             "simulated": self._cfg.simulated,
+            "input": self._input,
+            "machine": self._machine,
             "label": self._cfg.label,
             "latitude": self._cfg.latitude,
             "longitude": self._cfg.longitude,

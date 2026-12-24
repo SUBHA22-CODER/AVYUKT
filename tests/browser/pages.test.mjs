@@ -254,6 +254,7 @@ describe("operations dashboard", { concurrency: 6 }, () => {
     await page.click('[data-node="BIKE-GPS"] summary');
     assert.match(await page.text('[data-node="BIKE-GPS"]'), /Light level\s+333 lx[\s\S]*Light sensor\s+OK \(SIMULATED\)/);
     assert.match(await page.text('[data-node="BIKE-SILENT"]'), /never reported/);
+    assert.match(await page.text("#nodes"), /NOT CONNECTED YET[\s\S]*BIKE-SILENT/);
     assert.match(await page.text(`#active [data-event="${active.event_id}"]`), /CONFIRMED[\s\S]*Stationary car \(simulated\)/);
     assert.match(await page.text(`#closed [data-event="${closed.event_id}"]`), /CLEARED/);
     assert.match(await page.text(`#faults [data-event="${fault.event_id}"]`), /location unavailable/);
@@ -313,7 +314,7 @@ describe("operations dashboard", { concurrency: 6 }, () => {
     scene(`old values are marked while the server is ${name}`, "/console", dashboard([node()], [stored()]),
       async (page, proxy) => {
         await signIn(page);
-        await page.until(has("#feed", /Live/));
+        await page.until(has("#feed", /Connected/));
         const good = { ...proxy.faults };
         proxy.faults[NODES] = fault;
         await page.until('document.querySelector("#content").dataset.old === "true"', "marked old", 6);
@@ -388,7 +389,7 @@ describe("accessibility", { concurrency: 6 }, () => {
   scene("dashboard, current and old values", "/console", dashboard([node({ location_state: "STALE" }),
     node({ node_id: "OFF", online: false })], [stored()], ["NEW"]), async (page, proxy) => {
     await signIn(page);
-    await page.until(has("#feed", /Live/));
+    await page.until(has("#feed", /Connected/));
     assert.match(await page.text("#closed tbody"), /CLEARED/);
     assert.deepEqual(await page.run(ACCESSIBLE), []);
     proxy.faults["*"] = "down";
@@ -443,7 +444,7 @@ describe("hostile data", { concurrency: 6 }, () => {
 
   scene("the operator's token is not stored beyond the tab", "/console", dashboard([], []), async (page, proxy) => {
     await signIn(page);
-    await page.until(has("#feed", /Live/));
+    await page.until(has("#feed", /Connected/));
     assert.equal(await page.run("localStorage.length + document.cookie.length"), 0);
     assert.ok(proxy.requests.every((r) => !r.includes(ADMIN)));
     proxy.faults["*"] = undefined;

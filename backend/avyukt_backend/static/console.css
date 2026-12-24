@@ -59,3 +59,5 @@ th, td { padding-right: 16px; }
   .events td::before { content: attr(data-label); color: var(--muted); font-weight: 400; }
   #summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+#nodes > [data-mode] { margin: 22px 0 10px; font-size: 1.1rem; letter-spacing: .06em; }
+#nodes > [data-mode=LIVE] { color: var(--good); }

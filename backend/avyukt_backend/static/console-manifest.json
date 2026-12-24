@@ -1,0 +1,3 @@
+{"name": "AVYUKT Operations", "short_name": "AVYUKT Ops", "start_url": "/console", "display": "standalone",
+ "background_color": "#17191a", "theme_color": "#17191a",
+ "icons": [{"src": "/static/icon.svg", "sizes": "any", "type": "image/svg+xml"}]}

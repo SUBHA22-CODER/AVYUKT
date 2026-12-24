@@ -30,6 +30,14 @@ export function sensorText(sensor) {
   return sensor.simulated ? `${sensor.status} (SIMULATED)` : sensor.status;
 }
 
+export const MODES = ["LIVE", "RECORDED REPLAY", "SIMULATION", "INPUT NOT STATED"];
+
+/** Only what a node itself calls live, and does not call simulated, is live. */
+export function inputMode(node) {
+  if (node.simulated) return "SIMULATION";
+  return { live: "LIVE", recorded: "RECORDED REPLAY" }[node.input] ?? "INPUT NOT STATED";
+}
+
 export function objectsText(objects) {
   if (!objects) return "N/A";
   return Object.entries(objects).map(([kind, count]) => `${count} ${kind}`).join(", ") || "None";
