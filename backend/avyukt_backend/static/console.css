@@ -61,3 +61,4 @@ th, td { padding-right: 16px; }
 }
 #nodes > [data-mode] { margin: 22px 0 10px; font-size: 1.1rem; letter-spacing: .06em; }
 #nodes > [data-mode=LIVE] { color: var(--good); }
+header a { color: var(--paint); }

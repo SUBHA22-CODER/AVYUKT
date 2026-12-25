@@ -60,6 +60,9 @@ class Settings:
     node_requests_per_minute: int = 120
     # Per address. Several riders can share one behind a mobile network.
     rider_requests_per_minute: int = 600
+    # Written by a camera program with --view. Shows people, so for the operator only.
+    replay_file: str | None = None
+    replay_video: str | None = None  # the recorded video itself, for smooth playing
     matching: MatchingConfig = field(default_factory=MatchingConfig)
 
     def __post_init__(self):
@@ -85,6 +88,8 @@ def settings_from_environment() -> Settings:
         node_keys=keys,
         admin_token=os.environ.get("AVYUKT_ADMIN_TOKEN", ""),
         database=os.environ.get("AVYUKT_DATABASE", "avyukt.db"),
+        replay_file=os.environ.get("AVYUKT_REPLAY_FILE") or None,
+        replay_video=os.environ.get("AVYUKT_REPLAY_VIDEO") or None,
     )
 
 
@@ -185,8 +190,12 @@ def create_app(settings: Settings, clock=time.time) -> FastAPI:
                 "place": f"{Path(place.filename).name}:{place.lineno}"})
             response = _error(500, "INTERNAL_ERROR", "the server has a fault")
         response.headers.update(SECURITY_HEADERS)
+        if request.url.path == "/replay":  # it plays a video that it fetched itself
+            response.headers["Content-Security-Policy"] += "; media-src blob:"
         # The path only: bodies and query values may hold a position.
-        log.info("request", extra={
+        # The replay page asks several times a second; that would bury everything else.
+        level = logging.DEBUG if request.url.path == "/api/v1/replay" else logging.INFO
+        log.log(level, "request", extra={
             "method": request.method, "path": request.url.path,
             "status": response.status_code,
             "duration_ms": round((time.perf_counter() - started) * 1000, 1),
@@ -413,6 +422,34 @@ def create_app(settings: Settings, clock=time.time) -> FastAPI:
             raise ApiError(404, "EVENT_NOT_FOUND", "no such event")
         log.info("event closed by operator", extra={"event_id": event_id, "state": change.state})
         return {"event": _readable(found)}
+
+    @app.get("/api/v1/replay", dependencies=[Depends(admin_auth)])
+    def replay():
+        """The latest picture of a recorded video and what the camera program made of it."""
+        content = None
+        for _ in range(5 if settings.replay_file else 0):
+            try:
+                changed = os.path.getmtime(settings.replay_file)
+                content = Path(settings.replay_file).read_bytes()
+                break
+            except PermissionError:  # Windows: it is just being replaced
+                time.sleep(0.01)
+            except OSError:
+                break
+        if content is None:
+            raise ApiError(404, "NO_REPLAY", "no recorded video is being replayed")
+        age = max(0.0, time.time() - changed)
+        return Response(content, media_type="application/json", headers={"X-Age-S": f"{age:.1f}"})
+
+    @app.get("/api/v1/replay/video", dependencies=[Depends(admin_auth)])
+    def replay_video():
+        if not settings.replay_video or not Path(settings.replay_video).is_file():
+            raise ApiError(404, "NO_REPLAY", "no recorded video is being replayed")
+        return FileResponse(settings.replay_video)
+
+    @app.get("/replay", include_in_schema=False)
+    def replay_page():
+        return FileResponse(STATIC / "replay.html")
 
     @app.get("/", include_in_schema=False)
     def rider_page():

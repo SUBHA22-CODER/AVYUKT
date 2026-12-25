@@ -35,6 +35,7 @@ from .motion import CameraGeometry
 from .obstruction import ObstructionConfig, ObstructionMonitor
 from .queue import EventQueue
 from .publisher import HttpTransport, Publisher
+from .replay_view import ReplayView
 from .sensors import SensorFile
 from .visibility import (
     VisibilityAnalyser, VisibilityClass, VisibilityConfig, VisibilityReference,
@@ -245,8 +246,9 @@ class Pipeline:
 
 
 class Node:
-    def __init__(self, config: NodeConfig, source, transport, location=None):
-        """location replaces the settings' location_file, for recorded rides."""
+    def __init__(self, config: NodeConfig, source, transport, location=None, view=None):
+        """location replaces the settings' location_file, for recorded rides. view: the
+        file for the replay page."""
         self._cfg = config
         mobile = config.mode == "mobile"
         detector = None
@@ -262,22 +264,29 @@ class Node:
         self._reader = CameraReader(source, CameraConfig(sample_fps=config.sample_fps))
         self._publisher = Publisher(
             transport, self.heartbeat, queue=EventQueue(config.queue_file))
+        self._view = ReplayView(
+            view, config.node_id, config.label, str(source), config.simulated) if view else None
         self._health = HealthReporter({
             "node_id": config.node_id, "camera_id": config.camera_id,
             "latitude": config.latitude, "longitude": config.longitude,
-            "simulated": config.simulated}, self._publisher.publish)
+            "simulated": config.simulated}, self._publish)
         if mobile:
             if location is None and config.location_file:
                 location = LocationFile(config.location_file)
             self._pipeline = MobilePipeline(
-                config, self._publisher.publish, detector, location)
+                config, self._publish, detector, location)
         else:
-            self._pipeline = Pipeline(config, self._publisher.publish, detector, reference)
+            self._pipeline = Pipeline(config, self._publish, detector, reference)
         self._sensor = SensorFile(config.sensor_file) if config.sensor_file else None
         self._work, self._machine = Workload(), machine_name()
         self._input = "recorded" if isinstance(source, VideoFileSource) else "live"
         self._process = psutil.Process()
         self._process.cpu_percent()  # the first call only sets the baseline
+
+    def _publish(self, payload) -> None:
+        self._publisher.publish(payload)
+        if self._view:
+            self._view.event(payload)
 
     def heartbeat(self) -> dict:
         health = self._reader.health()
@@ -356,7 +365,11 @@ class Node:
                 self._report_health(health)
                 if frame is not None:
                     self._pipeline.process(frame, health)
-                    self._work.finished(time.monotonic(), frame.timestamp)
+                    done = time.monotonic()
+                    self._work.finished(done, frame.timestamp)
+                    if self._view:
+                        self._view.show(frame, health, self._pipeline, done,
+                                        self._reader.dropped_frames)
                 elif not self._reader.running:
                     return
                 else:
@@ -366,6 +379,8 @@ class Node:
         finally:
             self._reader.stop()
             self._publisher.stop()
+            if self._view:
+                self._view.close()
 
 
 def main(argv=None) -> int:
@@ -374,6 +389,7 @@ def main(argv=None) -> int:
     parser.add_argument("--file", help="recorded clip to play in real time")
     parser.add_argument("--location", help="recorded fixes that belong to --file (mobile only)")
     parser.add_argument("--loop", action="store_true", help="repeat --file until stopped")
+    parser.add_argument("--view", help="file for the replay page, with --file (mobile only)")
     args = parser.parse_args(argv)
     key, url = os.environ.get("AVYUKT_NODE_KEY"), os.environ.get("AVYUKT_CAMERA_URL")
     logs.configure([key, url])
@@ -389,8 +405,10 @@ def main(argv=None) -> int:
         )
         if args.location and not (args.file and config.mode == "mobile"):
             raise ValueError("--location needs --file and a mobile node")
+        if args.view and not (args.file and config.mode == "mobile"):
+            raise ValueError("--view needs --file and a mobile node")
         location = RecordedLocation(args.location) if args.location else None
-        node = Node(config, source, HttpTransport(config.backend_url, key), location)
+        node = Node(config, source, HttpTransport(config.backend_url, key), location, args.view)
     except (OSError, ValueError, TypeError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 2

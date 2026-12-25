@@ -11,7 +11,7 @@ docker compose -p avyukt-test -f compose.test.yml up -d --wait
 .venv\Scripts\python scripts/run_dashboard.py --network --database postgresql://test:test@127.0.0.1:55432/test
 ```
 
-It prints the addresses for the laptop and the phone, and where the token is. `--replay VIDEO` and `--simulation` add a recorded video and a drawn ride. The dashboard shows LIVE, RECORDED REPLAY and SIMULATION in separate groups, and which computer did the work. It shows no camera picture, so it never needs the camera's address or password.
+It prints the addresses for the laptop and the phone, and where the token is. `--replay VIDEO` and `--simulation` add a recorded video and a drawn ride. The page `/replay` plays the recorded video with its results and a simulated rider. The dashboard shows LIVE, RECORDED REPLAY and SIMULATION in separate groups, and which computer did the work. It shows no live camera picture, so it never needs the camera's address or password.
 
 In a second PowerShell window:
 

@@ -1,0 +1,94 @@
+// The simulated riders of the replay page. Whether a rider is warned is the server's
+// decision; this only places the riders and words the answer. No browser APIs.
+
+export const RIDERS = {
+  approaching: "Coming up behind it",
+  opposite: "On the other side of the road",
+  past: "Already past it",
+};
+const METRE = 1 / 111195; // degrees of latitude
+const AWAY_M = 400;
+const NOWHERE = { latitude: 22.5726, longitude: 88.3639, road_direction_deg: 180 }; // made up
+const MIN_CONFIDENCE = 0.4; // the same limit as the server's
+
+const placed = (event) => typeof event?.latitude === "number";
+
+/** A made-up position, 400 m from the hazard, or at a made-up place if it has none. */
+export function riderPosition(name, event) {
+  const at = placed(event) ? event : NOWHERE;
+  const road = at.road_direction_deg ?? 180;
+  const along = ((name === "approaching" ? road + 180 : road) * Math.PI) / 180;
+  return {
+    latitude: at.latitude + Math.cos(along) * AWAY_M * METRE,
+    longitude: at.longitude + (Math.sin(along) * AWAY_M * METRE) / Math.cos((at.latitude * Math.PI) / 180),
+    accuracy_m: 8, speed_mps: 14, heading_deg: name === "opposite" ? (road + 180) % 360 : road,
+  };
+}
+
+/** What the server's answer for one rider means for one event. */
+export function judge(event, answer) {
+  const found = answer.find((e) => e.event_id === event.event_id);
+  if (found?.alert) return { result: "ALERT", why: found.message ?? "" };
+  const why = !placed(event) ? "The event has no position"
+    : !found ? "It does not concern this rider: behind, on the other side or too far"
+      : found.validation_state === "CANDIDATE" ? "Not confirmed, so riders are not warned"
+        : found.confidence < MIN_CONFIDENCE ? "The confidence is too low"
+          : "Uncertain match and not close";
+  return { result: "REJECTED", why };
+}
+
+/** One line for each change, for each rider. */
+export class Outcomes {
+  #last = new Map(); // rider and event -> {result, observed_at, event}
+
+  next(events, answers) {
+    const lines = [];
+    for (const [rider, answer] of Object.entries(answers)) {
+      if (!answer) continue; // no answer is no news
+      for (const event of events) {
+        const key = `${rider} ${event.event_id}`;
+        const now = judge(event, answer), before = this.#last.get(key);
+        this.#last.set(key, { result: now.result, observed_at: event.observed_at, state: event.state, event, rider });
+        if (before?.result !== now.result) lines.push({ rider, event, ...now });
+        else if (before.observed_at !== event.observed_at || before.state !== event.state) {
+          lines.push({ rider, event, result: "UPDATED", why: "Seen again or changed" });
+        }
+      }
+      for (const [key, { event, rider: whose }] of this.#last) {
+        if (whose !== rider || events.some((e) => e.event_id === event.event_id)) continue;
+        this.#last.delete(key);
+        lines.push({ rider, event, result: "EXPIRED", why: "No longer active" });
+      }
+    }
+    return lines;
+  }
+}
+
+// The video is played this long after the camera program read it, so that the result for a
+// picture is already here when the picture is shown.
+export const LAG_S = 1.5;
+
+/** Where the video should be now, in seconds. waited: since the answer arrived. */
+export const videoTarget = (data, age, waited) => data.video_time_s + data.behind_s + age + waited - LAG_S;
+
+/** How to get there: a jump if far off, otherwise slightly faster or slower. */
+export function steer(current, target) {
+  if (target < 0) return null; // the pass before is still being shown
+  const off = target - current;
+  if (Math.abs(off) > 0.75) return { seek: target, rate: 1 };
+  return { rate: Math.abs(off) < 0.05 ? 1 : 1 + Math.max(-0.1, Math.min(0.1, off / 2)) };
+}
+
+/** The result that belongs to this moment. Five a second are analysed, so 0.1 s apart. */
+export function nearest(results, time, within = 0.11) {
+  const best = results.reduce((a, b) =>
+    (a && Math.abs(a.video_time_s - time) <= Math.abs(b.video_time_s - time) ? a : b), null);
+  return best && Math.abs(best.video_time_s - time) <= within ? best : null;
+}
+
+const REASONS = {
+  NO_SPEED: "speed not known", FEW_SAMPLES: "seen too briefly", BIKE_TOO_SLOW: "motorcycle too slow",
+  TOO_DARK: "too dark to judge", COLLECTING_SAMPLES: "collecting pictures",
+  HORIZON_NOT_IN_VIEW: "horizon not in view", NOT_CONFIGURED: "not recorded with this video",
+};
+export const reasonText = (code) => REASONS[code] ?? String(code).toLowerCase().replaceAll("_", " ");

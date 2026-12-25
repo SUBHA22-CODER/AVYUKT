@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AVYUKT Rider dashboard, replay</title>
+  <link rel="icon" href="/static/icon.svg">
+  <link rel="stylesheet" href="/static/base.css">
+  <link rel="stylesheet" href="/static/console.css">
+  <link rel="stylesheet" href="/static/replay.css">
+  <script type="module" src="/static/replay.js"></script>
+</head>
+<body>
+  <p id="banner">RECORDED FOOTAGE / REPLAY, NOT A LIVE CAMERA. THE RIDER IS SIMULATED, NOT REAL GPS.</p>
+  <main>
+    <header><h1>Rider dashboard</h1><p id="feed" role="status"></p><a href="/console">Operations</a></header>
+    <form id="login">
+      <label>Admin token<input id="token" type="password" autocomplete="off" required></label>
+      <button>Open</button>
+      <p id="problem" role="alert"></p>
+    </form>
+    <div id="content" hidden>
+      <section id="video">
+        <canvas id="picture" role="img" aria-label="Road video with the detected objects"></canvas>
+        <p id="caption"></p>
+        <p id="source" class="small"></p>
+      </section>
+      <div id="side">
+        <section id="warning" data-screen="waiting">
+          <div role="status"><h2 id="headline"></h2></div>
+          <p id="detail"></p>
+          <label>Simulated rider<select id="rider"></select></label>
+          <dl id="state"></dl>
+        </section>
+        <h2>Seen in this picture</h2>
+        <ul id="objects"></ul>
+        <h2>Hazard events from this video</h2>
+        <div id="events" class="events"></div>
+        <h2>Warning decisions</h2>
+        <ol id="log"></ol>
+        <p id="none">No event, so there was nothing to warn about or to reject.</p>
+        <h2>This pass of the video</h2>
+        <dl id="totals"></dl>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

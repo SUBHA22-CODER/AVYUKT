@@ -150,7 +150,7 @@ class CameraReader:
         sampler = _Sampler(cfg.sample_fps)
         first_frame = None
         last_frame = 0.0
-        malformed = 0
+        malformed = number = 0
         while not self._stop.is_set():
             try:
                 image = self._source.read()
@@ -158,6 +158,7 @@ class CameraReader:
                 log.warning("camera disconnected: %s", exc)
                 break
             now = time.monotonic()
+            number += 1
             if not is_valid_image(image):
                 self._health.malformed()
                 malformed += 1
@@ -174,7 +175,7 @@ class CameraReader:
                 self._health.analyse(image, now)
                 self._queue.put(Frame(
                     image, self._seq, now, datetime.now(timezone.utc),
-                    self._connection_id,
+                    self._connection_id, number, getattr(self._source, "media_time", None),
                 ))
                 self._seq += 1
         return first_frame is not None and last_frame - first_frame >= cfg.stable_after_s

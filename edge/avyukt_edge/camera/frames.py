@@ -20,6 +20,9 @@ class Frame:
     received_at: datetime | None
     # Increments on every reconnect, so trackers know when to reset.
     connection_id: int
+    # Recorded files: how many pictures were read so far, and this one's place in seconds.
+    number: int = 0
+    media_time: float | None = None
 
 
 class FrameQueue:

@@ -520,3 +520,72 @@ describe("layout", { concurrency: 6 }, () => {
     }, { width, height });
   }
 });
+
+// Made-up events: real footage has not produced one yet, so only this shows the warnings.
+describe("replay page", { concurrency: false }, () => {
+  const PICTURE = "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAIBAQEBAQIBAQECAgICAgQDAgICAgUEBAMEBgUGBgYFBgYGBwkIBgcJBwYGCAsICQoKCgoKBggLDAsKDAkKCgr/2wBDAQICAgICAgUDAwUKBwYHCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgr/wAARCAAIAAgDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD8n6KKKAP/2Q==";
+  const replay = (changes = {}) => () => ({ node_id: "NODE-01", label: "Test", video: "ride.mp4", simulated: false, pass: 1,
+    frame: 31, video_time_s: 1, width: 478, height: 850, camera_state: "ONLINE", camera_reasons: [], location_state: "NOT_CONFIGURED",
+    visibility: { class: "UNKNOWN", reason: "TOO_DARK", score: null, trend: "UNKNOWN" }, picture: PICTURE, finished: false,
+    objects: [{ box: [100, 300, 200, 420], label: "car", score: 0.8, decision: "UNCERTAIN", reason: "NO_SPEED" }],
+    totals: { read: 31, analysed: 6, skipped: 0, detected: { car: 6 }, decisions: { UNCERTAIN: 6 }, reasons: { NO_SPEED: 6 },
+      visibility: { UNKNOWN: 6 }, visibility_reasons: {}, camera: {}, events_sent: 0, candidates: 0, confirmed: 0, faults: 0,
+      fps: 5, delay_ms_mean: 80, delay_ms_p95: 120, cpu_percent: 90, memory_mb_max: 120 }, ...changes });
+  const hazard = { event_id: "h1", node_id: "NODE-01", event_type: "stationary_obstruction", object_label: "car", visibility_class: null,
+    state: "CONFIRMED", confidence: 0.8, latitude: 22.5, longitude: 88.3, road_direction_deg: 180, affects_all_directions: false,
+    simulated: true, observed_at: NOW(), first_observed_at: NOW(), expires_at: new Date(Date.now() + 60000).toISOString(), history: [] };
+  const near = { event_id: "h1", event_type: "stationary_obstruction", validation_state: "CONFIRMED", visibility_class: null, severity: "HIGH",
+    simulated: true, reports: 1, message: "Caution. Possible stationary obstruction ahead.", confidence: 0.8, distance_m: 400, bearing_deg: 180,
+    location_accuracy_m: 8, affects_all_directions: false, match: "MATCH", match_reasons: [], alert: true, age_s: 1, expires_in_s: 60 };
+  const signIn = (page) => page.run(`document.querySelector("#token").value=${JSON.stringify(ADMIN)};document.querySelector("#login button").click()`);
+
+  test("no event: no warning is shown, and the page says why", async () => {
+    const proxy = await startProxy(BASE);
+    proxy.faults["/api/v1/replay"] = replay();
+    proxy.faults["/api/v1/events"] = () => ({ events: [] });
+    const page = await browser.open(`${proxy.url}/replay`, { width: 1366, height: 768 });
+    try {
+      await signIn(page);
+      await page.until('/No hazards reported/.test(document.querySelector("#headline").innerText)');
+      assert.match(await page.text("#banner"), /REPLAY, NOT A LIVE CAMERA[\s\S]*SIMULATED/);
+      assert.match(await page.text("#caption"), /Pass 1, 1\.0 s into the video, analysed picture 31/);
+      assert.match(await page.text("#objects"), /car, score 0\.80: uncertain \(speed not known\)/);
+      assert.match(await page.text("#detail"), /no position/);
+      assert.match(await page.text("#none"), /nothing to warn about/);
+      assert.equal(await page.run('document.querySelector("#picture").width'), 478);
+      assert.deepEqual(await page.run(ACCESSIBLE), []);
+      await page.resize(390, 844);
+      assert.ok(await page.run("document.documentElement.scrollWidth <= innerWidth"), "fits a phone");
+      proxy.faults["/api/v1/replay"] = replay({ frame: 37, picture: "AAAA" });
+      await page.until('/picture 37.*cannot be shown/.test(document.querySelector("#caption").innerText)', "a broken picture");
+      assert.equal(await page.text("#feed"), "Connected");
+      assert.deepEqual(page.errors, []);
+    } finally { await page.close(); proxy.close(); }
+  });
+
+  test("warned, updated, refused and expired are told apart", async () => {
+    const proxy = await startProxy(BASE);
+    let live = [hazard], known = [near];
+    proxy.faults["/api/v1/replay"] = replay({ simulated: true });
+    proxy.faults["/api/v1/events"] = (query) => ({ events: query.get("status") === "active" ? live : [] });
+    proxy.faults[NEARBY] = () => ({ server_time: NOW(), coverage: "ACTIVE", events: known });
+    const page = await browser.open(`${proxy.url}/replay`, { width: 1366, height: 768 });
+    const log = (word) => page.until(`document.querySelector('#log [data-result=${word}]')`, word, 8);
+    try {
+      await signIn(page);
+      await log("ALERT");
+      assert.equal(await page.run('document.querySelector("#warning").dataset.screen'), "alert");
+      assert.match(await page.text("#headline"), /stationary obstruction ahead/);
+      live = [{ ...hazard, observed_at: new Date(Date.now() + 1000).toISOString() }];
+      await log("UPDATED");
+      known = [{ ...near, alert: false, validation_state: "CANDIDATE" }];
+      await log("REJECTED");
+      assert.match(await page.text("#events"), /Not warned: Not confirmed/);
+      live = known = [];
+      await log("EXPIRED");
+      proxy.faults["*"] = proxy.faults["/api/v1/replay"] = "down";
+      await page.until('/Reconnecting/.test(document.querySelector("#feed").innerText)', "connection lost", 8);
+      assert.deepEqual(page.errors, []);
+    } finally { await page.close(); proxy.close(); }
+  });
+});
