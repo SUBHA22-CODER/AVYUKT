@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="/static/console.css">
   <link rel="stylesheet" href="/static/replay.css">
   <script type="module" src="/static/replay.js"></script>
+  <script type="module" src="/static/environment.js"></script>
   <script type="module" src="/static/admin.js"></script>
 </head>
 <body data-page="admin">
@@ -29,6 +30,15 @@
       <p class="small">On the laptop, the token is in the file clips/dashboard/dashboard-token.txt.</p>
       <p id="problem" role="alert"></p>
     </form>
+    <section id="environment" aria-labelledby="environmentName">
+      <h2 id="environmentName">Environment now</h2>
+      <dl>
+        <div><dt>Day or night</dt><dd data-part="light">–</dd><dd class="small" data-part="lux"></dd></div>
+        <div><dt>Temperature</dt><dd data-part="temperature">–</dd></div>
+        <div><dt>Air pressure</dt><dd data-part="pressure">–</dd></div>
+      </dl>
+      <p class="small"><b data-part="state"></b> At the sensor board, not in the video. Day or night is judged by the light alone.</p>
+    </section>
     <section id="choose">
       <h2>Live camera</h2>
       <a id="goLive" href="/admin/live"><b>Connect live camera</b>Your phone films, and AVYUKT analyses the picture at once.</a>

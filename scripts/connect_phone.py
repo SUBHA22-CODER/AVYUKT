@@ -29,6 +29,8 @@ ANSWERS = {401: "The phone refused the user name or password.",
 
 def address_of(text: str) -> tuple[str, int]:
     """Host and port from what the app shows, with or without http:// and a path."""
+    # Easily mistyped: a dot instead of the colon before the port.
+    text = re.sub(r"^(\D*\d+\.\d+\.\d+\.\d+)\.(\d+)(?=\s*$)", r"\1:\2", text)
     found = re.fullmatch(r"\s*(?:https?://)?([A-Za-z0-9.-]+)(?::(\d{1,5}))?(?:/\S*)?\s*", text)
     if not found or not 0 < int(found[2] or 8080) < 65536:
         raise ValueError("that is not an address like 192.168.43.1:8080")

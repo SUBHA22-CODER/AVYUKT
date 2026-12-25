@@ -10,7 +10,7 @@ import pytest
 
 @pytest.mark.parametrize("text, expected", [
     ("192.168.43.1:8080", ("192.168.43.1", 8080)), ("http://10.0.0.5:9000/video", ("10.0.0.5", 9000)),
-    (" 10.0.0.5 ", ("10.0.0.5", 8080))])
+    (" 10.0.0.5 ", ("10.0.0.5", 8080)), ("10.0.0.5.9000", ("10.0.0.5", 9000))])
 def test_address_as_shown_by_the_app(text, expected):
     assert phone.address_of(text) == expected
 

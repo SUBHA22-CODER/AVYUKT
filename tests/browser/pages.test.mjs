@@ -637,6 +637,22 @@ describe("replay page", { concurrency: false }, () => {
     } finally { await page.close(); proxy.close(); }
   });
 
+  test("the board's readings are shown, and vanish with the board", async () => {
+    const proxy = await startProxy(BASE);
+    const ok = { status: "OK", simulated: false };
+    proxy.faults["/api/v1/environment"] = () => ({ board: "CONNECTED", sensor: { ...ok, temperature_c: 25, pressure_hpa: 1015 }, light: { ...ok, illuminance_lx: 3 } });
+    const page = await browser.open(`${proxy.url}/admin`, { width: 1366, height: 768 });
+    try {
+      await signIn(page);
+      await page.until('/Night[^]*3 lx[^]*25\\.0 °C[^]*1015\\.0 hPa[^]*Measured now/.test(document.querySelector("#environment").innerText)', "the readings", 8);
+      assert.deepEqual(await page.run(ACCESSIBLE), []);
+      proxy.faults["/api/v1/environment"] = "down";
+      await page.until('/–[^]*–[^]*–[^]*not connected/.test(document.querySelector("#environment").innerText)', "no old readings", 8);
+      await page.resize(390, 844);
+      assert.ok(await page.run("document.documentElement.scrollWidth <= innerWidth"), "fits a phone");
+    } finally { await page.close(); proxy.close(); }
+  });
+
   test("admin page: a started demonstration comes into view by itself", async () => {
     const proxy = await startProxy(BASE);
     proxy.faults["/api/v1/events"] = () => ({ events: [] });

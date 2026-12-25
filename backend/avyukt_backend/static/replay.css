@@ -10,6 +10,15 @@
 #goLive b { font-size: 1.5rem; }
 #goLive:hover { border-color: var(--warn); }
 
+#environment { display: none; margin-top: 18px; }
+[data-signed] #environment { display: block; }
+#environment dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin: 8px 0; }
+#environment dl div { background: var(--asphalt-2); border-top: 5px solid var(--line); padding: 10px 14px; }
+#environment[data-level=good] dl div { border-color: var(--good); }
+#environment[data-level=warn] dl div { border-color: var(--warn); }
+#environment dd { margin: 0; font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+#environment dd.small { font-size: 1rem; font-weight: 400; }
+
 #demos { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; }
 #demos button { display: grid; gap: 4px; align-content: start; text-align: left; padding: 16px 18px; font-size: 1.05rem; font-weight: 400; background: var(--asphalt-2); color: var(--paint); border: 2px solid var(--line); }
 #demos b { font-size: 1.3rem; }

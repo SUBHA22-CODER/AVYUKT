@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="/static/console.css">
   <link rel="stylesheet" href="/static/replay.css">
   <script type="module" src="/static/replay.js"></script>
+  <script type="module" src="/static/environment.js"></script>
 </head>
 <body data-page="rider">
   <nav id="menu" aria-label="Pages">
@@ -28,6 +29,15 @@
       <p class="small">On the laptop, the token is in the file clips/dashboard/dashboard-token.txt.</p>
       <p id="problem" role="alert"></p>
     </form>
+    <section id="environment" aria-labelledby="environmentName">
+      <h2 id="environmentName">Environment now</h2>
+      <dl>
+        <div><dt>Day or night</dt><dd data-part="light">–</dd><dd class="small" data-part="lux"></dd></div>
+        <div><dt>Temperature</dt><dd data-part="temperature">–</dd></div>
+        <div><dt>Air pressure</dt><dd data-part="pressure">–</dd></div>
+      </dl>
+      <p class="small"><b data-part="state"></b> At the sensor board, not in the video. Day or night is judged by the light alone.</p>
+    </section>
     <div id="content" hidden>
       <ol id="steps" aria-label="What each part is doing now"><li data-step="camera"><b>Camera</b><span></span></li><li data-step="detect"><b>Finds objects</b><span></span></li><li data-step="decide"><b>Decides</b><span></span></li><li data-step="server"><b>Server</b><span></span></li><li data-step="rider"><b>Rider</b><span></span></li></ol>
       <section id="video">

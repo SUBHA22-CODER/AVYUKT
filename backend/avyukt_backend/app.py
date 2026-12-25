@@ -72,6 +72,7 @@ class Settings:
     # Where scripts/run_dashboard.py picks up videos from the admin page. None: no uploads.
     replay_uploads: str | None = None
     max_upload_bytes: int = 500_000_000
+    environment_file: str | None = None  # written by scripts/board_sensors.py
     # Port and secret of scripts/phone_control.py on this computer. None: no phone from the page.
     camera_control: str | None = None
     matching: MatchingConfig = field(default_factory=MatchingConfig)
@@ -103,6 +104,7 @@ def settings_from_environment() -> Settings:
         replay_video=os.environ.get("AVYUKT_REPLAY_VIDEO") or None,
         live_file=os.environ.get("AVYUKT_LIVE_FILE") or None,
         replay_uploads=os.environ.get("AVYUKT_REPLAY_UPLOADS") or None,
+        environment_file=os.environ.get("AVYUKT_ENVIRONMENT_FILE") or None,
         camera_control=os.environ.get("AVYUKT_CAMERA_CONTROL") or None,
     )
 
@@ -229,7 +231,8 @@ def create_app(settings: Settings, clock=time.time) -> FastAPI:
             response.headers["Content-Security-Policy"] += "; media-src blob:"
         # The path only: bodies and query values may hold a position.
         # The replay page asks several times a second; that would bury everything else.
-        often = request.url.path in ("/api/v1/replay", "/api/v1/live", "/api/v1/live/camera")
+        often = request.url.path in ("/api/v1/replay", "/api/v1/live", "/api/v1/live/camera",
+                                     "/api/v1/environment")
         level = logging.DEBUG if often else logging.INFO
         log.log(level, "request", extra={
             "method": request.method, "path": request.url.path,
@@ -471,6 +474,12 @@ def create_app(settings: Settings, clock=time.time) -> FastAPI:
         """The same for a live camera."""
         return latest_view(settings.live_file) or _error(
             404, "NO_LIVE_CAMERA", "no live camera is connected")
+
+    @app.get("/api/v1/environment", dependencies=[Depends(admin_auth)])
+    def environment():
+        """What the board's sensors measure now: light, temperature and pressure."""
+        return latest_view(settings.environment_file) or _error(
+            404, "NO_SENSORS", "no sensor board is set up")
 
     def this_computer_only(request: Request) -> None:
         """The phone's password must not cross the Wi-Fi: the page is not encrypted."""

@@ -28,6 +28,7 @@ import urllib.request
 import webbrowser
 from pathlib import Path
 
+from board_sensors import BoardSensors
 from run_demo import ROOT, call, demo_database, python, refuse_used_port, wait_until_up
 
 WORK = ROOT / "clips" / "dashboard"
@@ -36,6 +37,7 @@ VIEW = WORK / "replay-view.json"
 UPLOADS = WORK / "uploads"
 LIVE_VIEW = WORK / "live-view.json"  # the phone's latest picture, while it is connected
 PORT = WORK / "port.txt"
+BOARD = WORK / "board.json"  # the UNO Q with the sensors; written by --board
 FOOTAGE = ROOT / "clips" / "public-footage"  # downloaded, see docs/DEMO_GUIDE.md
 SETTINGS = ROOT / "testing" / "footage_tests"
 OWN_RIDES = ROOT / "video clips"  # the first video in it; not in Git
@@ -206,6 +208,8 @@ def main():
     parser.add_argument("--database", help="PostgreSQL server; the data is removed at the end")
     parser.add_argument("--replay", help="a recorded video")
     parser.add_argument("--camera", help="settings of the fixed camera that made the video")
+    parser.add_argument("--board", metavar="arduino@ADDRESS",
+                        help="show the UNO Q's sensors; remembered for the next start")
     parser.add_argument("--open", action="store_true", help="open the admin page")
     parser.add_argument("--simulation", action="store_true")
     args = parser.parse_args()
@@ -216,6 +220,9 @@ def main():
     VIEW.unlink(missing_ok=True)
     LIVE_VIEW.unlink(missing_ok=True)
     PORT.write_text(str(args.port))
+    if args.board:
+        BOARD.write_text(json.dumps({"board": args.board,
+                                     "host_key": args.board.rpartition("@")[2]}))
     UPLOADS.mkdir(exist_ok=True)
     for old in [*WORK.glob("dashboard.db*"), *UPLOADS.iterdir()]:
         old.unlink()
@@ -230,6 +237,8 @@ def run(args, database, keys):
     from phone_control import PhoneControl
     base, processes = f"http://127.0.0.1:{args.port}", []
     phone = PhoneControl(base, keys)
+    sensors = BoardSensors(json.loads(BOARD.read_text()), WORK, own_address) if (
+        BOARD.is_file()) else None
     uploads, replay, wish = Uploads(UPLOADS), None, None
 
     def start_replay(video, settings, more=()):
@@ -238,6 +247,8 @@ def run(args, database, keys):
             "--file", str(Path(video).resolve()), "--view", str(VIEW), *more], **settings)
 
     try:
+        if sensors:
+            sensors.start()
         nodes = ",".join(f"{name}={key}" for name, key in keys.items() if name != "admin")
         processes.append(python(
             "-m", "uvicorn", "--factory", "avyukt_backend.app:from_environment",
@@ -246,6 +257,7 @@ def run(args, database, keys):
             AVYUKT_NODE_KEYS=nodes, AVYUKT_ADMIN_TOKEN=keys["admin"], AVYUKT_DATABASE=database,
             AVYUKT_REPLAY_FILE=str(VIEW), AVYUKT_LIVE_FILE=str(LIVE_VIEW),
             AVYUKT_REPLAY_UPLOADS=str(UPLOADS) if MODEL.is_file() else "",
+            AVYUKT_ENVIRONMENT_FILE=str(sensors.output) if sensors else "",
             AVYUKT_CAMERA_CONTROL=phone.listen() if MODEL.is_file() else "",
             AVYUKT_REPLAY_VIDEO=str(Path(args.replay).resolve()) if args.replay else ""))
         wait_until_up(base, processes[0])
@@ -302,6 +314,8 @@ def run(args, database, keys):
         return 0
     finally:
         phone.disconnect()
+        if sensors:
+            sensors.stop()
         processes += [replay] if replay else []
         for process in processes:
             if process.poll() is None:
