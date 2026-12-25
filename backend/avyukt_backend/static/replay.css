@@ -11,7 +11,8 @@
 #goLive:hover { border-color: var(--warn); }
 
 #sound { display: none; min-height: 44px; padding: 0 16px; font-size: 1rem; background: var(--asphalt-2); color: var(--paint); border: 2px solid var(--line); }
-[data-signed] #sound { display: inline-block; }
+#language { display: none; min-height: 44px; font-size: 1rem; }
+[data-signed] #sound, [data-signed] #language { display: inline-block; }
 #sound[aria-pressed=true] { border-color: var(--good); }
 
 #environment { display: none; margin-top: 18px; }

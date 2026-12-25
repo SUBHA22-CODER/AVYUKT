@@ -81,7 +81,7 @@ Double-click `START_AVYUKT.bat`. The admin page opens by itself; paste the token
 
 Connecting works only on the laptop itself (`http://127.0.0.1:...`), so that the password does not cross the Wi-Fi from another device. It is not saved. From the laptop to the phone it travels unencrypted, as with every use of the app: take a password that you use nowhere else.
 
-**Sound.** A tone and a spoken warning, the same one at most every 10 s. Browsers allow sound only after a click on the page. *Sound is on* turns it off.
+**Sound.** A tone and a spoken warning, the same one at most every 10 s. Browsers allow sound only after a click on the page. *Sound is on* turns it off. Next to it, the language can be changed to Hindi if the browser offers a Hindi voice. Such a voice may be an online service that receives the spoken words, never a picture or a position.
 
 **Environment now.** Light, temperature and pressure from the UNO Q's sensors, measured at the board and not in the video. Set the board up once with `scripts/run_dashboard.py --board arduino@ADDRESS`; it needs the SSH key `~/.ssh/avyukt_uno_q` and a known host key.
 
@@ -123,7 +123,8 @@ Before: plug in the laptop, close other programs, double-click `START_AVYUKT.bat
 4. **Real passing traffic (30 s).** "Moving and parked cars give no warning."
 5. **Real night ride (1 min).** "A real night ride. It finds people and vehicles and warns this rider of what is close ahead. To warn others it also needs GPS and speed, so it honestly says that it cannot confirm."
 6. **Live camera, if you tested it before (1 min).** Point the phone at a screen that plays road footage, and say so.
-7. **What is next (30 s).** The live camera with GPS on a motorcycle, the detection on the UNO Q, and measuring the accuracy.
+7. **See the difference (1 min).** Open the page, press *Start the ride*. Cover the light sensor of the UNO Q and press *Use the light measured now*: less light, less sight. "This is calculated with assumed values. It shows why an early warning matters."
+8. **What is next (30 s).** The live camera with GPS on a motorcycle, the detection on the UNO Q, and measuring the accuracy.
 
 **Likely questions**
 

@@ -12,11 +12,32 @@
 ![Target Board: Arduino UNO Q](https://img.shields.io/badge/target%20board-Arduino%20UNO%20Q%20(partly%20tested)-008184?style=for-the-badge&logo=arduino&logoColor=white)
 ![License: TBD](https://img.shields.io/badge/license-TBD%20(no%20LICENSE%20file)-lightgrey?style=for-the-badge)
 
-> **Validation Status:** A working prototype, tested on a laptop. With recorded real footage from a **fixed camera**, one stopped car became a confirmed hazard and the right simulated rider was warned. A second video with passing traffic gave no false warning. The BMP280 and BH1750 sensors were read on a real Arduino UNO Q. **Not shown yet:** a real phone camera, a confirmed hazard from real motorcycle footage, a warning to a real rider, or detection accuracy. Details: [validation report](testing/vision_board/END_TO_END_VALIDATION_REPORT.md).
+> **Validation status:** A working prototype, tested on a laptop. A real phone streamed live video to the dashboard, and the sensors of a real Arduino UNO Q show light, temperature and pressure there. With recorded real footage from a **fixed camera**, one stopped car became a confirmed hazard and the right simulated rider was warned. **Not shown yet:** a confirmed hazard from a real motorcycle ride, real GPS, a warning to a real rider on the road, or detection accuracy. Details: [validation report](testing/vision_board/REAL_ROAD_VIDEO_END_TO_END_REPORT.md).
 >
 > **Safety Disclaimer:** *No AVYUKT alert never means the road is clear.* AVYUKT is an advisory demonstrator and must not be relied on for safety.
 
 </div>
+
+---
+
+## AVYUKT in One Minute
+
+A rider cannot see a stopped car behind a bend or in the dark. **AVYUKT lets one camera warn the riders who come next.**
+
+![Two riders on the way to a stopped car: the warned one stops 20 m before it, the other hits it at 30 km/h](docs/images/see-the-difference.png)
+
+*The page "See the difference": a calculated example with assumed values, not a measurement.*
+
+| What you can try | What happens |
+| :--- | :--- |
+| **Live camera** | An Android phone with the app IP Webcam films, and the laptop finds people, animals and vehicles in the live picture |
+| **Your own video** | Upload a road video and watch the analysis in step with it |
+| **Ready demonstrations** | A stopped car is confirmed after 15 s, and only the rider coming up behind is warned |
+| **Spoken warnings** | A tone and a voice, in English, or in **Hindi** where the device has a Hindi voice |
+| **Environment now** | Day or night, temperature and air pressure, live from the Arduino UNO Q |
+| **See the difference** | Choose speed, sight and a wet road, or take the light measured by the UNO Q, and compare a ride with and without a warning |
+
+**Start it on Windows:** follow the [installation](#10-installation-instructions) once, then double-click `START_AVYUKT.bat`. The tour for visitors is in the [demo guide](docs/DEMO_GUIDE.md#five-minutes-for-judges).
 
 ---
 
@@ -93,7 +114,7 @@ Two recurring hazard patterns sharply compress reaction time:
 
 ### Implemented in software today
 - **Camera ingestion & health monitoring (`edge/avyukt_edge/camera/`):**
-  - Supports video file replay (`VideoFileSource`) and network MJPEG/RTSP streams (`NetworkStreamSource`, live stream untested).
+  - Supports video file replay (`VideoFileSource`) and network MJPEG/RTSP streams (`NetworkStreamSource`; MJPEG tested with a real phone, RTSP untested).
   - Bounded frame queue with stale-frame dropping and exponential backoff reconnection.
   - Detects `ONLINE`, `DEGRADED` (`LOW_DETAIL`, low FPS, suspected freeze), `DISCONNECTED`, `FROZEN`, `UNDEREXPOSED`, and `OVEREXPOSED`.
   - Redacts credentials and query tokens in logged camera URLs (`redact_url`).
@@ -122,9 +143,8 @@ Two recurring hazard patterns sharply compress reaction time:
   - Operations console authenticates with `AVYUKT_ADMIN_TOKEN` and displays registered nodes with their problems first (offline, camera, GPS loss, wrong clock, revoked key), and active hazards, active faults and closed hazards with their history. Old values are marked when the server stops answering.
 
 ### Not yet implemented / hardware-dependent
-- Physical camera stream testing (phone IP camera MJPEG/RTSP).
-- Arduino UNO Q (`ABX00162`) deployment, benchmarking, and MCU `Bridge` firmware.
-- BMP280 and BH1750 sketch and Python `Bridge` writer: written and tested with a pretend I²C bus only, see [`docs/MCU_INTEGRATION.md`](docs/MCU_INTEGRATION.md).
+- Detection running permanently on the Arduino UNO Q (`ABX00162`): only short runs were done.
+- Real GPS from the phone together with its camera: written, not tested on a ride.
 - Real road footage dataset, ground-truth labels, and precision/recall evaluation.
 - HTTPS/TLS termination (backend serves plain HTTP; deploy behind a reverse proxy for real use).
 - Native mobile app (background alerts) and road-map matching (parallel roads, flyovers).
@@ -166,7 +186,7 @@ For the full **implemented** vs **target hardware** architecture (including pres
 | **Database** | SQLite (default), or PostgreSQL 16 + PostGIS 3.4 (`sqlalchemy`, `alembic`, `psycopg`) | Events are kept for 7 days in both |
 | **Frontend** | Plain HTML, CSS, ES modules (`rider.js`, `console.js`) | No build step; Web Speech API for voice alerts |
 | **Testing** | `pytest` (`>=8`), `httpx` (`>=0.28`), Node.js `node --test` | Latest results: [`docs/DEVELOPMENT_LOG.md`](docs/DEVELOPMENT_LOG.md) |
-| **Target edge board** | Arduino UNO Q (`ABX00162`) | Reference docs verified; **not yet tested** |
+| **Target edge board** | Arduino UNO Q (`ABX00162`) | Sensors read live; detection in short runs only |
 
 ---
 
@@ -367,7 +387,7 @@ For a guided demonstration see [`docs/DEMO_GUIDE.md`](docs/DEMO_GUIDE.md), for a
    ```powershell
    cd edge
    $env:AVYUKT_NODE_KEY = "<your-node-key-min-16-chars>"
-   # Live stream (untested on real phone stream):
+   # Live stream from a phone:
    $env:AVYUKT_CAMERA_URL = "http://<phone-ip>:<port>/video"
    ..\.venv\Scripts\python -m avyukt_edge.node --config ../config/node.json
    # Or replay a recorded clip:
@@ -515,7 +535,7 @@ curl http://127.0.0.1:8000/api/v1/nodes \
 
 | Phase / Component | Status |
 | :--- | :--- |
-| Camera reader, bounded queue, health checks, URL redaction | Implemented; tested on drawn and real recorded video and with a pretend phone; real phone **untested** |
+| Camera reader, bounded queue, health checks, URL redaction | Implemented; tested on drawn and real recorded video, and for a few minutes with a real phone |
 | Visibility analyser & reference calibration | Implemented; **accuracy unmeasured** on real fog/weather |
 | YOLOX-nano obstruction detection & stationary tracking | Implemented; **accuracy unmeasured** on real road footage |
 | Event ledger, offline retry queue & heartbeat publisher | Implemented; unit-tested with fakes |
@@ -523,12 +543,14 @@ curl http://127.0.0.1:8000/api/v1/nodes \
 | SQLite and PostgreSQL/PostGIS storage | Implemented; tested on a laptop only |
 | Direction-aware matching (straight-line, no road map) | Implemented; unit-tested |
 | Rider web app (`/`) & speech alerts | Implemented; tested in a desktop browser with a simulated ride; real phone GPS, voice and vibration **untested** |
-| Admin website (`/admin`): demonstrations, upload, live camera | Implemented; tested in a desktop browser, live camera with a pretend phone only |
+| Admin website (`/admin`): demonstrations, upload, live camera | Implemented; tested in a desktop browser; live camera also with a real phone, without a confirmed hazard |
+| Spoken warnings on the dashboard, English and Hindi | Implemented; tested in a desktop browser with a stand-in for the voice |
+| "See the difference" (`/static/difference.html`) | Implemented; arithmetic with assumed values, unit-tested |
 | Operations console (`/console`) | Implemented; tested in a desktop browser |
 | Delivery through network, backend, database and GPS failures | Implemented; tested on a laptop with made-up input |
 | End-to-end demo script (`scripts/run_demo.py`) | Implemented; laptop run logged 2026-12-22 (drawn clip) |
 | Arduino UNO Q deployment | **Partly.** Short detection runs with recorded video; longer runs wait for a verified power supply |
-| BMP280 and BH1750 readings | Read on the board, 107 readings each without an error; not connected to the dashboard yet |
+| BMP280 and BH1750 readings | Read on the board and shown live on the dashboard |
 | HTTPS deployment & reverse proxy | **Not implemented** |
 
 ---
@@ -579,7 +601,7 @@ The target roadside hardware platform is the **Arduino UNO Q (`ABX00162`)** pair
 
 ## 24. Roadmap
 
-1. Connect a real phone IP camera (MJPEG/RTSP) and record clear + hazard footage from the mounted angle.
+1. Record clear + hazard footage from the mounted angle.
 2. Deploy and benchmark the edge pipeline on physical Arduino UNO Q hardware (latency, CPU, memory, thermal soak ≥ 30 min).
 3. Build a labelled evaluation dataset (separating tuning and held-out test clips) and report real precision/recall/false-alarm rates.
 4. Show the BMP280 and BH1750 readings on the running dashboard (optional context).

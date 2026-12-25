@@ -1,9 +1,10 @@
 // A tone and a spoken warning, and the button that turns both off.
 
+import { hindi } from "./hindi.js";
 import { Announcer } from "./sound-logic.js";
 
 const announcer = new Announcer(), audio = window.AudioContext ? new AudioContext() : null;
-const button = document.createElement("button");
+const button = document.createElement("button"), language = document.createElement("select");
 let on = localStorage.getItem("avyukt-sound") !== "off";
 let unlocking = false; // this click only allows the sound that the browser had held back
 
@@ -12,6 +13,10 @@ function label() {
   button.textContent = !on ? "Sound is off" : blocked() ? "Click here for sound" : "Sound is on";
   button.setAttribute("aria-pressed", on);
 }
+
+const hasHindi = () => Boolean(window.speechSynthesis?.getVoices().some((voice) => /^hi\b/i.test(voice.lang)));
+/** The choice appears only where Hindi can really be spoken. */
+const offer = () => { language.hidden = !hasHindi(); };
 
 function tones(urgent) {
   if (!audio || blocked()) return;
@@ -31,8 +36,9 @@ export function announce(text, urgent = false) {
   tones(urgent);
   if (!("speechSynthesis" in window)) return;
   speechSynthesis.cancel();
-  const speech = new SpeechSynthesisUtterance(text);
-  speech.lang = "en-IN";
+  const inHindi = language.value === "hi" && hasHindi() ? hindi(text) : null;
+  const speech = new SpeechSynthesisUtterance(inHindi ?? text);
+  speech.lang = inHindi ? "hi-IN" : "en-IN";
   speechSynthesis.speak(speech);
 }
 
@@ -57,4 +63,11 @@ audio?.addEventListener("statechange", label);
 button.id = "sound";
 button.type = "button";
 label();
-document.querySelector("main > header").append(button);
+language.id = "language";
+language.setAttribute("aria-label", "Language of the spoken warnings");
+for (const [value, name] of [["en", "English"], ["hi", "हिन्दी"]]) language.append(new Option(name, value));
+language.value = localStorage.getItem("avyukt-language") === "hi" ? "hi" : "en";
+language.addEventListener("change", () => localStorage.setItem("avyukt-language", language.value));
+window.speechSynthesis?.addEventListener("voiceschanged", offer); // the voices load later
+offer();
+document.querySelector("main > header").append(button, language);

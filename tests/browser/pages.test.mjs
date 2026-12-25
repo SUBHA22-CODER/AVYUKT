@@ -661,6 +661,55 @@ describe("replay page", { concurrency: false }, () => {
     } finally { await page.close(); proxy.close(); }
   });
 
+  test("the difference that a warning makes, with the light measured by the board", async () => {
+    const proxy = await startProxy(BASE);
+    const ok = { status: "OK", simulated: false };
+    proxy.faults["/api/v1/environment"] = () => ({ board: "CONNECTED", sensor: { ...ok, temperature_c: 25, pressure_hpa: 1015 }, light: { ...ok, illuminance_lx: 300 } });
+    const page = await browser.open(`${proxy.url}/admin`, { width: 1366, height: 768 });
+    try {
+      await signIn(page);
+      await page.until("document.body.dataset.signed !== undefined", "signed in", 8);
+      await page.click('#menu a[href="/static/difference.html"]');
+      await page.until('document.querySelector("#sight")?.value === "80" && !document.querySelector("#measured").hidden', "sight from the light", 8);
+      await page.run('sight.value = 40; sight.dispatchEvent(new Event("input", { bubbles: true }))');
+      await page.click("#go");
+      await page.until('document.querySelector("#alone").dataset.now === "hit"', "the ride without a warning", 15);
+      await page.until('document.querySelector("#warned").dataset.now === "safe"', "the ride with a warning", 15);
+      assert.match(await page.text("#alone .says"), /Hits the car at 30 km\/h/);
+      assert.match(await page.text("#warned .says"), /Stopped 20 m before the car/);
+      assert.match(await page.text("#banner"), /NOT A MEASUREMENT/);
+      await page.screenshot("difference");
+      assert.deepEqual(await page.run(ACCESSIBLE), []);
+      await page.resize(390, 844);
+      assert.ok(await page.run("document.documentElement.scrollWidth <= innerWidth"), "fits a phone");
+      await page.screenshot("difference-phone");
+      proxy.faults["/api/v1/environment"] = "down";
+      await page.until('document.querySelector("#measured").hidden', "no old light", 8);
+      assert.deepEqual(page.errors, []);
+    } finally { await page.close(); proxy.close(); }
+  });
+
+  test("warnings are spoken in Hindi where the device has a Hindi voice", async () => {
+    const proxy = await startProxy(BASE);
+    proxy.faults["/api/v1/replay"] = replay({ simulated: true, location_state: "OK" });
+    proxy.faults["/api/v1/events"] = (query) => ({ events: query.get("status") === "active" ? [hazard] : [] });
+    proxy.faults["/api/v1/events/nearby"] = () => ({ server_time: NOW(), coverage: "ACTIVE", events: [{ ...near, message: "Caution. Possible stationary obstruction ahead." }] });
+    const open = (before) => browser.open(`${proxy.url}/replay`, { width: 1366, height: 768, before });
+    const without = await open("speechSynthesis.getVoices = () => [];");
+    const page = await open('speechSynthesis.getVoices = () => [{ lang: "hi-IN" }]; localStorage.setItem("avyukt-language", "hi");');
+    try {
+      await signIn(without);
+      await without.until("spoken.length === 1", "English", 8);
+      assert.match((await without.run("spoken"))[0], /^Caution/);
+      assert.equal(await without.run('document.querySelector("#language").hidden'), true);
+      await signIn(page);
+      await page.until("spoken.length === 1", "Hindi", 8);
+      assert.match((await page.run("spoken"))[0], /^सावधान/);
+      assert.equal(await page.run('document.querySelector("#language").value'), "hi");
+      assert.deepEqual(page.errors, []);
+    } finally { await page.close(); await without.close(); proxy.close(); }
+  });
+
   test("the board's readings are shown, and vanish with the board", async () => {
     const proxy = await startProxy(BASE);
     const ok = { status: "OK", simulated: false };
