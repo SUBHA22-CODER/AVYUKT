@@ -1,6 +1,7 @@
 import { checkEvents, failureText, splitEvents, whenText } from "./console-logic.js";
 import { checkFeed, view } from "./rider-logic.js";
 import { Outcomes, RIDERS, closeAhead, describe, eventName, judge, nearest, reasonText, riderPosition, steer, videoTarget } from "./replay-logic.js";
+import { announce } from "./sound.js";
 
 const PICTURE_MS = 150, RESULTS_MS = 400, EVENTS_MS = 2000, OLD_S = 5;
 const COLOURS = { UNCERTAIN: "#f4f1e8", MOVING: "#63d297", STATIONARY_CANDIDATE: "#ffc20e",
@@ -98,6 +99,7 @@ function drawNear(result) {
     addToLog("THIS RIDER", ` ${text}, ${LIVE ? new Date().toLocaleTimeString() : `${result.video_time_s.toFixed(1)} s into the video`}`);
   }
   $("nearText").textContent = text;
+  if (kinds.length && $("warning").dataset.screen !== "alert") announce(text);
 }
 
 /** The texts for one analysed picture. */
@@ -335,6 +337,7 @@ function eventRow(event) {
 function drawRider() {
   const known = feeds[$("rider").value] ?? {};
   const current = view({ now: Date.now(), positionAt: Date.now(), ...known });
+  if (current.screen === "alert" && $("warning").dataset.screen !== "alert") announce(current.headline, true);
   $("warning").dataset.screen = current.screen;
   $("headline").textContent = current.headline;
   $("detail").textContent = current.screen === "quiet" && latest?.location_state === "NOT_CONFIGURED"

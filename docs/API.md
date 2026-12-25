@@ -29,6 +29,7 @@ Exact request payloads are defined in [`backend/avyukt_backend/schemas.py`](../b
 | `GET /api/v1/replay/demos`, `POST /api/v1/replay/demos/{name}` | Bearer admin token | The ready demonstrations on this computer, and starting one |
 | `GET /api/v1/live` | Bearer admin token | Latest picture and results of a live camera started with `--live-view`. `404` if none is connected |
 | `POST`, `GET`, `DELETE /api/v1/live/camera` | Bearer admin token, only from the same computer | Connect a phone (`address`, `user`, `password`, `camera`: `fixed` or `motorcycle`, `road_top`), ask whether it is connected, disconnect. `409` says what is wrong with the phone. The login is not stored |
+| `GET /api/v1/environment` | Bearer admin token | Latest light, temperature and pressure of the sensor board, each with a status. Old values are left out. `404` without a board |
 | `POST /api/v1/nodes/register` | Bearer admin token | `{"node_id": "BIKE-1"}` returns a key, shown once (`201`) |
 | `DELETE /api/v1/nodes/{node_id}/key` | Bearer admin token | Revoke a registered key. The answer says how many of the node's hazards still warn riders (`hazards_live`). Add `?hazards=retract` to withdraw them in the same step, if the node is not to be trusted. Without it they stay until they expire, at most ten minutes |
 | `GET /` | Open | Rider web application |

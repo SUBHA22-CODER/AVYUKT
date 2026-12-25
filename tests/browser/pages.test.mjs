@@ -578,6 +578,9 @@ describe("replay page", { concurrency: false }, () => {
       proxy.faults["/api/v1/replay"] = replay({ objects: person, frame: 37, video_time_s: 1.2, recent: [{ frame: 31, video_time_s: 1, objects: person }, { frame: 37, video_time_s: 1.2, objects: person }] });
       await page.until('/^Caution: person close ahead/.test(document.querySelector("#nearText").innerText)', "the warning", 8);
       assert.match(await page.text("#log"), /THIS RIDER Caution: person close ahead/);
+      assert.deepEqual(await page.run("spoken"), ["Caution: person close ahead"]);
+      await page.run('document.querySelector("#sound").click()');
+      assert.equal(await page.text("#sound"), "Sound is off");
       await page.until('/This rider warned/.test(document.querySelector("#steps [data-step=rider]").innerText)', "the last step says so", 5);
       await page.until('/No hazards reported/.test(document.querySelector("#headline").innerText)', "nothing from another camera", 8);
       assert.deepEqual(await page.run(ACCESSIBLE), []);
@@ -633,6 +636,27 @@ describe("replay page", { concurrency: false }, () => {
       assert.deepEqual(await page.run(ACCESSIBLE), []);
       delete proxy.faults["/api/v1/live"];
       await page.until('document.querySelector("#content").hidden', "no old picture", 8);
+      assert.deepEqual(page.errors, []);
+    } finally { await page.close(); proxy.close(); }
+  });
+
+  test("a hazard for other riders is spoken once, and not with the sound off", async () => {
+    const proxy = await startProxy(BASE);
+    proxy.faults["/api/v1/replay"] = replay({ simulated: true, location_state: "OK" });
+    proxy.faults["/api/v1/events"] = (query) => ({ events: query.get("status") === "active" ? [hazard] : [] });
+    proxy.faults["/api/v1/events/nearby"] = () => ({ server_time: NOW(), coverage: "ACTIVE", events: [near] });
+    const page = await browser.open(`${proxy.url}/replay`, { width: 1366, height: 768 });
+    const alert = () => page.until('document.querySelector("#warning").dataset.screen === "alert"', "the warning", 8);
+    try {
+      await signIn(page);
+      await alert();
+      await sleep(1500); // it is drawn twice a second, but said once
+      assert.deepEqual(await page.run("spoken"), [near.message]);
+      await page.run('document.querySelector("#sound").click()');
+      await page.run("void setTimeout(() => location.reload(), 0)");
+      await sleep(700);
+      await alert();
+      assert.deepEqual(await page.run("spoken"), [], "the choice is remembered");
       assert.deepEqual(page.errors, []);
     } finally { await page.close(); proxy.close(); }
   });

@@ -189,4 +189,6 @@ Earlier the same day the delivery tests failed twice, each time in one test:
 - *Lost database connections:* the test cut the connection without end. On the busy laptop that took 600 s, and 9 events reached their limit of ten minutes. The test now stops cutting after 60 connections and checks that nothing expired.
 - *Node killed while sending:* a waiting time ran out once. The cause was not found. It passed in three repeats and in the last full run.
 
-**Not tested:** a real phone on the page `/admin/live`. A pretend phone, a program that streams a public video, was connected, refused with a wrong password, and disconnected.
+**A real phone** with IP Webcam was then connected on the page `/admin/live`: 1280×720, 5.0 pictures a second analysed, 4 of 868 skipped, about 0.17 s delay, measured over three minutes on the laptop. The picture was very dark. No hazard was confirmed with it, and its detections were not checked. Disconnecting and a wrong password were tested with a pretend phone only.
+
+**The real sensors** of the UNO Q reached the dashboard the same day: 25.3 °C, 1013.7 hPa, and light that changed from 3 to 391 lx.

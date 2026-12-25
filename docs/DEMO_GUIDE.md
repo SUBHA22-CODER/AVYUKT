@@ -81,6 +81,18 @@ Double-click `START_AVYUKT.bat`. The admin page opens by itself; paste the token
 
 Connecting works only on the laptop itself (`http://127.0.0.1:...`), so that the password does not cross the Wi-Fi from another device. It is not saved. From the laptop to the phone it travels unencrypted, as with every use of the app: take a password that you use nowhere else.
 
+**Sound.** A tone and a spoken warning, the same one at most every 10 s. Browsers allow sound only after a click on the page. *Sound is on* turns it off.
+
+**Environment now.** Light, temperature and pressure from the UNO Q's sensors, measured at the board and not in the video. Set the board up once with `scripts/run_dashboard.py --board arduino@ADDRESS`; it needs the SSH key `~/.ssh/avyukt_uno_q` and a known host key.
+
+| Light | Shown as |
+|---|---|
+| Below 10 lx | Night |
+| 10 to 1000 lx | Dim: dusk or indoor light |
+| From 1000 lx | Day |
+
+These limits are chosen, not calibrated. A hand over the sensor makes "Night", a torch "Day". The readings do not influence the hazard detection. After the board loses power, the app `avyukt-sensors` must be started again in Arduino App Lab. Until then the panel shows no values.
+
 **Ready demonstrations**
 
 | | Expected |
@@ -120,5 +132,6 @@ Before: plug in the laptop, close other programs, double-click `START_AVYUKT.bat
 | How accurate is it? | Not measured yet. We have no labelled Indian road videos. |
 | Does it run on the UNO Q? | Short detection runs did, and both sensors were read on it. Today's demonstration runs on the laptop. |
 | Is the "close ahead" warning reliable? | It is experimental. It judges size and place in the picture only. It can miss something or use the wrong name: in our night video one motorcycle with glaring headlights is called "car". |
+| What do the sensors do? | They show the conditions at the board, live. They do not decide about hazards yet. |
 | Are GPS and rider real? | No, simulated, and the page says so. |
 | What does it not see? | Potholes, rocks and fallen trees. The model knows people, animals and vehicles. |

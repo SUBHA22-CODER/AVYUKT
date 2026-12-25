@@ -10,6 +10,10 @@
 #goLive b { font-size: 1.5rem; }
 #goLive:hover { border-color: var(--warn); }
 
+#sound { display: none; min-height: 44px; padding: 0 16px; font-size: 1rem; background: var(--asphalt-2); color: var(--paint); border: 2px solid var(--line); }
+[data-signed] #sound { display: inline-block; }
+#sound[aria-pressed=true] { border-color: var(--good); }
+
 #environment { display: none; margin-top: 18px; }
 [data-signed] #environment { display: block; }
 #environment dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin: 8px 0; }
