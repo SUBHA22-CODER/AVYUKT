@@ -554,7 +554,7 @@ describe("replay page", { concurrency: false }, () => {
       assert.match(await page.text("#detail"), /no position/);
       assert.match(await page.text("#near"), /Nothing close ahead[\s\S]*accuracy not measured/);
       assert.match(await page.text("#none"), /nothing to warn about/);
-      assert.equal(await page.run('document.querySelector("#picture").width'), 478);
+      await page.until('document.querySelector("#picture").width === 478', "the picture is drawn", 5);
       assert.deepEqual(await page.run(ACCESSIBLE), []);
       await page.resize(390, 844);
       assert.ok(await page.run("document.documentElement.scrollWidth <= innerWidth"), "fits a phone");
@@ -628,7 +628,7 @@ describe("replay page", { concurrency: false }, () => {
       assert.equal(await page.run('document.querySelector("#leave").hidden'), false);
       proxy.faults["/api/v1/live"] = replay({ input: "live", video: "live camera", video_time_s: null, started_at: NOW() });
       await page.until('/^Live, /.test(document.querySelector("#caption").innerText)', "the live picture", 8);
-      assert.equal(await page.run('document.querySelector("#picture").width'), 478);
+      await page.until('document.querySelector("#picture").width === 478', "the picture is drawn", 5);
       assert.match(await page.text("#banner"), /LIVE PHONE CAMERA/);
       assert.deepEqual(await page.run(ACCESSIBLE), []);
       delete proxy.faults["/api/v1/live"];
