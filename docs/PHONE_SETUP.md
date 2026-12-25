@@ -11,13 +11,14 @@ docker compose -p avyukt-test -f compose.test.yml up -d --wait
 .venv\Scripts\python scripts/run_dashboard.py --network --database postgresql://test:test@127.0.0.1:55432/test
 ```
 
-It prints the addresses for the laptop and the phone, and where the token is. `--replay VIDEO` and `--simulation` add a recorded video and a drawn ride. The page `/replay` plays the recorded video with its results and a simulated rider. The dashboard shows LIVE, RECORDED REPLAY and SIMULATION in separate groups, and which computer did the work. It shows no live camera picture, so it never needs the camera's address or password.
+It prints the addresses for the laptop and the phone, and where the token is. `--replay VIDEO` and `--simulation` add a recorded video and a drawn ride. The page `/replay` plays the recorded video with its results and a simulated rider. The dashboard shows LIVE, RECORDED REPLAY and SIMULATION in separate groups, and which computer did the work. The page `/admin/live` shows the phone's picture with boxes, to the operator only. The last picture is deleted when the phone disconnects.
 
 In a second PowerShell window:
 
 ```powershell
 .venv\Scripts\python scripts/connect_phone.py --check-only   # 30 seconds, stream only
-.venv\Scripts\python scripts/connect_phone.py                # then the real thing
+.venv\Scripts\python scripts/connect_phone.py --still        # phone stands still beside the road; made-up position
+.venv\Scripts\python scripts/connect_phone.py                # phone on a motorcycle, needs GPSLogger
 ```
 
 It asks for the address that *IP Webcam* shows, the user name and the password. The password is neither displayed nor saved.

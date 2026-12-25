@@ -1,16 +1,18 @@
 import { checkEvents, failureText, splitEvents, whenText } from "./console-logic.js";
 import { checkFeed, view } from "./rider-logic.js";
-import { Outcomes, RIDERS, judge, nearest, reasonText, riderPosition, steer, videoTarget } from "./replay-logic.js";
+import { Outcomes, RIDERS, describe, eventName, judge, nearest, reasonText, riderPosition, steer, videoTarget } from "./replay-logic.js";
 
 const PICTURE_MS = 150, RESULTS_MS = 400, EVENTS_MS = 2000, OLD_S = 5;
 const COLOURS = { UNCERTAIN: "#f4f1e8", MOVING: "#63d297", STATIONARY_CANDIDATE: "#ffc20e",
   STATIONARY_BESIDE_PATH: "#a5abac", NOT_STOPPED_IN_LANE: "#63d297", CONFIRMED_OBSTRUCTION: "#ff6b4a" };
 const $ = (id) => document.getElementById(id);
 let token = sessionStorage.getItem("avyukt-admin");
+const PAGE = document.body.dataset.page, LIVE = PAGE === "live";
 let running = 0; // changes with every login, so that old loops end
 let latest = null, age = 0, arrived = 0;
 let video = null; // null: it cannot be played here, so the analysed pictures are shown instead
 let results = new Map(); // pass -> analysed pictures
+let openings = 0, stored = 0, playing; // playing: when the camera program started
 let shownPass = 0, shown = null;
 let outcomes = new Outcomes();
 const feeds = {}; // rider -> {feed, feedAt, position, failure}
@@ -34,8 +36,8 @@ const words = (code) => reasonText(code);
 const show = (level, text) => { $("feed").dataset.level = level; $("feed").textContent = text; };
 
 class Unauthorized extends Error {}
-async function get(path) {
-  const response = await fetch(path, { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(5000) });
+async function get(path, wait = 5000) {
+  const response = await fetch(path, { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(wait) });
   if (response.status === 401) throw new Unauthorized();
   if (!response.ok) throw Object.assign(new Error("refused"), { status: response.status });
   return response;
@@ -81,11 +83,14 @@ function paint(image, data, objects) {
 function drawResult(result) {
   shown = result;
   $("objects").replaceChildren(...(result.objects.length ? result.objects.map((o) =>
-    element("li", `${o.label}, score ${o.score.toFixed(2)}: ${words(o.decision)}${o.reason === "NONE" ? "" : ` (${reasonText(o.reason)})`}`))
-    : [element("li", "None")]));
+    element("li", describe(o))) : [element("li", "Nothing")]));
   drawState();
 }
 const caption = (pass, time, frame) => {
+  if (LIVE) {
+    $("caption").textContent = `Live, ${new Date(Date.now() - age * 1000).toLocaleTimeString()}, analysed picture ${frame}`;
+    return;
+  }
   $("caption").textContent = `Pass ${pass}, ${time.toFixed(1)} s into the video`
     + (frame === undefined ? "" : `, analysed picture ${frame}`);
 };
@@ -114,15 +119,42 @@ function follow() {
   if (video.paused) video.play().catch(() => { video = null; });
 }
 
+function closeVideo() {
+  openings += 1; // one that is still loading is not wanted either
+  if (!video) return;
+  const old = video;
+  video = null;
+  old.pause();
+  URL.revokeObjectURL(old.src);
+}
+
+/** Another video was uploaded: nothing of the one before may be shown with it. */
+function startOver(run) {
+  closeVideo();
+  results = new Map();
+  shownPass = 0;
+  outcomes = new Outcomes();
+  $("log").replaceChildren();
+  $("none").hidden = false;
+  for (const name of Object.keys(feeds)) delete feeds[name];
+  openVideo(run);
+}
+
 async function openVideo(run) {
+  if (LIVE) return; // the analysed pictures are the picture
   try {
     const player = document.createElement("video");
     player.muted = player.playsInline = true;
-    player.src = URL.createObjectURL(await (await get("/api/v1/replay/video")).blob());
+    const opening = ++openings;
+    // The whole file, over Wi-Fi: this can take minutes.
+    player.src = URL.createObjectURL(await (await get("/api/v1/replay/video", 600000)).blob());
     await new Promise((resolve, reject) => { player.oncanplay = resolve; player.onerror = reject; });
-    if (run !== running || !player.requestVideoFrameCallback) return;
+    if (run !== running || opening !== openings || !player.requestVideoFrameCallback) {
+      return URL.revokeObjectURL(player.src);
+    }
     video = player;
     const next = (_, { mediaTime }) => {
+      if (video !== player) return;
       drawVideo(run, mediaTime);
       if (run === running) player.requestVideoFrameCallback(next);
     };
@@ -136,7 +168,7 @@ function drawNumbers(data) {
   const t = data.totals;
   $("source").textContent = `${data.label || data.node_id}: ${data.video}. ${data.width}×${data.height}. `
     + (data.simulated ? "Its position is SIMULATED."
-      : data.location_state === "NOT_CONFIGURED" ? "Recorded without position and speed." : "");
+      : data.location_state === "NOT_CONFIGURED" ? LIVE ? "No position and speed." : "Recorded without position and speed." : "");
   facts($("totals"), {
     "Pictures read": t.read, "Analysed": t.analysed, "Skipped, too late": t.skipped,
     "Analysed a second": t.fps.toFixed(1), "Arrival to result, mean": `${t.delay_ms_mean.toFixed(0)} ms`,
@@ -145,6 +177,30 @@ function drawNumbers(data) {
     "Decisions": pairs(t.decisions), "Why": pairs(t.reasons), "Visibility": pairs(t.visibility),
     "Events: candidates": t.candidates, "Events: confirmed": t.confirmed, "Camera or GPS faults": t.faults,
   });
+}
+
+/** One short text for each part, from the camera to the rider. */
+function drawSteps() {
+  if (!latest || !shown) return;
+  const old = age > OLD_S && !latest.finished;
+  const kinds = {};
+  for (const { label } of shown.objects) kinds[label] = (kinds[label] ?? 0) + 1;
+  const has = (decision) => shown.objects.some((o) => o.decision === decision);
+  const mine = feeds[$("rider").value], screen = $("warning").dataset.screen;
+  const texts = {
+    camera: old ? ["bad", "No new pictures"] : latest.finished ? ["", "Video has ended"]
+      : ["good", `${LIVE ? "Live" : "Playing"}, ${latest.totals.fps.toFixed(1)} pictures a second`],
+    detect: ["good", Object.entries(kinds).map(([kind, n]) => `${n} ${kind}`).join(", ") || "Nothing in view"],
+    decide: has("CONFIRMED_OBSTRUCTION") ? ["bad", "Hazard confirmed"]
+      : has("STATIONARY_CANDIDATE") ? ["warn", "Standing still, checking"] : ["good", "No hazard here"],
+    server: mine?.failure ? ["bad", "Not reachable"] : ["good", `Working, ${stored} active hazard${stored === 1 ? "" : "s"}`],
+    rider: screen === "alert" ? ["warn", "Warned"] : ["", "No warning"],
+  };
+  for (const [step, [level, text]] of Object.entries(texts)) {
+    const item = $("steps").querySelector(`[data-step=${step}]`);
+    item.dataset.level = level;
+    item.lastChild.textContent = text;
+  }
 }
 
 function drawState() {
@@ -157,21 +213,29 @@ function drawState() {
   });
 }
 
+function signedIn() {
+  $("login").hidden = true;
+  document.body.dataset.signed = "yes";
+  sessionStorage.setItem("avyukt-admin", token);
+}
+
 async function pictures(run) {
   let before = "";
   while (run === running) {
     try {
-      const response = await get("/api/v1/replay");
+      const response = await get(LIVE ? "/api/v1/live" : "/api/v1/replay");
       age = Number(response.headers.get("X-Age-S"));
       const data = await response.json();
       if (run !== running) return;
+      if (playing !== data.started_at) startOver(run);
+      playing = data.started_at;
       latest = data;
       arrived = performance.now();
       const known = results.get(data.pass) ?? [];
       const newest = known.at(-1)?.video_time_s ?? -1;
       known.push(...(data.recent ?? []).filter((r) => r.video_time_s > newest));
       results = new Map([...results].filter(([pass]) => pass >= data.pass - 1)).set(data.pass, known.slice(-60));
-      const id = `${data.pass} ${data.frame} ${data.finished}`;
+      const id = `${data.started_at} ${data.pass} ${data.frame} ${data.finished}`;
       if (id !== before) {
         drawNumbers(data);
         if (!video) {
@@ -182,16 +246,24 @@ async function pictures(run) {
         before = id;
       }
       $("content").hidden = false;
-      $("login").hidden = true;
-      sessionStorage.setItem("avyukt-admin", token);
+      document.body.dataset.seen = "yes";
+      signedIn();
       if (data.finished) show("warn", "Connected. The video has ended");
       else if (age > OLD_S) show("bad", `Connected, but the picture is ${Math.round(age)} s old`);
       else show("good", "Connected");
     } catch (error) {
       if (run !== running) return;
       if (error instanceof Unauthorized) return signOut("That token was not accepted.");
-      const text = error.status === 404 ? "No recorded video is being replayed."
-        : failureText({ online: navigator.onLine, status: error.status });
+      const text = failureText({ online: navigator.onLine, status: error.status });
+      if (error.status === 404) { // the token was accepted, but nothing is playing
+        signedIn();
+        latest = null;
+        $("content").hidden = true;
+        delete document.body.dataset.seen;
+        show("none", LIVE ? "No camera connected" : "Waiting for a video");
+        await new Promise((resolve) => setTimeout(resolve, RESULTS_MS));
+        continue;
+      }
       show("bad", latest ? `Reconnecting. ${text} The picture is old` : text);
       $("problem").textContent = text;
     }
@@ -223,7 +295,7 @@ function eventRow(event) {
   const { result, why } = judge(event, mine?.events ?? []);
   const left = Math.max(0, Math.round((Date.parse(event.expires_at) - Date.now()) / 1000));
   cell("State", event.state, { state: event.state });
-  cell("What", `${words(event.event_type)} ${event.object_label ?? event.visibility_class ?? ""}`);
+  cell("What", eventName(event));
   cell("Confidence", event.confidence.toFixed(2));
   cell("Position", typeof event.latitude === "number"
     ? `${event.latitude.toFixed(5)}, ${event.longitude.toFixed(5)}${event.simulated ? " (SIMULATED)" : ""}` : "Not known");
@@ -240,7 +312,7 @@ function drawRider() {
   $("warning").dataset.screen = current.screen;
   $("headline").textContent = current.headline;
   $("detail").textContent = current.screen === "quiet" && latest?.location_state === "NOT_CONFIGURED"
-    ? "This video has no position, so nothing in it can be matched to a rider. This does not mean the road is clear."
+    ? "There is no position, so nothing here can be matched to a rider. This does not mean the road is clear."
     : current.detail;
 }
 
@@ -257,7 +329,7 @@ function drawEvents(events) {
 function writeLog(lines) {
   for (const { rider, event, result, why } of lines) {
     const item = element("li", undefined, { result });
-    item.append(element("b", result, { result }), ` ${RIDERS[rider]}: ${words(event.event_type)}. ${why}`);
+    item.append(element("b", result, { result }), ` ${RIDERS[rider]}: ${eventName(event)}. ${why}`);
     $("log").prepend(item);
   }
   while ($("log").children.length > 50) $("log").lastChild.remove();
@@ -269,11 +341,13 @@ async function events(run) {
     if (latest) {
       try {
         const mine = async (status) => splitEvents(checkEvents(await (await get(`/api/v1/events?status=${status}`)).json()).events)
-          .hazards.filter((e) => e.node_id === latest.node_id);
+          .hazards.filter((e) => e.node_id === latest.node_id
+            && !(Date.parse(e.first_observed_at) < Date.parse(latest.started_at))); // not of the video before
         const [active, closed] = await Promise.all([mine("active"), mine("closed")]);
         const answers = Object.fromEntries(await Promise.all(Object.keys(RIDERS).map(async (name) =>
           [name, await ask(name, riderPosition(name, active[0] ?? null))])));
         if (run !== running) return;
+        stored = active.length;
         drawRider();
         writeLog(outcomes.next(active, answers));
         drawEvents([...active, ...closed]);
@@ -288,8 +362,8 @@ async function events(run) {
 function signOut(message) {
   running += 1;
   latest = null;
-  video?.pause();
-  video = null;
+  closeVideo();
+  delete document.body.dataset.signed;
   sessionStorage.removeItem("avyukt-admin");
   $("content").hidden = true;
   $("login").hidden = false;
@@ -299,17 +373,17 @@ function signOut(message) {
 
 function begin() {
   running += 1;
-  video = null;
+  closeVideo();
   results = new Map();
   $("problem").textContent = "";
-  openVideo(running);
+  playing = undefined;
   pictures(running);
   events(running);
 }
 
 $("rider").append(...Object.entries(RIDERS).map(([name, text]) => Object.assign(element("option", text), { value: name })));
 $("rider").addEventListener("change", drawRider);
-setInterval(drawRider, 500);
+setInterval(() => { drawRider(); drawSteps(); }, 500);
 setInterval(follow, 250);
 $("login").addEventListener("submit", (submitted) => {
   submitted.preventDefault();

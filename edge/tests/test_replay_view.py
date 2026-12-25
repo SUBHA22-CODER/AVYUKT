@@ -162,3 +162,27 @@ def test_fixed_pipeline_keeps_the_latest_detections_only():
     assert fixed.detections == found
     fixed.process(frame(1), SimpleNamespace(usable=False, state=CameraState.UNDEREXPOSED, reasons=()))
     assert fixed.detections == []
+
+
+def test_every_start_of_the_program_can_be_told_apart(view):
+    view.show(frame(3), HEALTH, pipeline(), now=100.8, skipped=0)
+    started = datetime.fromisoformat(shown(view)["started_at"])
+    assert abs((datetime.now(timezone.utc) - started).total_seconds()) < 60
+
+
+def test_live_pictures_are_not_left_behind(tmp_path):
+    view = ReplayView(tmp_path / "v.json", "PHONE", "Phone camera", "secret-address", True, live=True)
+    view.show(frame(3), HEALTH, pipeline(), now=100.8, skipped=0)
+    data = shown(view)
+    assert (data["input"], data["video"]) == ("live", "live camera")
+    assert "secret" not in view.path.read_text()
+    view.close()
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_a_long_live_view_keeps_counting(view):
+    for _ in range(3100):
+        view._delays.append(1.0)
+    view.show(frame(3), HEALTH, pipeline(), now=100.8, skipped=0)
+    assert len(view._delays) <= 3000
+    assert shown(view)["totals"]["analysed"] == 1

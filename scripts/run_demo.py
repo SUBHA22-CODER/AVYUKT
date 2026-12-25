@@ -11,6 +11,7 @@ import argparse
 import json
 import os
 import secrets
+import socket
 import subprocess
 import sys
 import time
@@ -58,6 +59,14 @@ def call(url, body=None, token=None):
     data = None if body is None else json.dumps(body).encode()
     with urllib.request.urlopen(urllib.request.Request(url, data, headers), timeout=5) as r:
         return json.load(r)
+
+
+def refuse_used_port(port):
+    """Windows lets two programs share a port; pages would then reach the wrong one."""
+    with socket.socket() as probe:
+        probe.settimeout(1)
+        if probe.connect_ex(("127.0.0.1", port)) == 0:
+            raise SystemExit(f"port {port} is in use by another program; choose one with --port")
 
 
 def wait_until_up(base, process):
@@ -189,6 +198,7 @@ def main():
     parser.add_argument("--port", type=int, default=8010)
     parser.add_argument("--database", help="PostgreSQL server to use instead of a SQLite file")
     args = parser.parse_args()
+    refuse_used_port(args.port)
     with demo_database(args.database, WORK / "demo.db") as database:
         return run(args, database)
 

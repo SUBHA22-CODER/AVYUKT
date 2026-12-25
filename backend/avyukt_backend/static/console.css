@@ -62,3 +62,11 @@ th, td { padding-right: 16px; }
 #nodes > [data-mode] { margin: 22px 0 10px; font-size: 1.1rem; letter-spacing: .06em; }
 #nodes > [data-mode=LIVE] { color: var(--good); }
 header a { color: var(--paint); }
+
+/* The same menu on every page for the operator. */
+#menu { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 6px 24px; background: var(--asphalt-2); }
+#menu b { font-size: 1.3rem; letter-spacing: .08em; margin-right: 16px; }
+#menu a { color: var(--paint); text-decoration: none; min-height: 44px; padding: 0 14px; display: flex; align-items: center; border-bottom: 4px solid transparent; }
+#menu a:hover { border-color: var(--muted); }
+#menu a[aria-current] { border-color: var(--warn); font-weight: 700; }
+@media (max-width: 900px) { #menu { padding: 6px 8px; } #menu b { flex-basis: 100%; padding-left: 10px; } #menu a { padding: 0 10px; } }

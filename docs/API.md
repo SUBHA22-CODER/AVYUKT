@@ -25,6 +25,9 @@ Exact request payloads are defined in [`backend/avyukt_backend/schemas.py`](../b
 | `GET /api/v1/events/{event_id}` | Bearer admin token | One event with its history |
 | `PATCH /api/v1/events/{event_id}/status` | Bearer admin token | Close an event: `{"state": "CLEARED"}` or `"RETRACTED"` |
 | `GET /api/v1/replay`, `GET /api/v1/replay/video` | Bearer admin token | Recorded video only: latest results with a picture, and the video itself. `404` if none is replayed |
+| `POST /api/v1/replay/video?camera=&kind=&road_top=`, `GET /api/v1/replay/upload` | Bearer admin token | Play an uploaded video instead (raw body, up to 500 MB), and how far that is. `404` unless `scripts/run_dashboard.py` runs |
+| `GET /api/v1/replay/demos`, `POST /api/v1/replay/demos/{name}` | Bearer admin token | The ready demonstrations on this computer, and starting one |
+| `GET /api/v1/live` | Bearer admin token | Latest picture and results of a live camera started with `--live-view`. `404` if none is connected |
 | `POST /api/v1/nodes/register` | Bearer admin token | `{"node_id": "BIKE-1"}` returns a key, shown once (`201`) |
 | `DELETE /api/v1/nodes/{node_id}/key` | Bearer admin token | Revoke a registered key. The answer says how many of the node's hazards still warn riders (`hazards_live`). Add `?hazards=retract` to withdraw them in the same step, if the node is not to be trusted. Without it they stay until they expire, at most ten minutes |
 | `GET /` | Open | Rider web application |

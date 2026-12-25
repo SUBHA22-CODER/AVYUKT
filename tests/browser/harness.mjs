@@ -142,6 +142,11 @@ export async function startBrowser() {
     };
     page.offline = (offline) => call("Network.emulateNetworkConditions",
       { offline, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
+    /** Chooses files as a person would in the file window. */
+    page.choose = async (selector, ...files) => {
+      const { result } = await call("Runtime.evaluate", { expression: `document.querySelector(${JSON.stringify(selector)})` });
+      await call("DOM.setFileInputFiles", { objectId: result.objectId, files });
+    };
     page.screenshot = async (name, full = true) => {
       const folder = process.env.AVYUKT_SCREENSHOTS;
       if (!folder) return;

@@ -55,3 +55,23 @@ def test_login_is_checked_and_the_password_never_repeated(camera):
 
 def test_a_silent_phone_is_explained():
     assert "does not answer" in phone.problem_with("127.0.0.1", 9, "me", "x")
+
+
+def test_a_phone_standing_still_can_confirm_but_its_place_is_marked_as_made_up():
+    still = phone.camera_program(True, 40, "http://x")
+    assert still["mode"] == "roadside" and still["simulated"] is True
+    assert still["lane_polygon"][0] == [0, 0.4]
+    assert "made-up position" in still["label"]
+
+
+def test_a_phone_on_a_motorcycle_uses_only_real_positions():
+    ride = phone.camera_program(False, 45, "http://x")
+    assert ride["mode"] == "mobile" and "simulated" not in ride and "latitude" not in ride
+    assert ride["location_file"]
+
+
+def test_finds_the_running_dashboard(tmp_path, monkeypatch):
+    monkeypatch.setattr(phone, "PORT", tmp_path / "port.txt")
+    assert phone.dashboard_port() == 8010
+    (tmp_path / "port.txt").write_text("8011")
+    assert phone.dashboard_port() == 8011

@@ -1,7 +1,8 @@
 """Shows a recorded video with what the program made of it, for the replay page.
 
 One file, replaced for every analysed picture, so picture, boxes and numbers always
-belong together. For recorded videos only: a live camera's pictures stay in memory.
+belong together. A live camera's pictures are written only with --live-view, one at a
+time, and the last one is deleted at the end.
 """
 
 import base64
@@ -9,6 +10,7 @@ import json
 import os
 import time
 from collections import Counter, deque
+from datetime import datetime, timezone
 from pathlib import Path
 
 import cv2
@@ -27,9 +29,11 @@ def _object(item, score, decision, reason) -> dict:
 
 
 class ReplayView:
-    def __init__(self, path, node_id, label, video, simulated):
-        self.path = Path(path)
-        self._fixed = {"node_id": node_id, "label": label, "video": video, "simulated": simulated}
+    def __init__(self, path, node_id, label, video, simulated, live=False):
+        self.path, self._live = Path(path), live
+        self._fixed = {"node_id": node_id, "label": label, "input": "live" if live else "recorded",
+                       "video": "live camera" if live else video, "simulated": simulated,
+                       "started_at": datetime.now(timezone.utc).isoformat()}
         self.lane = None  # fixed cameras: the marked lane, in 0-1 image coordinates
         self._process = psutil.Process()
         self._connection, self._pass, self._skipped = None, 0, 0
@@ -41,7 +45,8 @@ class ReplayView:
         self._before = skipped
         self._counts = {name: Counter() for name in (
             "detected", "decisions", "reasons", "visibility", "visibility_reasons", "camera")}
-        self._delays, self._first, self._last = [], None, None
+        self._delays, self._first, self._last = deque(maxlen=3000), None, None
+        self._analysed = 0
         self._events = Counter()
         self._recent = deque(maxlen=10)  # for a page that asks less often than we answer
         self._cpu, self._memory = self._process.cpu_times(), 0.0
@@ -61,6 +66,7 @@ class ReplayView:
         self._skipped, count = skipped, self._counts
         self._first = frame.timestamp if self._first is None else self._first
         self._last = now
+        self._analysed += 1
         self._delays.append((now - frame.timestamp) * 1000)
         self._memory = max(self._memory, self._process.memory_info().rss / 1e6)
         moving = hasattr(pipeline, "sightings")
@@ -119,12 +125,12 @@ class ReplayView:
         passed = max(time.monotonic() - self._started, 1e-3)
         mean, p95 = np.mean(self._delays), np.percentile(self._delays, 95)
         return {
-            "read": self._latest["frame"], "analysed": len(self._delays),
+            "read": self._latest["frame"], "analysed": self._analysed,
             "skipped": self._skipped - self._before,
             **{name: {k: v for k, v in c.items() if v} for name, c in self._counts.items()},
             "events_sent": self._events["sent"], "candidates": self._events["CANDIDATE"],
             "confirmed": self._events["CONFIRMED"], "faults": self._events["fault"],
-            "fps": round(len(self._delays) / max(self._last - self._first, 1.0), 2),
+            "fps": round(self._analysed / max(self._last - self._first, 1.0), 2),
             "delay_ms_mean": round(float(mean), 1), "delay_ms_p95": round(float(p95), 1),
             "cpu_percent": round(100 * used / passed), "memory_mb_max": round(self._memory, 1)}
 
@@ -139,7 +145,18 @@ class ReplayView:
         return True
 
     def close(self) -> None:
+        if self._live:
+            return self._delete()
         for _ in range(20):
             if not self._latest or self._write(finished=True):
                 return
             time.sleep(0.05)
+
+    def _delete(self) -> None:
+        for file in (self.path, self.path.with_suffix(".new")):
+            for _ in range(20):
+                try:
+                    file.unlink(missing_ok=True)
+                    break
+                except PermissionError:  # Windows: it is just being read
+                    time.sleep(0.05)

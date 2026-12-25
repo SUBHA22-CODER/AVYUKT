@@ -61,3 +61,33 @@ $env:AVYUKT_CAMERA_URL = "http://<user>:<password>@<phone address>:8080/video"
 5. Ctrl+C stops the board's program and the backend. The sensor app keeps running. At 70 °C the board's program stops by itself.
 
 **Showing a hazard safely:** play road footage on a screen in front of the phone. This proves the chain, not the accuracy. A stopped vehicle also needs a speed from the GPS, so it cannot be shown at a desk. Fog can. Do not stage a hazard on a public road.
+
+## The admin website
+
+Double-click `START_AVYUKT.bat`. The admin page opens by itself; paste the token with Ctrl+V. Close the window to stop. The first start takes about a minute longer.
+
+| Page | For |
+|---|---|
+| `/admin` | Start a ready demonstration or upload a video |
+| `/admin/live` | The phone's live picture with boxes |
+| `/replay` | What the rider sees. On the phone it follows the video on the admin page |
+| `/console` | Operations: cameras, hazards, faults |
+
+**Ready demonstrations**
+
+| | Expected |
+|---|---|
+| Simulated motorcycle ride | Drawn road. Warning after about 10 s. Drawn trees are sometimes taken for people |
+| Real stopped car | Warning after 15 s |
+| Real passing traffic | No warning |
+
+The two real ones appear only if their videos are in `clips/public-footage/`. Sources and licences: [report](../testing/vision_board/REAL_ROAD_VIDEO_END_TO_END_REPORT.md).
+
+**Your own video**
+
+- Only a camera that stood still can confirm a hazard: a vehicle must stand in the marked area for 15 s. The video should be at least 30 s long.
+- A video from a moving motorcycle shows detections only, because it has no speed.
+- Up to 500 MB. The video stays on the laptop and is deleted at the next upload, demonstration or start.
+- If the browser cannot play the format, the analysed pictures are shown, about 5 a second.
+
+Position and rider are made up, and the pages say so.

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { LAG_S, Outcomes, judge, nearest, reasonText, riderPosition, steer, videoTarget } from "../avyukt_backend/static/replay-logic.js";
+import { LAG_S, Outcomes, describe, eventName, judge, nearest, reasonText, riderPosition, steer, videoTarget } from "../avyukt_backend/static/replay-logic.js";
 
 const EVENT = { event_id: "a", event_type: "stationary_obstruction", state: "CONFIRMED", confidence: 0.7,
   latitude: 22.5, longitude: 88.3, road_direction_deg: 180, affects_all_directions: false,
@@ -70,4 +70,14 @@ test("a rider who was not warned is not told about every renewal", () => {
   const log = new Outcomes();
   assert.deepEqual(log.next([EVENT], { past: [] }).map((l) => l.result), ["REJECTED"]);
   assert.deepEqual(log.next([{ ...EVENT, observed_at: "2026-01-01T10:00:15Z" }], { past: [] }), []);
+});
+
+test("objects and events are described in plain words", () => {
+  const said = (decision, reason) => describe({ label: "car", decision, reason });
+  assert.equal(said("CONFIRMED_OBSTRUCTION", "stopped 16 s"), "Car, standing still for 16 s: hazard confirmed");
+  assert.equal(said("STATIONARY_CANDIDATE", "STATIONARY"), "Car, standing still: being checked");
+  assert.equal(said("NOT_STOPPED_IN_LANE", "NONE"), "Car: not standing in the road area");
+  assert.equal(said("UNCERTAIN", "NO_SPEED"), "Car: not sure (speed not known)");
+  assert.equal(eventName({ event_type: "stationary_obstruction", object_label: "car" }), "Stopped car");
+  assert.equal(eventName({ event_type: "visibility_degradation", visibility_class: "SEVERE" }), "Poor visibility (severe)");
 });

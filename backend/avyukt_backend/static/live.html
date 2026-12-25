@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AVYUKT Live camera</title>
+  <link rel="icon" href="/static/icon.svg">
+  <link rel="stylesheet" href="/static/base.css">
+  <link rel="stylesheet" href="/static/console.css">
+  <link rel="stylesheet" href="/static/replay.css">
+  <script type="module" src="/static/replay.js"></script>
+</head>
+<body data-page="live">
+  <nav id="menu" aria-label="Pages">
+    <b>AVYUKT</b>
+    <a href="/admin">Video demo</a>
+    <a href="/admin/live" aria-current="page">Live camera</a>
+    <a href="/replay">Rider view</a>
+    <a href="/console">Operations</a>
+  </nav>
+  <p id="banner">LIVE PHONE CAMERA. THE RIDER IS SIMULATED, NOT REAL GPS.</p>
+  <main>
+    <header><h1>Live camera</h1><p id="feed" role="status"></p></header>
+    <p id="intro">Your phone films, this laptop looks for stopped vehicles.</p>
+    <form id="login">
+      <label>Admin token<input id="token" type="password" autocomplete="off" required></label>
+      <button>Open</button>
+      <p class="small">On the laptop, the token is in the file clips/dashboard/dashboard-token.txt.</p>
+      <p id="problem" role="alert"></p>
+    </form>
+    <section id="connect">
+      <h2>Connect your phone</h2>
+      <ol>
+        <li>Open <b>IP Webcam</b> on the phone, set a user name and password, and tap <b>Start server</b>.</li>
+        <li>Rest the phone so that it stands still and sees the road.</li>
+        <li>On the laptop, open PowerShell in the project folder and run <code>.venv\Scripts\python scripts/connect_phone.py --still</code></li>
+      </ol>
+      <p>The picture appears here by itself.</p>
+    </section>
+    <div id="content" hidden>
+      <ol id="steps" aria-label="What each part is doing now"><li data-step="camera"><b>Camera</b><span></span></li><li data-step="detect"><b>Finds objects</b><span></span></li><li data-step="decide"><b>Decides</b><span></span></li><li data-step="server"><b>Server</b><span></span></li><li data-step="rider"><b>Rider</b><span></span></li></ol>
+      <section id="video">
+        <canvas id="picture" role="img" aria-label="Road picture with the detected objects"></canvas>
+        <p id="caption"></p>
+        <ul id="legend"><li data-colour="red">Confirmed hazard</li><li data-colour="yellow">Standing still, being checked</li><li data-colour="green">No hazard</li><li data-colour="white">Not sure</li><li data-colour="blue">Road area</li></ul>
+        <p id="source" class="small"></p>
+      </section>
+      <div id="now">
+        <section id="warning" data-screen="waiting">
+          <p class="for">What the rider sees</p>
+          <div role="status"><h2 id="headline"></h2></div>
+          <p id="detail"></p>
+          <label>Try another rider<select id="rider"></select></label>
+        </section>
+        <h2>Found in this picture</h2>
+        <ul id="objects"></ul>
+      </div>
+      <div id="side">
+        <h2>Hazards from this camera</h2>
+        <div id="events" class="events"></div>
+        <h2>Who was warned, and why</h2>
+        <ol id="log"></ol>
+        <p id="none">No event, so there was nothing to warn about or to reject.</p>
+        <details>
+          <summary>Technical numbers</summary>
+          <dl id="state"></dl>
+          <dl id="totals"></dl>
+        </details>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

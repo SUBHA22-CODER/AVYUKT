@@ -1,3 +1,4 @@
+import path from "node:path";
 // The real pages in a real browser. Run with: python scripts/run_browser_tests.py
 // Positions, hazards and nodes are made up. Speech, vibration and GPS are stand-ins.
 import assert from "node:assert/strict";
@@ -549,7 +550,7 @@ describe("replay page", { concurrency: false }, () => {
       await page.until('/No hazards reported/.test(document.querySelector("#headline").innerText)');
       assert.match(await page.text("#banner"), /REPLAY, NOT A LIVE CAMERA[\s\S]*SIMULATED/);
       assert.match(await page.text("#caption"), /Pass 1, 1\.0 s into the video, analysed picture 31/);
-      assert.match(await page.text("#objects"), /car, score 0\.80: uncertain \(speed not known\)/);
+      assert.match(await page.text("#objects"), /Car: not sure \(speed not known\)/);
       assert.match(await page.text("#detail"), /no position/);
       assert.match(await page.text("#none"), /nothing to warn about/);
       assert.equal(await page.run('document.querySelector("#picture").width'), 478);
@@ -566,7 +567,7 @@ describe("replay page", { concurrency: false }, () => {
   test("warned, updated, refused and expired are told apart", async () => {
     const proxy = await startProxy(BASE);
     let live = [hazard], known = [near];
-    proxy.faults["/api/v1/replay"] = replay({ simulated: true });
+    proxy.faults["/api/v1/replay"] = replay({ simulated: true, width: 1280, height: 720 });
     proxy.faults["/api/v1/events"] = (query) => ({ events: query.get("status") === "active" ? live : [] });
     proxy.faults[NEARBY] = () => ({ server_time: NOW(), coverage: "ACTIVE", events: known });
     const page = await browser.open(`${proxy.url}/replay`, { width: 1366, height: 768 });
@@ -576,6 +577,8 @@ describe("replay page", { concurrency: false }, () => {
       await log("ALERT");
       assert.equal(await page.run('document.querySelector("#warning").dataset.screen'), "alert");
       assert.match(await page.text("#headline"), /stationary obstruction ahead/);
+      await page.until('document.querySelector("#events tbody tr")', "the event");
+      assert.ok(await page.run('document.querySelector("#events table").getBoundingClientRect().right <= document.querySelector("main").getBoundingClientRect().right'), "table fits beside a wide video");
       live = [{ ...hazard, observed_at: new Date(Date.now() + 1000).toISOString() }];
       await log("UPDATED");
       known = [{ ...near, alert: false, validation_state: "CANDIDATE" }];
@@ -585,6 +588,52 @@ describe("replay page", { concurrency: false }, () => {
       await log("EXPIRED");
       proxy.faults["*"] = proxy.faults["/api/v1/replay"] = "down";
       await page.until('/Reconnecting/.test(document.querySelector("#feed").innerText)', "connection lost", 8);
+      assert.deepEqual(page.errors, []);
+    } finally { await page.close(); proxy.close(); }
+  });
+
+  test("live page: says how to connect, shows the camera, and hides it when it is gone", async () => {
+    const proxy = await startProxy(BASE);
+    proxy.faults["/api/v1/events"] = () => ({ events: [] });
+    const page = await browser.open(`${proxy.url}/admin/live`, { width: 1366, height: 768 });
+    try {
+      await signIn(page); // no camera is connected yet
+      await page.until('getComputedStyle(document.querySelector("#connect")).display !== "none"', "how to connect");
+      proxy.faults["/api/v1/live"] = replay({ input: "live", video: "live camera", video_time_s: null, started_at: NOW() });
+      await page.until('/^Live, /.test(document.querySelector("#caption").innerText)', "the live picture", 8);
+      assert.equal(await page.run('document.querySelector("#picture").width'), 478);
+      assert.match(await page.text("#banner"), /LIVE PHONE CAMERA/);
+      assert.deepEqual(await page.run(ACCESSIBLE), []);
+      delete proxy.faults["/api/v1/live"];
+      await page.until('document.querySelector("#content").hidden', "no old picture", 8);
+      assert.deepEqual(page.errors, []);
+    } finally { await page.close(); proxy.close(); }
+  });
+
+  test("admin page: upload form, refusals, and the switch to another video", async () => {
+    const proxy = await startProxy(BASE);
+    proxy.faults["/api/v1/events"] = () => ({ events: [] });
+    const page = await browser.open(`${proxy.url}/admin`, { width: 1366, height: 768 });
+    const state = (text) => page.until(`/${text}/.test(document.querySelector("#uploadState").innerText)`, text, 8);
+    try {
+      assert.equal(await page.run('getComputedStyle(document.querySelector("#choose")).display'), "none", "only after signing in");
+      await signIn(page); // no video is playing yet
+      await page.until('getComputedStyle(document.querySelector("#choose")).display !== "none"', "the form");
+      await page.run('document.querySelector("#own").open = true');
+      assert.deepEqual(await page.run(ACCESSIBLE), []);
+      const send = () => page.run('document.querySelector("#send").click()');
+      await page.choose("#file", path.resolve("README.md"));
+      await send();
+      await state("Please choose a video");
+      await page.run('{const c=document.querySelector("#camera");c.value="motorcycle";c.dispatchEvent(new Event("change"))}');
+      assert.match(await page.text("#hint"), /no hazard can be confirmed/);
+      assert.equal(await page.run('getComputedStyle(document.querySelector("#road")).display'), "none");
+      proxy.faults["/api/v1/replay"] = replay({ started_at: "2026-01-01T00:00:00Z" });
+      await page.until('/Pass 1/.test(document.querySelector("#caption").innerText)', "the first video", 8);
+      proxy.faults["/api/v1/replay"] = replay({ started_at: "2026-01-01T00:01:00Z", video: "second.mp4" });
+      await page.until('/second/.test(document.querySelector("#source").innerText)', "the second video", 8);
+      await page.resize(390, 844);
+      assert.ok(await page.run("document.documentElement.scrollWidth <= innerWidth"), "fits a phone");
       assert.deepEqual(page.errors, []);
     } finally { await page.close(); proxy.close(); }
   });

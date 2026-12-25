@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AVYUKT Video demo</title>
+  <link rel="icon" href="/static/icon.svg">
+  <link rel="stylesheet" href="/static/base.css">
+  <link rel="stylesheet" href="/static/console.css">
+  <link rel="stylesheet" href="/static/replay.css">
+  <script type="module" src="/static/replay.js"></script>
+  <script type="module" src="/static/admin.js"></script>
+</head>
+<body data-page="admin">
+  <nav id="menu" aria-label="Pages">
+    <b>AVYUKT</b>
+    <a href="/admin" aria-current="page">Video demo</a>
+    <a href="/admin/live">Live camera</a>
+    <a href="/replay">Rider view</a>
+    <a href="/console">Operations</a>
+  </nav>
+  <p id="banner">RECORDED FOOTAGE / REPLAY, NOT A LIVE CAMERA. THE RIDER IS SIMULATED, NOT REAL GPS.</p>
+  <main>
+    <header><h1>Video demo</h1><p id="feed" role="status"></p></header>
+    <p id="intro">Start a ready demonstration, or upload your own road video. AVYUKT analyses it while it plays.</p>
+    <form id="login">
+      <label>Admin token<input id="token" type="password" autocomplete="off" required></label>
+      <button>Open</button>
+      <p class="small">On the laptop, the token is in the file clips/dashboard/dashboard-token.txt.</p>
+      <p id="problem" role="alert"></p>
+    </form>
+    <section id="choose">
+      <h2>Ready demonstrations</h2>
+      <div id="demos"></div>
+      <details id="own">
+        <summary>Upload your own video</summary>
+        <form id="upload">
+          <label>Road video<input id="file" type="file" accept="video/*,.mkv" required></label>
+          <label>How it was filmed<select id="camera">
+            <option value="fixed">Phone or camera standing still</option>
+            <option value="motorcycle">Moving, on a motorcycle</option>
+          </select></label>
+          <label id="road"><span>Road begins at <span id="shownTop">45</span> % from the top</span><input id="roadTop" type="range" min="0" max="90" step="5" value="45"></label>
+          <button id="send">Upload and analyse</button>
+          <p id="hint" class="small"></p>
+        </form>
+      </details>
+      <progress id="progress" max="1" value="0" aria-label="Upload" hidden></progress>
+      <p id="uploadState" role="status"></p>
+    </section>
+    <div id="content" hidden>
+      <ol id="steps" aria-label="What each part is doing now"><li data-step="camera"><b>Camera</b><span></span></li><li data-step="detect"><b>Finds objects</b><span></span></li><li data-step="decide"><b>Decides</b><span></span></li><li data-step="server"><b>Server</b><span></span></li><li data-step="rider"><b>Rider</b><span></span></li></ol>
+      <section id="video">
+        <canvas id="picture" role="img" aria-label="Road picture with the detected objects"></canvas>
+        <p id="caption"></p>
+        <ul id="legend"><li data-colour="red">Confirmed hazard</li><li data-colour="yellow">Standing still, being checked</li><li data-colour="green">No hazard</li><li data-colour="white">Not sure</li><li data-colour="blue">Road area</li></ul>
+        <p id="source" class="small"></p>
+      </section>
+      <div id="now">
+        <section id="warning" data-screen="waiting">
+          <p class="for">What the rider sees</p>
+          <div role="status"><h2 id="headline"></h2></div>
+          <p id="detail"></p>
+          <label>Try another rider<select id="rider"></select></label>
+        </section>
+        <h2>Found in this picture</h2>
+        <ul id="objects"></ul>
+      </div>
+      <div id="side">
+        <h2>Hazards from this video</h2>
+        <div id="events" class="events"></div>
+        <h2>Who was warned, and why</h2>
+        <ol id="log"></ol>
+        <p id="none">No event, so there was nothing to warn about or to reject.</p>
+        <details>
+          <summary>Technical numbers</summary>
+          <dl id="state"></dl>
+          <dl id="totals"></dl>
+        </details>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

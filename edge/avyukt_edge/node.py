@@ -250,7 +250,8 @@ class Pipeline:
 
 
 class Node:
-    def __init__(self, config: NodeConfig, source, transport, location=None, view=None):
+    def __init__(self, config: NodeConfig, source, transport, location=None, view=None,
+                 live_view=False):
         """location replaces the settings' location_file, for recorded rides. view: the
         file for the replay page."""
         self._cfg = config
@@ -269,7 +270,8 @@ class Node:
         self._publisher = Publisher(
             transport, self.heartbeat, queue=EventQueue(config.queue_file))
         self._view = ReplayView(
-            view, config.node_id, config.label, str(source), config.simulated) if view else None
+            view, config.node_id, config.label, str(source), config.simulated,
+            live=live_view) if view else None
         if self._view:
             self._view.lane = config.lane_polygon
         self._health = HealthReporter({
@@ -396,6 +398,7 @@ def main(argv=None) -> int:
     parser.add_argument("--location", help="recorded fixes that belong to --file (mobile only)")
     parser.add_argument("--loop", action="store_true", help="repeat --file until stopped")
     parser.add_argument("--view", help="file for the replay page, with --file")
+    parser.add_argument("--live-view", help="file for the live page: the camera's latest picture")
     args = parser.parse_args(argv)
     key, url = os.environ.get("AVYUKT_NODE_KEY"), os.environ.get("AVYUKT_CAMERA_URL")
     logs.configure([key, url])
@@ -413,8 +416,11 @@ def main(argv=None) -> int:
             raise ValueError("--location needs --file and a mobile node")
         if args.view and not args.file:
             raise ValueError("--view needs --file")
+        if args.live_view and args.file:
+            raise ValueError("--live-view is for a live camera, not for --file")
         location = RecordedLocation(args.location) if args.location else None
-        node = Node(config, source, HttpTransport(config.backend_url, key), location, args.view)
+        node = Node(config, source, HttpTransport(config.backend_url, key), location,
+                    args.view or args.live_view, live_view=bool(args.live_view))
     except (OSError, ValueError, TypeError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 2

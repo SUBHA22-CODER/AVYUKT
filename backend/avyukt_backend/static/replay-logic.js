@@ -94,3 +94,21 @@ const REASONS = {
   NOT_STOPPED_IN_LANE: "not judged as stopped in the lane", NONE: "no reason given",
 };
 export const reasonText = (code) => REASONS[code] ?? String(code).toLowerCase().replaceAll("_", " ");
+
+const capital = (text) => text.charAt(0).toUpperCase() + text.slice(1);
+
+/** One detected object, in words for everybody. */
+export function describe({ label, decision, reason }) {
+  const name = capital(label), seconds = /^stopped (\d+) s$/.exec(reason)?.[1];
+  const still = seconds ? `standing still for ${seconds} s` : "standing still";
+  if (decision === "CONFIRMED_OBSTRUCTION") return `${name}, ${still}: hazard confirmed`;
+  if (decision === "STATIONARY_CANDIDATE") return `${name}, ${still}: being checked`;
+  if (decision === "MOVING") return `${name}, moving: no hazard`;
+  if (decision === "STATIONARY_BESIDE_PATH") return `${name}, standing beside the path: no hazard`;
+  if (decision === "NOT_STOPPED_IN_LANE") return `${name}: not standing in the road area`;
+  return `${name}: not sure${reason && reason !== "NONE" ? ` (${reasonText(reason)})` : ""}`;
+}
+
+export const eventName = ({ event_type: type, object_label: label, visibility_class: seen }) => (
+  type === "stationary_obstruction" ? `Stopped ${label ?? "object"}`
+    : type === "visibility_degradation" ? `Poor visibility${seen ? ` (${seen.toLowerCase()})` : ""}` : capital(reasonText(type)));

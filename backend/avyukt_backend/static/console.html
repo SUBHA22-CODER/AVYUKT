@@ -12,8 +12,15 @@
   <script type="module" src="/static/console.js"></script>
 </head>
 <body>
+  <nav id="menu" aria-label="Pages">
+    <b>AVYUKT</b>
+    <a href="/admin">Video demo</a>
+    <a href="/admin/live">Live camera</a>
+    <a href="/replay">Rider view</a>
+    <a href="/console" aria-current="page">Operations</a>
+  </nav>
   <main>
-    <header><h1>AVYUKT operations</h1><a href="/replay">Road video and simulated rider</a><p id="feed" role="status"></p></header>
+    <header><h1>AVYUKT operations</h1><p id="feed" role="status"></p></header>
     <form id="login">
       <label>Admin token<input id="token" type="password" autocomplete="off" required></label>
       <button>Open console</button>

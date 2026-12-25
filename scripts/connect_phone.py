@@ -1,11 +1,13 @@
 """Connect a real phone camera to the running dashboard. Processed on this computer.
 
-    python scripts/connect_phone.py
+    python scripts/connect_phone.py --still    # the phone stands still beside the road
+    python scripts/connect_phone.py            # the phone is mounted on a motorcycle
 
 First start scripts/run_dashboard.py. Run this in your own PowerShell window: it asks for
 the address that the app IP Webcam shows, the user name and the password. The password is
 not displayed, not saved and never leaves this computer except to the phone. The stream is
-checked first. Then the camera program runs until Ctrl+C, and phone positions are accepted.
+checked first. Then the camera program runs until Ctrl+C. The page /admin/live shows the
+picture; the last one is deleted at the end. Without --still, phone positions are accepted.
 """
 
 import argparse
@@ -18,7 +20,7 @@ import urllib.error
 import urllib.request
 from urllib.parse import quote
 
-from run_dashboard import KEYS, MODEL, WORK
+from run_dashboard import KEYS, LIVE_VIEW, MODEL, PORT, WORK, upload_settings
 from run_demo import call, python
 
 ANSWERS = {401: "The phone refused the user name or password.",
@@ -57,9 +59,28 @@ def problem_with(host, port, user, password) -> str | None:
                 "Is 'Start server' running in the app?")
 
 
+def dashboard_port() -> int:
+    """Where run_dashboard.py was last started."""
+    return int(PORT.read_text()) if PORT.is_file() else 8010
+
+
+def camera_program(still, road_top, base) -> dict:
+    """Standing still it needs no speed, but its place is made up and marked as such."""
+    settings = {"node_id": "PHONE-01", "camera_id": "phone-1", "sample_fps": 5,
+                "backend_url": base, "model": str(MODEL)}
+    if still:
+        return settings | upload_settings({"camera": "fixed", "road_top": road_top}) | {
+            "label": "Live phone camera, standing still (made-up position)"}
+    return settings | {"mode": "mobile", "label": "Phone camera", "camera_measured": False,
+                       "location_file": str(WORK / "phone-location.json")}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--dashboard-port", type=int, default=8010)
+    parser.add_argument("--dashboard-port", type=int, default=dashboard_port())
+    parser.add_argument("--still", action="store_true", help="the phone stands still")
+    parser.add_argument("--road-top", type=int, default=45, choices=range(0, 91), metavar="0-90",
+                        help="with --still: where the road begins, in %% from the top")
     parser.add_argument("--phone-port", type=int, default=8070, help="for the phone's positions")
     parser.add_argument("--check-only", action="store_true", help="30 s stream check, then stop")
     args = parser.parse_args()
@@ -91,10 +112,7 @@ def run(args, base, url):
     keys, location = json.loads(KEYS.read_text()), WORK / "phone-location.json"
     location.unlink(missing_ok=True)
     settings = WORK / "PHONE-01.json"
-    settings.write_text(json.dumps({
-        "node_id": "PHONE-01", "mode": "mobile", "camera_id": "phone-1", "sample_fps": 5,
-        "label": "Phone camera", "backend_url": base, "model": str(MODEL),
-        "camera_measured": False, "location_file": str(location)}))
+    settings.write_text(json.dumps(camera_program(args.still, args.road_top, base)))
     token_file = WORK / "phone-token.txt"
     if not token_file.is_file():
         import secrets
@@ -102,14 +120,18 @@ def run(args, base, url):
     token = token_file.read_text().strip()
     processes = []
     try:
-        processes.append(python(
-            "-m", "avyukt_edge.receive_location", "--output", str(location), "--host", "0.0.0.0",
-            "--port", str(args.phone_port), cwd="edge", AVYUKT_PHONE_TOKEN=token))
-        processes.append(python("-m", "avyukt_edge.node", "--config", str(settings), cwd="edge",
+        if not args.still:
+            processes.append(python(
+                "-m", "avyukt_edge.receive_location", "--output", str(location),
+                "--host", "0.0.0.0", "--port", str(args.phone_port), cwd="edge",
+                AVYUKT_PHONE_TOKEN=token))
+        processes.append(python("-m", "avyukt_edge.node", "--config", str(settings),
+                                "--live-view", str(LIVE_VIEW), cwd="edge",
                                 AVYUKT_NODE_KEY=keys["PHONE-01"], AVYUKT_CAMERA_URL=url))
-        print(f"Connected. Dashboard: {base}/console, group LIVE. Processed on this computer.\n"
-              f"Positions: port {args.phone_port}, token in {token_file}\nCtrl+C disconnects.",
-              flush=True)
+        print(f"Connected. Live picture: {base}/admin/live. Processed on this computer.")
+        if not args.still:
+            print(f"Positions: port {args.phone_port}, token in {token_file}")
+        print("Ctrl+C disconnects.", flush=True)
         while all(p.poll() is None for p in processes):
             time.sleep(0.5)
         print("a program stopped by itself", file=sys.stderr)
@@ -122,6 +144,8 @@ def run(args, base, url):
                 process.terminate()
         for process in processes:
             process.wait(timeout=10)
+        LIVE_VIEW.unlink(missing_ok=True)
+        LIVE_VIEW.with_suffix(".new").unlink(missing_ok=True)
         location.unlink(missing_ok=True)
 
 

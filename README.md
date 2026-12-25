@@ -6,13 +6,13 @@
 
 **A cooperative road-hazard detection and early-warning software prototype.**
 
-![Status: Working Software MVP](https://img.shields.io/badge/status-software%20MVP%20(synthetic%20demo%20only)-amber?style=for-the-badge)
-![Backend: FastAPI + SQLite](https://img.shields.io/badge/backend-FastAPI%20%2B%20SQLite-009688?style=for-the-badge)
+![Status: Working Software MVP](https://img.shields.io/badge/status-working%20prototype-ffc20e?style=for-the-badge)
+![Backend: FastAPI + SQLite](https://img.shields.io/badge/backend-FastAPI%20%2B%20SQLite%20or%20PostgreSQL-009688?style=for-the-badge)
 ![Edge: Python + OpenCV](https://img.shields.io/badge/edge-Python%20%2B%20OpenCV%20(YOLOX--nano)-5C3EE8?style=for-the-badge)
-![Target Board: Arduino UNO Q](https://img.shields.io/badge/target%20board-Arduino%20UNO%20Q%20(untested)-008184?style=for-the-badge&logo=arduino&logoColor=white)
+![Target Board: Arduino UNO Q](https://img.shields.io/badge/target%20board-Arduino%20UNO%20Q%20(partly%20tested)-008184?style=for-the-badge&logo=arduino&logoColor=white)
 ![License: TBD](https://img.shields.io/badge/license-TBD%20(no%20LICENSE%20file)-lightgrey?style=for-the-badge)
 
-> **Validation Status:** This repository contains a **working end-to-end software prototype** tested with automated unit/integration tests and a synthetic/drawn demo clip. It has **not** yet been validated with a live phone camera stream, on physical Arduino UNO Q hardware, with a BMP280 sensor, on real road footage, or on a rider's phone over HTTPS.
+> **Validation Status:** A working prototype, tested on a laptop. With recorded real footage from a **fixed camera**, one stopped car became a confirmed hazard and the right simulated rider was warned. A second video with passing traffic gave no false warning. The BMP280 and BH1750 sensors were read on a real Arduino UNO Q. **Not shown yet:** a real phone camera, a confirmed hazard from real motorcycle footage, a warning to a real rider, or detection accuracy. Details: [validation report](testing/vision_board/END_TO_END_VALIDATION_REPORT.md).
 >
 > **Safety Disclaimer:** *No AVYUKT alert never means the road is clear.* AVYUKT is an advisory demonstrator and must not be relied on for safety.
 
@@ -288,7 +288,11 @@ curl.exe -L -o models/yolox_nano.onnx https://github.com/Megvii-BaseDetection/YO
 curl.exe -L -o samples/dog.jpg https://raw.githubusercontent.com/Megvii-BaseDetection/YOLOX/main/assets/dog.jpg
 ```
 
-### Quick end-to-end demo (no camera needed)
+### See it in the browser (no camera needed)
+
+Double-click **`START_AVYUKT.bat`**. The admin page opens; paste the token with Ctrl+V and choose a demonstration, or upload your own road video. More in the [demo guide](docs/DEMO_GUIDE.md#the-admin-website).
+
+### Automatic end-to-end check
 
 Run the automated ~2-minute demo check (generates `clips/demo.avi` and `clips/clear.avi` if missing, calibrates, starts backend and edge node as separate processes, checks rider alerts, prints pass/fail):
 
@@ -385,6 +389,7 @@ Open `http://127.0.0.1:8000/` in a browser. With `run_demo.py --serve` the port 
 ## 14. How to Access the Operations Console
 
 Open `http://127.0.0.1:8000/console` and enter the admin token:
+- With `START_AVYUKT.bat` the port is 8011 and the token is in `clips\dashboard\dashboard-token.txt`.
 - When using `scripts\run_demo.py --serve`, read the ephemeral token from the file path printed in stdout (`clips\demo-run\admin-token.txt`).
 - When running the backend directly, enter your `AVYUKT_ADMIN_TOKEN`.
 
@@ -510,7 +515,7 @@ curl http://127.0.0.1:8000/api/v1/nodes \
 
 | Phase / Component | Status |
 | :--- | :--- |
-| Camera reader, bounded queue, health checks, URL redaction | Implemented; tested on synthetic/drawn clips; live phone stream **untested** |
+| Camera reader, bounded queue, health checks, URL redaction | Implemented; tested on drawn and real recorded video and with a pretend phone; real phone **untested** |
 | Visibility analyser & reference calibration | Implemented; **accuracy unmeasured** on real fog/weather |
 | YOLOX-nano obstruction detection & stationary tracking | Implemented; **accuracy unmeasured** on real road footage |
 | Event ledger, offline retry queue & heartbeat publisher | Implemented; unit-tested with fakes |
@@ -518,25 +523,26 @@ curl http://127.0.0.1:8000/api/v1/nodes \
 | SQLite and PostgreSQL/PostGIS storage | Implemented; tested on a laptop only |
 | Direction-aware matching (straight-line, no road map) | Implemented; unit-tested |
 | Rider web app (`/`) & speech alerts | Implemented; tested in a desktop browser with a simulated ride; real phone GPS, voice and vibration **untested** |
+| Admin website (`/admin`): demonstrations, upload, live camera | Implemented; tested in a desktop browser, live camera with a pretend phone only |
 | Operations console (`/console`) | Implemented; tested in a desktop browser |
 | Delivery through network, backend, database and GPS failures | Implemented; tested on a laptop with made-up input |
 | End-to-end demo script (`scripts/run_demo.py`) | Implemented; laptop run logged 2026-12-22 (drawn clip) |
-| Arduino UNO Q deployment | **Not done.** LED and Bridge test passed on the board; the edge program has not run there |
-| BMP280 and BH1750 readings | Sketch, Bridge writer and reader implemented & unit-tested; **not tested on hardware** |
+| Arduino UNO Q deployment | **Partly.** Short detection runs with recorded video; longer runs wait for a verified power supply |
+| BMP280 and BH1750 readings | Read on the board, 107 readings each without an error; not connected to the dashboard yet |
 | HTTPS deployment & reverse proxy | **Not implemented** |
 
 ---
 
 ## 19. Hardware Integration Requirements
 
-The target roadside hardware platform is the **Arduino UNO Q (`ABX00162`)** paired with a USB UVC camera (via powered USB-C hub) or MIPI-CSI camera (via `JMEDIA` carrier), regulated power (USB-C 5 V / 3 A or fused 7–24 V DC on `VIN`), network backhaul (Wi-Fi 5 or USB 4G/LTE modem), and a weatherproof outdoor enclosure. **No hardware has been wired, enclosed, or bench-tested yet.** See [`docs/HARDWARE.md`](docs/HARDWARE.md) for verified specs, pin-safety warnings, and proposed BOM.
+The target roadside hardware platform is the **Arduino UNO Q (`ABX00162`)** paired with a USB UVC camera (via powered USB-C hub) or MIPI-CSI camera (via `JMEDIA` carrier), regulated power (USB-C 5 V / 3 A or fused 7–24 V DC on `VIN`), network backhaul (Wi-Fi 5 or USB 4G/LTE modem), and a weatherproof outdoor enclosure. **Only the board with both sensors has been bench-tested. Nothing is enclosed or mounted.** See [`docs/HARDWARE.md`](docs/HARDWARE.md) for verified specs, pin-safety warnings, and proposed BOM.
 
 ---
 
 ## 20. UNO Q Compatibility and Limitations
 
 - The edge software uses standard Python 3.11 + `opencv-python-headless` + `numpy` + `psutil` with CPU ONNX inference, making it compatible in principle with Debian Linux on the Qualcomm QRB2210 MPU (2 GB or 4 GB variant).
-- **Performance is unmeasured on the UNO Q.** At 5 sampled frames/s, P95 processing time must remain comfortably below 200 ms. See [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md) for laptop-only measurements.
+- **Only short runs were measured on the UNO Q**, see [the report](testing/vision_board/VISION_ON_BOARD_REPORT.md). At 5 sampled frames/s, P95 processing time must remain comfortably below 200 ms. See [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md) for laptop-only measurements.
 - On the UNO Q, both I²C buses (`Wire` on `D20`/`D21` and `Wire1` on 3.3 V Qwiic) belong to the STM32U585 microcontroller, so Python on Linux cannot access sensors directly without a `Bridge` service.
 
 ---
@@ -544,7 +550,7 @@ The target roadside hardware platform is the **Arduino UNO Q (`ABX00162`)** pair
 ## 21. BMP280 Integration Status
 
 - **Software side (implemented):** `edge/avyukt_edge/sensors.py` (`SensorFile`) safely reads a JSON file referenced by `sensor_file` (`{"sensor_id", "temperature_c", "pressure_hpa", "timestamp"}`), validates staleness (`max_age_s=120`) and datasheet limits (`-40..85 °C`, `300..1100 hPa`), reports `OK`/`STALE`/`IMPLAUSIBLE`/`UNAVAILABLE` in heartbeats, and never blocks or crashes camera processing.
-- **Hardware / firmware side (written, not hardware-tested):** `mcu/avyukt-sensors` reads BMP280 and BH1750 and answers over the Arduino `Bridge`; see [`docs/MCU_INTEGRATION.md`](docs/MCU_INTEGRATION.md).
+- **Hardware / firmware side (read on the board):** `mcu/avyukt-sensors` reads BMP280 and BH1750 and answers over the Arduino `Bridge`; see [`docs/MCU_INTEGRATION.md`](docs/MCU_INTEGRATION.md).
 - **Scope:** BMP280 reports temperature and pressure only — **not humidity or visibility** — and is **never** used to decide a hazard.
 
 ---
@@ -553,8 +559,8 @@ The target roadside hardware platform is the **Arduino UNO Q (`ABX00162`)** pair
 
 - **Secrets:** No real credentials are committed. Node keys and the admin token must be ≥ 16 chars and distinct, validated at startup using constant-time comparison.
 - **Transport:** Backend speaks plain HTTP; **HTTPS via a reverse proxy is required** outside a private test network.
-- **Rate limits & headers:** Sliding-window limits (`120 req/min` per node, `600 req/min` per rider IP — behind a reverse proxy forward client IPs carefully), 16 KB POST body limit, CSP/`nosniff`/`no-referrer`/`no-store`.
-- **Privacy:** Rider positions are sent via `POST` (not URLs), never echoed in validation errors, and never stored. Events expire and are deleted after 7 days. Motorcycle events lose their link to the motorcycle in the database after 24 hours. The edge node does not store video. Camera URLs are redacted in logs.
+- **Rate limits & headers:** Sliding-window limits (`120 req/min` per node, `600 req/min` per rider IP — behind a reverse proxy forward client IPs carefully), 16 KB POST body limit (500 MB for the operator's video upload), CSP/`nosniff`/`no-referrer`/`no-store`.
+- **Privacy:** Rider positions are sent via `POST` (not URLs), never echoed in validation errors, and never stored. Events expire and are deleted after 7 days. Motorcycle events lose their link to the motorcycle in the database after 24 hours. The edge node does not store video. The admin website keeps one uploaded video on the laptop until the next one, and the live picture only while the phone is connected. Camera URLs are redacted in logs.
 
 ---
 
@@ -564,7 +570,7 @@ The target roadside hardware platform is the **Arduino UNO Q (`ABX00162`)** pair
 - **Relative visibility only:** Cannot estimate visibility distance in metres; night scenes, rapid onset fog, rain/dust/haze, and blur can degrade or return `UNKNOWN`.
 - **Limited obstruction classes:** `YOLOX-nano` (COCO) detects people, animals, and vehicles only — **not rocks, fallen trees, potholes, or debris**. Queues (≥ 3 stopped vehicles) are suppressed; 1–2 vehicles at a red light can trigger.
 - **No road map matching:** Straight-line distance and heading cannot distinguish parallel roads, flyovers, or sharp bends.
-- **Motorcycle camera:** tested only on simulated rides (`python scripts/run_mobile_demo.py`). Accuracy on real roads is unknown. See [docs/VISION_EVALUATION.md](docs/VISION_EVALUATION.md).
+- **Motorcycle camera:** hazards were confirmed only on simulated rides. One real ride video gave none. Accuracy on real roads is unknown. See [docs/VISION_EVALUATION.md](docs/VISION_EVALUATION.md).
 - **Browser rider app constraints:** Mobile browsers pause background tabs; screen must stay on.
 - **Security:** open findings are listed in [`docs/PHASE_7_SECURITY_AUDIT.md`](docs/PHASE_7_SECURITY_AUDIT.md). Not ready for the internet.
 - **Full details:** Read [`docs/SAFETY_AND_LIMITATIONS.md`](docs/SAFETY_AND_LIMITATIONS.md).
@@ -576,7 +582,7 @@ The target roadside hardware platform is the **Arduino UNO Q (`ABX00162`)** pair
 1. Connect a real phone IP camera (MJPEG/RTSP) and record clear + hazard footage from the mounted angle.
 2. Deploy and benchmark the edge pipeline on physical Arduino UNO Q hardware (latency, CPU, memory, thermal soak ≥ 30 min).
 3. Build a labelled evaluation dataset (separating tuning and held-out test clips) and report real precision/recall/false-alarm rates.
-4. Verify the BMP280 and BH1750 sketch on the board (optional context).
+4. Show the BMP280 and BH1750 readings on the running dashboard (optional context).
 5. Put the backend behind HTTPS and test the rider web app on a real phone (on foot first).
 6. Evaluate map-matched road geometry, additional hazard classes, and native mobile background alerts.
 

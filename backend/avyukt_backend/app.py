@@ -5,6 +5,7 @@
 
 import hashlib
 import hmac
+import json
 import logging
 import math
 import os
@@ -21,7 +22,8 @@ from pathlib import Path
 from typing import Annotated, Literal
 from urllib.parse import urlsplit
 
-from fastapi import Depends, FastAPI, Path as InPath, Request, Response
+from fastapi import Depends, FastAPI, Path as InPath, Query, Request, Response
+from fastapi.concurrency import run_in_threadpool
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -63,6 +65,10 @@ class Settings:
     # Written by a camera program with --view. Shows people, so for the operator only.
     replay_file: str | None = None
     replay_video: str | None = None  # the recorded video itself, for smooth playing
+    live_file: str | None = None  # the same for a live camera, with --live-view
+    # Where scripts/run_dashboard.py picks up videos from the admin page. None: no uploads.
+    replay_uploads: str | None = None
+    max_upload_bytes: int = 500_000_000
     matching: MatchingConfig = field(default_factory=MatchingConfig)
 
     def __post_init__(self):
@@ -90,7 +96,21 @@ def settings_from_environment() -> Settings:
         database=os.environ.get("AVYUKT_DATABASE", "avyukt.db"),
         replay_file=os.environ.get("AVYUKT_REPLAY_FILE") or None,
         replay_video=os.environ.get("AVYUKT_REPLAY_VIDEO") or None,
+        live_file=os.environ.get("AVYUKT_LIVE_FILE") or None,
+        replay_uploads=os.environ.get("AVYUKT_REPLAY_UPLOADS") or None,
     )
+
+
+def _read_json(path: Path) -> dict | None:
+    """Written by another program, which replaces it while we read."""
+    for _ in range(5):
+        try:
+            return json.loads(path.read_text(encoding="utf-8"))
+        except PermissionError:
+            time.sleep(0.01)
+        except (OSError, ValueError):
+            break
+    return None
 
 
 class ApiError(Exception):
@@ -190,11 +210,12 @@ def create_app(settings: Settings, clock=time.time) -> FastAPI:
                 "place": f"{Path(place.filename).name}:{place.lineno}"})
             response = _error(500, "INTERNAL_ERROR", "the server has a fault")
         response.headers.update(SECURITY_HEADERS)
-        if request.url.path == "/replay":  # it plays a video that it fetched itself
+        if request.url.path in ("/replay", "/admin"):  # they play a video they fetched
             response.headers["Content-Security-Policy"] += "; media-src blob:"
         # The path only: bodies and query values may hold a position.
         # The replay page asks several times a second; that would bury everything else.
-        level = logging.DEBUG if request.url.path == "/api/v1/replay" else logging.INFO
+        often = request.url.path in ("/api/v1/replay", "/api/v1/live")
+        level = logging.DEBUG if often else logging.INFO
         log.log(level, "request", extra={
             "method": request.method, "path": request.url.path,
             "status": response.status_code,
@@ -208,7 +229,8 @@ def create_app(settings: Settings, clock=time.time) -> FastAPI:
             # With a chunked body the stated length means nothing.
             if not length.isdigit() or "transfer-encoding" in request.headers:
                 return _error(411, "LENGTH_REQUIRED", "Content-Length is required")
-            if int(length) > settings.max_body_bytes:
+            upload = settings.replay_uploads and request.url.path == "/api/v1/replay/video"
+            if int(length) > (settings.max_upload_bytes if upload else settings.max_body_bytes):
                 return _error(413, "PAYLOAD_TOO_LARGE", "request body is too large")
         return await call_next(request)
 
@@ -426,26 +448,100 @@ def create_app(settings: Settings, clock=time.time) -> FastAPI:
     @app.get("/api/v1/replay", dependencies=[Depends(admin_auth)])
     def replay():
         """The latest picture of a recorded video and what the camera program made of it."""
+        return latest_view(settings.replay_file) or _error(
+            404, "NO_REPLAY", "no recorded video is being replayed")
+
+    @app.get("/api/v1/live", dependencies=[Depends(admin_auth)])
+    def live_view():
+        """The same for a live camera."""
+        return latest_view(settings.live_file) or _error(
+            404, "NO_LIVE_CAMERA", "no live camera is connected")
+
+    def latest_view(file) -> Response | None:
         content = None
-        for _ in range(5 if settings.replay_file else 0):
+        for _ in range(5 if file else 0):
             try:
-                changed = os.path.getmtime(settings.replay_file)
-                content = Path(settings.replay_file).read_bytes()
+                changed = os.path.getmtime(file)
+                content = Path(file).read_bytes()
                 break
             except PermissionError:  # Windows: it is just being replaced
                 time.sleep(0.01)
             except OSError:
                 break
         if content is None:
-            raise ApiError(404, "NO_REPLAY", "no recorded video is being replayed")
+            return None
         age = max(0.0, time.time() - changed)
         return Response(content, media_type="application/json", headers={"X-Age-S": f"{age:.1f}"})
 
     @app.get("/api/v1/replay/video", dependencies=[Depends(admin_auth)])
     def replay_video():
-        if not settings.replay_video or not Path(settings.replay_video).is_file():
+        video = settings.replay_video
+        if settings.replay_uploads:
+            uploaded = _read_json(Path(settings.replay_uploads) / "current.json")
+            if uploaded:
+                video = Path(settings.replay_uploads) / uploaded["file"]
+        if not video or not Path(video).is_file():
             raise ApiError(404, "NO_REPLAY", "no recorded video is being replayed")
-        return FileResponse(settings.replay_video)
+        return FileResponse(video)
+
+    @app.post("/api/v1/replay/video", status_code=202, dependencies=[Depends(admin_auth)])
+    async def upload_video(
+        request: Request, camera: Literal["fixed", "motorcycle"],
+        kind: Literal["mp4", "mov", "m4v", "webm", "mkv", "avi", "3gp"],
+        road_top: Annotated[int, Query(ge=0, le=90)] = 45,
+    ):
+        """Keep the video on this computer and ask the dashboard program to play it.
+        road_top: fixed cameras only, where the road begins, in % from the top."""
+        if not settings.replay_uploads:
+            raise ApiError(404, "UPLOADS_OFF", "videos cannot be uploaded to this server")
+        folder, name = Path(settings.replay_uploads), secrets.token_hex(8)
+        part, size = folder / f"{name}.part", 0
+        try:
+            with part.open("wb") as file:
+                async for chunk in request.stream():
+                    size += len(chunk)
+                    await run_in_threadpool(file.write, chunk)
+            if size == 0:
+                raise ApiError(422, "INVALID_PAYLOAD", "the video is empty")
+            part.replace(folder / f"{name}.{kind}")
+        finally:
+            part.unlink(missing_ok=True)
+        ask_for({"id": name, "file": f"{name}.{kind}", "camera": camera, "road_top": road_top})
+        log.info("video uploaded")
+        return {"id": name}
+
+    def ask_for(wish):
+        spare = Path(settings.replay_uploads) / "request.new"
+        spare.write_text(json.dumps(wish))
+        spare.replace(spare.with_suffix(".json"))
+
+    @app.get("/api/v1/replay/demos", dependencies=[Depends(admin_auth)])
+    def demos():
+        """The demonstrations whose video is on this computer."""
+        found = settings.replay_uploads and _read_json(Path(settings.replay_uploads) / "demos.json")
+        return found or {"demos": []}
+
+    @app.post("/api/v1/replay/demos/{demo}", status_code=202, dependencies=[Depends(admin_auth)])
+    def start_demo(demo: NameInPath):
+        if demo not in demos()["demos"]:
+            raise ApiError(404, "NO_SUCH_DEMO", "this demonstration is not on this computer")
+        name = secrets.token_hex(8)
+        ask_for({"id": name, "demo": demo})
+        return {"id": name}
+
+    @app.get("/api/v1/replay/upload", dependencies=[Depends(admin_auth)])
+    def upload_status():
+        if not settings.replay_uploads:
+            raise ApiError(404, "UPLOADS_OFF", "videos cannot be uploaded to this server")
+        return _read_json(Path(settings.replay_uploads) / "status.json") or {"state": "NONE"}
+
+    @app.get("/admin", include_in_schema=False)
+    def admin_page():
+        return FileResponse(STATIC / "admin.html")
+
+    @app.get("/admin/live", include_in_schema=False)
+    def live_page():
+        return FileResponse(STATIC / "live.html")
 
     @app.get("/replay", include_in_schema=False)
     def replay_page():
