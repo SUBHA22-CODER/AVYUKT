@@ -33,6 +33,7 @@ A rider cannot see a stopped car behind a bend or in the dark. **AVYUKT lets one
 | **Live camera** | An Android phone with the app IP Webcam films, and the laptop finds people, animals and vehicles in the live picture |
 | **Your own video** | Upload a road video and watch the analysis in step with it |
 | **Ready demonstrations** | A stopped car is confirmed after 15 s, and only the rider coming up behind is warned |
+| **Who gets the warning** | The road from above: the hazard, three simulated riders, and whom the server warned, with the seconds left |
 | **Spoken warnings** | A tone and a voice, in English, or in **Hindi** where the device has a Hindi voice |
 | **Environment now** | Day or night, temperature and air pressure, live from the Arduino UNO Q |
 | **See the difference** | Choose speed, sight and a wet road, or take the light measured by the UNO Q, and compare a ride with and without a warning |

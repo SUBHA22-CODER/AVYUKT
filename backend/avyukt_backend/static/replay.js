@@ -2,6 +2,7 @@ import { checkEvents, failureText, splitEvents, whenText } from "./console-logic
 import { checkFeed, view } from "./rider-logic.js";
 import { Outcomes, RIDERS, closeAhead, describe, eventName, judge, nearest, reasonText, riderPosition, steer, videoTarget } from "./replay-logic.js";
 import { announce } from "./sound.js";
+import { drawWho } from "./who.js";
 
 const PICTURE_MS = 150, RESULTS_MS = 400, EVENTS_MS = 2000, OLD_S = 5;
 const COLOURS = { UNCERTAIN: "#f4f1e8", MOVING: "#63d297", STATIONARY_CANDIDATE: "#ffc20e",
@@ -16,6 +17,7 @@ let results = new Map(); // pass -> analysed pictures
 let near = []; // of the shown picture, close and in the middle
 let nearUntil = 0; // a notice stays long enough to be read
 const NOTICE_MS = 1500;
+let hazardNow = null; // the newest active one of this camera
 let openings = 0, stored = 0, playing; // playing: when the camera program started
 let shownPass = 0, shown = null;
 let outcomes = new Outcomes();
@@ -162,6 +164,7 @@ function startOver(run) {
   $("log").replaceChildren();
   $("none").hidden = false;
   for (const name of Object.keys(feeds)) delete feeds[name];
+  hazardNow = null;
   openVideo(run);
 }
 
@@ -335,6 +338,7 @@ function eventRow(event) {
 }
 
 function drawRider() {
+  drawWho(latest && hazardNow, feeds);
   const known = feeds[$("rider").value] ?? {};
   const current = view({ now: Date.now(), positionAt: Date.now(), ...known });
   if (current.screen === "alert" && $("warning").dataset.screen !== "alert") announce(current.headline, true);
@@ -384,6 +388,7 @@ async function events(run) {
         // camera, what they are told about belongs to another one.
         if (!active.length) for (const { feed } of Object.values(feeds)) if (feed) feed.events = [];
         stored = active.length;
+        hazardNow = active[0] ?? null;
         drawRider();
         writeLog(outcomes.next(active, answers));
         drawEvents([...active, ...closed]);

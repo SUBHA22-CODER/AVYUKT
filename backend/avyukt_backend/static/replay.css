@@ -41,7 +41,29 @@
 
 #content { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 20px 28px; margin-top: 22px; }
 #content[data-wide=true] { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
-#steps, #side { grid-column: 1 / -1; }
+#steps, #side, #who { grid-column: 1 / -1; }
+#who svg { width: 100%; height: auto; margin: 10px 0; color: var(--muted); }
+#who .road { fill: #101213; }
+#who .middle { stroke: var(--muted); stroke-width: 3; stroke-dasharray: 26 22; }
+#who .sign { fill: var(--bad); }
+#who .mark { stroke: #17191a; stroke-width: 5; }
+#who .ring { fill: none; stroke: var(--bad); stroke-width: 4; transform-origin: 505px 62px; }
+#who .signal { display: none; stroke: var(--warn); stroke-width: 5; stroke-dasharray: 14 12; }
+#who[data-warned=true] .signal { display: block; }
+#who path[data-rider] { fill: currentColor; }
+#who path[data-state=warned] { fill: var(--warn); }
+#who ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+#who li { display: grid; gap: 2px; padding: 12px 16px; background: var(--asphalt-2); border-left: 8px solid var(--line); }
+#who li b { font-size: 1.4rem; }
+#who li small { font-size: 1rem; }
+#who li[data-state=warned] { background: var(--warn); color: #17191a; border-color: #17191a; }
+#who li[data-state=unknown] { border-color: var(--bad); }
+@media (prefers-reduced-motion: no-preference) {
+  #who .ring { animation: ring 1.6s ease-out infinite; }
+  #who .signal { animation: signal .8s linear infinite; }
+}
+@keyframes ring { from { transform: scale(.8); opacity: 1; } to { transform: scale(1.7); opacity: 0; } }
+@keyframes signal { to { stroke-dashoffset: -26; } }
 #steps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
 #steps li { background: var(--asphalt-2); border-top: 5px solid var(--line); padding: 10px 14px; display: grid; gap: 2px; align-content: start; }
 #steps b { color: var(--muted); font-weight: 400; font-size: .95rem; }

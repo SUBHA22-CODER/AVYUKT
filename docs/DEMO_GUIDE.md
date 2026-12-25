@@ -119,7 +119,7 @@ Before: plug in the laptop, close other programs, double-click `START_AVYUKT.bat
 
 1. **The problem (30 s).** "A rider cannot see a stopped vehicle behind a bend or in the dark. AVYUKT lets one camera warn the riders who come next."
 2. **Simulated motorcycle ride (1 min).** "This is a drawn road, so we know the truth. The car is found, confirmed, stored by the server, and only the rider coming up behind is warned." Point at the five boxes, then change the rider to *On the other side of the road*: no warning.
-3. **Real stopped car (1 min).** "Real footage. It waits 15 seconds, so that a short stop gives no false alarm." Show the phone.
+3. **Real stopped car (1 min).** "Real footage. It waits 15 seconds, so that a short stop gives no false alarm." Show the phone, and the road picture *Who gets the warning*: three simulated riders, one warning.
 4. **Real passing traffic (30 s).** "Moving and parked cars give no warning."
 5. **Real night ride (1 min).** "A real night ride. It finds people and vehicles and warns this rider of what is close ahead. To warn others it also needs GPS and speed, so it honestly says that it cannot confirm."
 6. **Live camera, if you tested it before (1 min).** Point the phone at a screen that plays road footage, and say so.

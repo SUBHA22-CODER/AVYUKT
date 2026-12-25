@@ -710,6 +710,30 @@ describe("replay page", { concurrency: false }, () => {
     } finally { await page.close(); await without.close(); proxy.close(); }
   });
 
+  test("the road picture shows whom the server warned, and nobody without a hazard", async () => {
+    const proxy = await startProxy(BASE);
+    proxy.faults["/api/v1/replay"] = replay({ simulated: true, location_state: "OK" });
+    proxy.faults["/api/v1/events"] = (query) => ({ events: query.get("status") === "active" ? [hazard] : [] });
+    // The first question of each round is asked for the rider who comes up behind.
+    let asked = 0;
+    proxy.faults["/api/v1/events/nearby"] = () => ({ server_time: NOW(), coverage: "ACTIVE", events: asked++ % 3 ? [] : [near] });
+    const page = await browser.open(`${proxy.url}/admin`, { width: 1366, height: 768 });
+    try {
+      await signIn(page);
+      await page.until('document.querySelectorAll("#who li").length === 3', "the riders", 8);
+      await page.until('document.querySelectorAll("#who li[data-state=not]").length === 2', "their results", 8);
+      assert.equal(await page.run('document.querySelectorAll("#who li[data-state=warned]").length'), 1);
+      assert.match(await page.text("#who"), /SIMULATED/i);
+      await page.screenshot("who");
+      assert.deepEqual(await page.run(ACCESSIBLE), []);
+      await page.resize(390, 844);
+      assert.ok(await page.run("document.documentElement.scrollWidth <= innerWidth"), "fits a phone");
+      proxy.faults["/api/v1/events"] = () => ({ events: [] });
+      await page.until('document.querySelector("#who").hidden', "no hazard, no picture", 8);
+      assert.deepEqual(page.errors, []);
+    } finally { await page.close(); proxy.close(); }
+  });
+
   test("the board's readings are shown, and vanish with the board", async () => {
     const proxy = await startProxy(BASE);
     const ok = { status: "OK", simulated: false };
