@@ -5,6 +5,7 @@
 
     --replay VIDEO    also analyse a recorded road video, shown as RECORDED REPLAY. The page
                       /replay shows it with a simulated rider
+    --camera FILE     the video comes from a fixed camera with these settings
     --simulation      also run the drawn motorcycle ride, shown as SIMULATION
 
 A real phone camera is added with scripts/connect_phone.py while this runs, and is shown
@@ -49,6 +50,13 @@ def own_address() -> str | None:
     return found and found[1]
 
 
+def camera_settings(file) -> dict:
+    """Of the camera that made a recorded video. Without a file: on a motorcycle, unmeasured."""
+    if file:
+        return json.loads(Path(file).read_text(encoding="utf-8"))
+    return {"mode": "mobile", "camera_measured": False, "label": "Recorded real-road footage"}
+
+
 def start_node(name, keys, base, arguments, **settings):
     config = {"node_id": name, "mode": "mobile", "camera_id": "camera-1", "sample_fps": 5,
               "backend_url": base, "model": str(MODEL)} | settings
@@ -64,6 +72,7 @@ def main():
     parser.add_argument("--network", action="store_true", help="let phones on this Wi-Fi in")
     parser.add_argument("--database", help="PostgreSQL server; the data is removed at the end")
     parser.add_argument("--replay", help="a recorded video")
+    parser.add_argument("--camera", help="settings of the fixed camera that made the video")
     parser.add_argument("--simulation", action="store_true")
     args = parser.parse_args()
     if (args.replay or args.simulation) and not MODEL.is_file():
@@ -92,7 +101,7 @@ def run(args, database, keys):
             video = str(Path(args.replay).resolve())  # the camera program has another folder
             processes.append(start_node(
                 "REPLAY-01", keys, base, ["--file", video, "--view", str(VIEW)],
-                camera_measured=False, label="Recorded real-road footage"))
+                **camera_settings(args.camera)))
         if args.simulation:
             from run_mobile_demo import CAMERA_HEIGHT, HFOV_DEG, HORIZON, record
             record("BIKE-CAR", folder=WORK)

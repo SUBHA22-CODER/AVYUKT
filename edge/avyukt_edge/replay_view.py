@@ -15,15 +15,22 @@ import cv2
 import numpy as np
 import psutil
 
+from .obstruction import iou
 from .tracking import START_SCORE
 
 HAZARDS = ("stationary_obstruction", "visibility_degradation")
+
+
+def _object(item, score, decision, reason) -> dict:
+    return {"box": [round(float(v)) for v in item.box], "label": item.label,
+            "score": round(float(score), 2), "decision": decision, "reason": reason}
 
 
 class ReplayView:
     def __init__(self, path, node_id, label, video, simulated):
         self.path = Path(path)
         self._fixed = {"node_id": node_id, "label": label, "video": video, "simulated": simulated}
+        self.lane = None  # fixed cameras: the marked lane, in 0-1 image coordinates
         self._process = psutil.Process()
         self._connection, self._pass, self._skipped = None, 0, 0
         self._latest = {}
@@ -56,18 +63,11 @@ class ReplayView:
         self._last = now
         self._delays.append((now - frame.timestamp) * 1000)
         self._memory = max(self._memory, self._process.memory_info().rss / 1e6)
-        objects = []
-        for track, sighting in pipeline.sightings:
-            if track.last_seen != frame.timestamp:
-                continue  # left from an earlier picture
-            decision = pipeline.decision(track, sighting)
-            objects.append({
-                "box": [round(float(v)) for v in track.box], "label": track.label,
-                "score": round(float(track.score), 2), "decision": decision,
-                "reason": sighting.reason})
-            count["detected"][track.label] += track.score >= START_SCORE
-            count["decisions"][decision] += 1
-            count["reasons"][sighting.reason] += 1
+        moving = hasattr(pipeline, "sightings")
+        objects = self._followed(frame, pipeline) if moving else self._stopped(pipeline)
+        for item in objects:
+            count["decisions"][item["decision"]] += 1
+            count["reasons"][item["reason"].partition(" ")[0]] += 1
         seen = pipeline.visibility
         count["visibility"][seen.visibility.value] += 1
         count["visibility_reasons"][seen.reason.partition("=")[0] or "NONE"] += 1
@@ -81,11 +81,37 @@ class ReplayView:
         self._recent.append(result)
         self._latest = self._fixed | result | {
             "pass": self._pass, "width": width, "height": height,
-            "location_state": pipeline.location_state, "recent": list(self._recent),
+            "location_state": pipeline.location_state if moving else "FIXED_CAMERA",
+            "lane": self.lane, "recent": list(self._recent),
             # How far the video had moved on when this result was ready.
             "behind_s": round(now - frame.timestamp, 3),
             "picture": base64.b64encode(picture).decode()}
         self._write(finished=False)
+
+    def _followed(self, frame, pipeline) -> list:
+        """A camera on a motorcycle: everything that is followed."""
+        objects = []
+        for track, sighting in pipeline.sightings:
+            if track.last_seen == frame.timestamp:  # not left from an earlier picture
+                objects.append(_object(
+                    track, track.score, pipeline.decision(track, sighting), sighting.reason))
+                self._counts["detected"][track.label] += track.score >= START_SCORE
+        return objects
+
+    def _stopped(self, pipeline) -> list:
+        """A fixed camera: what stands in the lane, then everything else it saw."""
+        objects = []
+        for item in pipeline.obstructions:
+            confirmed = item.stage.value == "CONFIRMED"
+            objects.append(_object(
+                item, item.confidence,
+                "CONFIRMED_OBSTRUCTION" if confirmed else "STATIONARY_CANDIDATE",
+                ", ".join(item.reasons) or f"stopped {item.stationary_s:.0f} s"))
+        for found in pipeline.detections:
+            self._counts["detected"][found.label] += 1
+            if all(iou(found.box, item.box) < 0.5 for item in pipeline.obstructions):
+                objects.append(_object(found, found.score, "NOT_STOPPED_IN_LANE", "NONE"))
+        return objects
 
     def _totals(self) -> dict:
         cpu = self._process.cpu_times()

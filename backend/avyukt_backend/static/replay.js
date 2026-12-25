@@ -4,7 +4,7 @@ import { Outcomes, RIDERS, judge, nearest, reasonText, riderPosition, steer, vid
 
 const PICTURE_MS = 150, RESULTS_MS = 400, EVENTS_MS = 2000, OLD_S = 5;
 const COLOURS = { UNCERTAIN: "#f4f1e8", MOVING: "#63d297", STATIONARY_CANDIDATE: "#ffc20e",
-  STATIONARY_BESIDE_PATH: "#a5abac", CONFIRMED_OBSTRUCTION: "#ff6b4a" };
+  STATIONARY_BESIDE_PATH: "#a5abac", NOT_STOPPED_IN_LANE: "#63d297", CONFIRMED_OBSTRUCTION: "#ff6b4a" };
 const $ = (id) => document.getElementById(id);
 let token = sessionStorage.getItem("avyukt-admin");
 let running = 0; // changes with every login, so that old loops end
@@ -55,15 +55,25 @@ function paint(image, data, objects) {
     canvas.height = data.height;
   }
   pen.drawImage(image, 0, 0, data.width, data.height);
-  pen.font = "bold 15px sans-serif";
-  pen.lineWidth = 2;
+  const size = Math.max(1, data.width / 640); // a wide picture is shown smaller
+  $("content").dataset.wide = data.width > data.height;
+  if (data.lane) {
+    pen.beginPath();
+    for (const [x, y] of data.lane) pen.lineTo(x * data.width, y * data.height);
+    pen.closePath();
+    pen.lineWidth = 3 * size;
+    pen.strokeStyle = "#4aa3ff";
+    pen.stroke();
+  }
+  pen.font = `bold ${15 * size}px sans-serif`;
+  pen.lineWidth = 2 * size;
   for (const { box: [x1, y1, x2, y2], label, score, decision } of objects) {
-    const text = `${label} ${score.toFixed(2)}`, top = Math.max(18, y1);
+    const text = `${label} ${score.toFixed(2)}`, top = Math.max(18 * size, y1);
     pen.strokeStyle = pen.fillStyle = COLOURS[decision] ?? "#f4f1e8";
     pen.strokeRect(x1, y1, x2 - x1, y2 - y1);
-    pen.fillRect(x1, top - 18, pen.measureText(text).width + 8, 18);
+    pen.fillRect(x1, top - 18 * size, pen.measureText(text).width + 8 * size, 18 * size);
     pen.fillStyle = "#17191a";
-    pen.fillText(text, x1 + 4, top - 4);
+    pen.fillText(text, x1 + 4 * size, top - 4 * size);
   }
 }
 
@@ -71,7 +81,7 @@ function paint(image, data, objects) {
 function drawResult(result) {
   shown = result;
   $("objects").replaceChildren(...(result.objects.length ? result.objects.map((o) =>
-    element("li", `${o.label}, score ${o.score.toFixed(2)}: ${words(o.decision)} (${reasonText(o.reason)})`))
+    element("li", `${o.label}, score ${o.score.toFixed(2)}: ${words(o.decision)}${o.reason === "NONE" ? "" : ` (${reasonText(o.reason)})`}`))
     : [element("li", "None")]));
   drawState();
 }
@@ -142,7 +152,7 @@ function drawState() {
   facts($("state"), {
     "Visibility": seen.class + (seen.reason ? ` (${reasonText(seen.reason)})` : ""),
     "Camera": [...new Set([shown.camera_state, ...shown.camera_reasons])].map(words).join(", "),
-    "Video's GPS": latest.simulated ? `SIMULATED, ${words(latest.location_state)}` : words(latest.location_state),
+    "Camera's position": latest.simulated ? `SIMULATED, ${words(latest.location_state)}` : words(latest.location_state),
     "Rider's position": "SIMULATED",
   });
 }

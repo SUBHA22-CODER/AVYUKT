@@ -65,3 +65,9 @@ test("boxes belong to the picture that is shown, or none are drawn", () => {
   assert.equal(nearest(results, 1.5), null, "nothing was analysed near this moment");
   assert.equal(nearest([], 1), null);
 });
+
+test("a rider who was not warned is not told about every renewal", () => {
+  const log = new Outcomes();
+  assert.deepEqual(log.next([EVENT], { past: [] }).map((l) => l.result), ["REJECTED"]);
+  assert.deepEqual(log.next([{ ...EVENT, observed_at: "2026-01-01T10:00:15Z" }], { past: [] }), []);
+});

@@ -18,7 +18,7 @@ import time
 from pathlib import Path
 
 import cv2
-from run_dashboard import MODEL
+from run_dashboard import MODEL, camera_settings
 from run_demo import ROOT, call, demo_database, python, wait_until_up
 
 WORK = ROOT / "clips" / "road-test"
@@ -43,6 +43,7 @@ def describe(path) -> dict:
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("video")
+    parser.add_argument("--camera", help="settings of a fixed camera; default is a moving one")
     parser.add_argument("--port", type=int, default=8030)
     parser.add_argument("--database", help="PostgreSQL server; its test data is removed")
     args = parser.parse_args()
@@ -57,9 +58,8 @@ def main():
 def run(args, database):
     base, video = f"http://127.0.0.1:{args.port}", describe(args.video)
     key, admin, view = secrets.token_urlsafe(24), secrets.token_urlsafe(24), WORK / "view.json"
-    config = {"node_id": "ROAD-01", "mode": "mobile", "camera_id": "camera-1", "sample_fps": 5,
-              "label": "Recorded real-road footage", "backend_url": base, "model": str(MODEL),
-              "camera_measured": False}
+    config = {"node_id": "ROAD-01", "camera_id": "camera-1", "sample_fps": 5,
+              "backend_url": base, "model": str(MODEL)} | camera_settings(args.camera)
     (WORK / "node.json").write_text(json.dumps(config))
     processes, beats = [], []
     try:
@@ -80,7 +80,7 @@ def run(args, database):
         node = python("-m", "avyukt_edge.node", "--config", str(WORK / "node.json"),
                       "--file", args.video, "--view", str(view), cwd="edge", AVYUKT_NODE_KEY=key)
         processes.append(node)
-        limit = time.monotonic() + video["seconds"] + 60
+        limit = time.monotonic() + video["seconds"] + 150  # the last events have to run out
         while browser.poll() is None and time.monotonic() < limit:
             beats += call(f"{base}/api/v1/nodes", token=admin)["nodes"]
             time.sleep(2)
@@ -96,6 +96,7 @@ def run(args, database):
             "camera_program": data,
             "processing_ms": [{k: b[k] for k in ("processing_ms_median", "processing_ms_p95")}
                               for b in beats if b["processing_ms_median"]][-1:],
+            "settings": camera_settings(args.camera),
             "events_in_backend": call(f"{base}/api/v1/events", token=admin)["events"],
             "rider_page": json.loads(page.read_text(encoding="utf-8")) if page.is_file() else None}
         (WORK / "result.json").write_text(json.dumps(result, indent=2), encoding="utf-8")

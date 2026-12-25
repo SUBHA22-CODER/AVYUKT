@@ -125,3 +125,40 @@ def test_page_can_follow_the_video_and_misses_no_result(view):
     assert data["recent"][-1]["objects"] == data["objects"]
     view.show(frame(0, connection=2), HEALTH, pipeline(), now=100.1, skipped=0)
     assert len(shown(view)["recent"]) == 1
+
+
+def test_a_fixed_camera_shows_its_stopped_objects_and_the_lane(view):
+    from avyukt_edge.obstruction import Obstruction, Stage
+    item = Obstruction("obstruction-1", Stage.CONFIRMED, "car", 0.83, True, (1.0, 2.0, 30.0, 40.0),
+                       16.24, ())
+    unsure = Obstruction("obstruction-2", Stage.CANDIDATE, "bus", 0.5, True, (3.0, 4.0, 9.0, 9.0),
+                         6.0, ("POSSIBLE_QUEUE",))
+    fixed = SimpleNamespace(
+        obstructions=[item, unsure], visibility=pipeline().visibility,
+        detections=[SimpleNamespace(label="car", score=0.9, box=(1.0, 2.0, 30.0, 40.0)),
+                    SimpleNamespace(label="truck", score=0.6, box=(50.0, 2.0, 59.0, 40.0))])
+    view.lane = [[0, 0], [1, 0], [1, 1]]
+    view.show(frame(3), HEALTH, fixed, now=100.8, skipped=0)
+    data = shown(view)
+    assert data["lane"] == [[0, 0], [1, 0], [1, 1]]
+    assert data["location_state"] == "FIXED_CAMERA"
+    assert [(o["label"], o["decision"], o["reason"]) for o in data["objects"]] == [
+        ("car", "CONFIRMED_OBSTRUCTION", "stopped 16 s"),
+        ("bus", "STATIONARY_CANDIDATE", "POSSIBLE_QUEUE"),
+        ("truck", "NOT_STOPPED_IN_LANE", "NONE")]
+    assert data["totals"]["detected"] == {"car": 1, "truck": 1}
+
+
+def test_fixed_pipeline_keeps_the_latest_detections_only():
+    from test_node import CONFIG
+
+    from avyukt_edge.camera import CameraState
+    from avyukt_edge.node import Pipeline
+    found = [SimpleNamespace(label="car", score=0.9, box=(1.0, 2.0, 30.0, 40.0))]
+    detector = SimpleNamespace(detect=lambda image: found, version="d")
+    fixed = Pipeline(CONFIG, lambda payload: None, detector)
+    good = SimpleNamespace(usable=True, state=CameraState.ONLINE, reasons=())
+    fixed.process(frame(0), good)
+    assert fixed.detections == found
+    fixed.process(frame(1), SimpleNamespace(usable=False, state=CameraState.UNDEREXPOSED, reasons=()))
+    assert fixed.detections == []

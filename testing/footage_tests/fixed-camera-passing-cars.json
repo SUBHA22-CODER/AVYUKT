@@ -1,0 +1,9 @@
+{
+  "mode": "roadside",
+  "label": "Real footage, fixed road camera (made-up position)",
+  "simulated": true,
+  "latitude": 22.5726,
+  "longitude": 88.3639,
+  "road_direction_deg": 180,
+  "lane_polygon": [[0.65, 0.49], [0.75, 0.49], [0.70, 0.64], [0.57, 1.0], [0.0, 1.0], [0.0, 0.62]]
+}

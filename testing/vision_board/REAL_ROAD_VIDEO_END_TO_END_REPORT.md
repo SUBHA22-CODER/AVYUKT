@@ -4,9 +4,55 @@
 
 > **Can AVYUKT turn real road footage into a validated hazard event and display the correct warning on the laptop rider dashboard?**
 >
-> **No, not with this footage.** Every stage ran, but the video led to 0 events and 0 warnings. A real hazard warning from real footage has never been shown.
+> | Camera | Answer |
+> |---|---|
+> | **Fixed at the road** | **Yes, shown once.** A real stopped car was confirmed and the right simulated rider was warned. Position and rider were made up |
+> | **On a motorcycle**, the owner's own video | **No.** 0 events. The video has no speed and is too dark |
+>
+> *Confirmed* means by AVYUKT's own rules. Accuracy was not measured: this is one stopped car and one counter-check.
 
-## Why there was no event
+## Part 1: fixed road camera
+
+Two openly licensed videos from Wikimedia Commons, searched for because the owner's video cannot give an event. The first was **chosen because a car stands in it**. Each ran once through the complete chain, with a new PostgreSQL database. The lanes were marked by hand before the runs. No threshold or model was changed.
+
+| | A: stopped car | B: counter-check |
+|---|---|---|
+| Shows | Night, infrared. A car stands on the roadway for the whole video | Day. Cars drive through, two are parked beside the lane |
+| Title | *Traffic cameras capture the entire process of manhole cover theft* | *Road traffic – cobblestone road* |
+| Licence stated there | Public domain | CC BY 3.0 |
+| Length, picture | 147.2 s, 1280×720, 12.5 a second | 106.1 s, 1920×1080, 25 a second |
+| SHA-256, unchanged | `ff42814f603d0292d05e86429dcbbd92c5c2c11041c06f22f955bcc7a64c4b8c` | `a022c1adc52d5693704fd695bf4c66c3b4571229409dc5eaedd3cac3046764b6` |
+| Pictures analysed / skipped | 719 / 14 | 527 / 0 |
+| Detections | 825 car, 6 person | 1235 car, 24 truck, 1 person |
+| **Hazard events** | **1, confirmed** | **0** |
+| **Riders warned** | **The one coming up behind** | **None** |
+| Analysed a second | 4.9 | 5.0 |
+| Arrival to result, mean / P95 | 38 / 33 ms | 24 / 46 ms |
+| Processing, median / P95 | 16 / 28 ms | 17 / 29 ms |
+| Processor (one core), memory | 37 %, 142 MB | 75 %, 183 MB |
+
+What happened to the one event in A, "stationary obstruction, car", confidence 0.87 at the end:
+
+| After the first event | State | Coming up behind | Other side | Already past |
+|---|---|---|---|---|
+| 0 s, the car had stood 5 s | Candidate | Rejected: not confirmed | Rejected | Rejected |
+| 10 s, it had stood 15 s | Confirmed | **Alert**: "Caution. Possible stationary obstruction ahead." | Rejected | Rejected |
+| Every 15 s | Renewed | Updated | | |
+| 191 s, a minute after the last sighting | Expired | Expired | | |
+
+The confidence is the detector's score times how often the car was found. It is not a probability.
+
+**Not tested here:**
+
+- Reduced visibility: a fixed camera needs a clear-weather reference picture. It said "unknown".
+- Queue suppression: there was no queue.
+- Whether the car in A disturbed any traffic. It stood at the edge of the roadway, and the whole roadway was marked as lane.
+
+Run it again: `scripts/run_road_test.py VIDEO --camera testing/footage_tests/fixed-camera-stopped-car.json` (or `fixed-camera-passing-cars.json`).
+
+## Part 2: the owner's motorcycle video
+
+### Why there was no event
 
 | Kind of event | What stopped it |
 |---|---|
@@ -22,9 +68,9 @@ Two more locks would have stopped a warning even with speed:
 
 No threshold or model was changed.
 
-## Input
+### Input
 
-The only real road video in the project. The others are drawn.
+The only road video of the owner. The others in the project were drawn.
 
 | | |
 |---|---|
@@ -35,7 +81,7 @@ The only real road video in the project. The others are drawn.
 | Shows | Night ride through a narrow street: people, motorcycles, rickshaws, a parked vehicle |
 | GPS, speed | None |
 
-## What ran
+### What ran
 
 `scripts/run_road_test.py`: the normal camera program, backend and a new PostgreSQL database, on the laptop. One pass, in real time, 5 pictures a second wanted.
 
@@ -60,16 +106,16 @@ New page `/replay`: video with boxes, picture number and time, visibility, event
 
 **In step with the video.** The original video plays at normal speed, 1.5 s after the camera program read it, so that each result is ready when its picture appears. Measured over 48 s on the laptop: 29.2 pictures a second, at real-time speed. The browser's picture matched the analysed one best without any shift. AVYUKT still analyses only about 5 pictures a second, so boxes change 5 times a second. If a result comes too late, no box is drawn at that moment.
 
-| Outcome | With this footage | In the browser test, with made-up events |
+| Outcome | Motorcycle video | Stopped car, Part 1 |
 |---|---|---|
-| Alert | None | Shown correctly |
-| Rejected | None | Shown correctly, with the reason |
-| Updated | None | Shown correctly |
-| Expired | None | Shown correctly |
+| Alert | None | Yes |
+| Rejected | None | Yes, with the reason |
+| Updated | None | Yes |
+| Expired | None | Yes |
 
-Screenshots: `road-5s.png`, `road-15s.png`, `road-28s.png`, `road-end.png` in `clips/road-test/`. They stay on the laptop and out of Git, because they show people.
+Screenshots: `clips/road-test-car/road-alert.png` (the warning), `clips/road-test-passing/`, and `clips/road-test-3/` for the motorcycle video. They stay on the laptop and out of Git.
 
-## Measured, laptop only
+## Measured on the motorcycle video, laptop only
 
 | | Run 1 | Run 2 | Run 3, video in step |
 |---|---|---|---|
@@ -98,14 +144,14 @@ Screenshots: `road-5s.png`, `road-15s.png`, `road-28s.png`, `road-end.png` in `c
 | Video, boxes and numbers shown on the page, no page errors | PASSED |
 | Backend refuses the picture without the token | PASSED |
 | Nothing invented: no event, so no warning | PASSED |
-| **Hazard event from real footage** | **FAILED** |
-| **Warning to the simulated rider from real footage** | **FAILED** |
+| Hazard event from real footage, fixed camera | PASSED |
+| Only the right simulated rider warned | PASSED |
+| No false hazard from passing and parked cars, one video | PASSED |
+| **Hazard event from real footage, motorcycle camera** | **FAILED** |
 
-The dashboard was running after the test, but was stopped soon after, because the laptop was short of memory. Start it with the command in [PHONE_SETUP.md](../../docs/PHONE_SETUP.md), adding `--replay VIDEO`.
+## What a motorcycle video needs
 
-## What footage could answer the question
-
-Not a guarantee, but without these it cannot work:
+Not a guarantee, but without these a motorcycle camera cannot confirm a hazard:
 
 1. A real stopped vehicle in the path, in daylight or good light.
 2. Filmed sideways, phone fixed to the motorcycle, nobody operating it while riding.
@@ -114,3 +160,12 @@ Not a guarantee, but without these it cannot work:
 5. Height, angle and horizon of the camera measured, see [MOTORCYCLE_SENSOR_CALIBRATION.md](../../docs/MOTORCYCLE_SENSOR_CALIBRATION.md).
 
 Not on a busy road, and only with a vehicle that is parked there anyway.
+
+## Tests of the program after the last change
+
+| | |
+|---|---|
+| Camera program and backend | 817 of 817 passed |
+| Page logic | 42 of 42 passed |
+| Page `/replay` in a real browser | PASSED before the last small changes; afterwards seen working in Chrome with the stopped car |
+| All browser tests, delivery tests | **NOT_VERIFIED after the last change.** 40 of 40 browser tests had passed shortly before. The repeats failed at changing places, while the laptop was short of memory and ran about ten times slower. The operations page and the sending of events were not changed in between. To be repeated on a quiet laptop |

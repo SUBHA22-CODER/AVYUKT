@@ -50,8 +50,8 @@ export class Outcomes {
         const now = judge(event, answer), before = this.#last.get(key);
         this.#last.set(key, { result: now.result, observed_at: event.observed_at, state: event.state, event, rider });
         if (before?.result !== now.result) lines.push({ rider, event, ...now });
-        else if (before.observed_at !== event.observed_at || before.state !== event.state) {
-          lines.push({ rider, event, result: "UPDATED", why: "Seen again or changed" });
+        else if (now.result === "ALERT" && before.observed_at !== event.observed_at) {
+          lines.push({ rider, event, result: "UPDATED", why: "Seen again" });
         }
       }
       for (const [key, { event, rider: whose }] of this.#last) {
@@ -90,5 +90,7 @@ const REASONS = {
   NO_SPEED: "speed not known", FEW_SAMPLES: "seen too briefly", BIKE_TOO_SLOW: "motorcycle too slow",
   TOO_DARK: "too dark to judge", COLLECTING_SAMPLES: "collecting pictures",
   HORIZON_NOT_IN_VIEW: "horizon not in view", NOT_CONFIGURED: "not recorded with this video",
+  FIXED_CAMERA: "fixed camera, place made up", POSSIBLE_QUEUE: "may be a queue", LOW_CONFIDENCE: "not sure enough",
+  NOT_STOPPED_IN_LANE: "not judged as stopped in the lane", NONE: "no reason given",
 };
 export const reasonText = (code) => REASONS[code] ?? String(code).toLowerCase().replaceAll("_", " ");

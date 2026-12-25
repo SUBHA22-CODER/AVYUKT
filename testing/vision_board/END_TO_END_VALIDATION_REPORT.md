@@ -10,7 +10,8 @@
 | BMP280 and BH1750 to the board's Linux | VERIFIED | UNO Q, 107 readings each |
 | Both sensors to the running dashboard | NOT_VERIFIED | Not connected to today's dashboard |
 | Camera program to backend and PostgreSQL | VERIFIED | Laptop, recorded and drawn video |
-| Real road footage to a hazard event and warning | FAILED | Laptop. Every stage ran, 0 events: [report](REAL_ROAD_VIDEO_END_TO_END_REPORT.md) |
+| Real footage, fixed camera, to a hazard event and warning | VERIFIED once | Laptop, one stopped car, simulated rider: [report](REAL_ROAD_VIDEO_END_TO_END_REPORT.md) |
+| Real footage, motorcycle camera, to a hazard event and warning | FAILED | Laptop, 0 events: same report |
 | Dashboard | VERIFIED | Laptop; page also opened from the UNO Q |
 | Dashboard on the Android phone | NOT_VERIFIED | |
 | Warning to a rider | VERIFIED as SIMULATION | Laptop |

@@ -162,6 +162,7 @@ class Pipeline:
         self._latencies = deque(maxlen=200)
         self.visibility = self._visibility.interrupted("NO_FRAMES")
         self.obstructions = []
+        self.detections = []  # everything in the latest picture
 
     def latency_ms(self) -> tuple[float | None, float | None]:
         """Median and P95 processing time over the last 200 frames."""
@@ -179,6 +180,7 @@ class Pipeline:
         reason = f"CAMERA_{health.state.value}"
         self._obstructions.interrupt()
         self.obstructions = []
+        self.detections = []
         self.visibility = self._visibility.interrupted(reason)
         self._poor_since = None
 
@@ -205,6 +207,7 @@ class Pipeline:
         if low_detail:
             self._obstructions.interrupt()
             self.obstructions = []
+            self.detections = []
         elif self._detector is not None:
             self._find_obstructions(frame.image, now, seen_at)
         self._latencies.append((time.perf_counter() - started) * 1000)
@@ -232,8 +235,9 @@ class Pipeline:
             VisibilityClass.CLEAR, VisibilityClass.REDUCED
         )
         size = (image.shape[1], image.shape[0])
+        self.detections = self._detector.detect(image)
         self.obstructions, cleared = self._obstructions.update(
-            self._detector.detect(image), size, now, absence_reliable
+            self.detections, size, now, absence_reliable
         )
         for key in cleared:
             self._ledger.clear(key, seen_at)
@@ -266,6 +270,8 @@ class Node:
             transport, self.heartbeat, queue=EventQueue(config.queue_file))
         self._view = ReplayView(
             view, config.node_id, config.label, str(source), config.simulated) if view else None
+        if self._view:
+            self._view.lane = config.lane_polygon
         self._health = HealthReporter({
             "node_id": config.node_id, "camera_id": config.camera_id,
             "latitude": config.latitude, "longitude": config.longitude,
@@ -389,7 +395,7 @@ def main(argv=None) -> int:
     parser.add_argument("--file", help="recorded clip to play in real time")
     parser.add_argument("--location", help="recorded fixes that belong to --file (mobile only)")
     parser.add_argument("--loop", action="store_true", help="repeat --file until stopped")
-    parser.add_argument("--view", help="file for the replay page, with --file (mobile only)")
+    parser.add_argument("--view", help="file for the replay page, with --file")
     args = parser.parse_args(argv)
     key, url = os.environ.get("AVYUKT_NODE_KEY"), os.environ.get("AVYUKT_CAMERA_URL")
     logs.configure([key, url])
@@ -405,8 +411,8 @@ def main(argv=None) -> int:
         )
         if args.location and not (args.file and config.mode == "mobile"):
             raise ValueError("--location needs --file and a mobile node")
-        if args.view and not (args.file and config.mode == "mobile"):
-            raise ValueError("--view needs --file and a mobile node")
+        if args.view and not args.file:
+            raise ValueError("--view needs --file")
         location = RecordedLocation(args.location) if args.location else None
         node = Node(config, source, HttpTransport(config.backend_url, key), location, args.view)
     except (OSError, ValueError, TypeError) as error:
