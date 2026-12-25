@@ -18,6 +18,8 @@ from collections import deque
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
+from multiprocessing import AuthenticationError
+from multiprocessing.connection import Client
 from pathlib import Path
 from typing import Annotated, Literal
 from urllib.parse import urlsplit
@@ -27,6 +29,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, ConfigDict, Field, SecretStr
 from starlette.exceptions import HTTPException
 
 from . import logs
@@ -69,6 +72,8 @@ class Settings:
     # Where scripts/run_dashboard.py picks up videos from the admin page. None: no uploads.
     replay_uploads: str | None = None
     max_upload_bytes: int = 500_000_000
+    # Port and secret of scripts/phone_control.py on this computer. None: no phone from the page.
+    camera_control: str | None = None
     matching: MatchingConfig = field(default_factory=MatchingConfig)
 
     def __post_init__(self):
@@ -98,7 +103,17 @@ def settings_from_environment() -> Settings:
         replay_video=os.environ.get("AVYUKT_REPLAY_VIDEO") or None,
         live_file=os.environ.get("AVYUKT_LIVE_FILE") or None,
         replay_uploads=os.environ.get("AVYUKT_REPLAY_UPLOADS") or None,
+        camera_control=os.environ.get("AVYUKT_CAMERA_CONTROL") or None,
     )
+
+
+class PhoneLogin(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    address: str = Field(min_length=1, max_length=100)
+    user: str = Field(default="", max_length=100)
+    password: SecretStr = Field(default=SecretStr(""), max_length=200)
+    camera: Literal["fixed", "motorcycle"] = "fixed"
+    road_top: int = Field(default=45, ge=0, le=90)
 
 
 def _read_json(path: Path) -> dict | None:
@@ -214,7 +229,7 @@ def create_app(settings: Settings, clock=time.time) -> FastAPI:
             response.headers["Content-Security-Policy"] += "; media-src blob:"
         # The path only: bodies and query values may hold a position.
         # The replay page asks several times a second; that would bury everything else.
-        often = request.url.path in ("/api/v1/replay", "/api/v1/live")
+        often = request.url.path in ("/api/v1/replay", "/api/v1/live", "/api/v1/live/camera")
         level = logging.DEBUG if often else logging.INFO
         log.log(level, "request", extra={
             "method": request.method, "path": request.url.path,
@@ -456,6 +471,45 @@ def create_app(settings: Settings, clock=time.time) -> FastAPI:
         """The same for a live camera."""
         return latest_view(settings.live_file) or _error(
             404, "NO_LIVE_CAMERA", "no live camera is connected")
+
+    def this_computer_only(request: Request) -> None:
+        """The phone's password must not cross the Wi-Fi: the page is not encrypted."""
+        if request.client.host not in ("127.0.0.1", "::1"):
+            raise ApiError(403, "THIS_COMPUTER_ONLY",
+                           "a camera can be connected only on the laptop itself")
+
+    def camera_control(**wish) -> dict:
+        if not settings.camera_control:
+            raise ApiError(404, "NO_CAMERA_CONTROL", "this server cannot connect a camera")
+        port, _, secret = settings.camera_control.partition(":")
+        try:
+            with Client(("127.0.0.1", int(port)), authkey=secret.encode()) as line:
+                line.send_bytes(json.dumps(wish).encode())
+                if not line.poll(25):
+                    raise EOFError
+                answer = json.loads(line.recv_bytes())
+        except (OSError, EOFError, AuthenticationError):
+            raise ApiError(503, "NO_CAMERA_CONTROL", "the dashboard program does not answer") \
+                from None
+        if "problem" in answer:
+            raise ApiError(409, "CAMERA_PROBLEM", answer["problem"])
+        return answer
+
+    CAMERA = {"dependencies": [Depends(admin_auth), Depends(this_computer_only)]}
+
+    @app.post("/api/v1/live/camera", **CAMERA)
+    def connect_camera(login: PhoneLogin):
+        """Check the phone's stream and start analysing it. The login is not stored."""
+        return camera_control(action="connect", **login.model_dump() | {
+            "password": login.password.get_secret_value()})
+
+    @app.delete("/api/v1/live/camera", **CAMERA)
+    def disconnect_camera():
+        return camera_control(action="disconnect")
+
+    @app.get("/api/v1/live/camera", **CAMERA)
+    def camera_state():
+        return camera_control(action="state")
 
     def latest_view(file) -> Response | None:
         content = None

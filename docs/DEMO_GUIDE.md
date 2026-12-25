@@ -68,10 +68,18 @@ Double-click `START_AVYUKT.bat`. The admin page opens by itself; paste the token
 
 | Page | For |
 |---|---|
-| `/admin` | Start a ready demonstration or upload a video |
-| `/admin/live` | The phone's live picture with boxes |
+| `/admin` | Dashboard: connect the live camera, upload a recorded video, or start a ready demonstration |
+| `/admin/live` | Connect the phone, and its live picture with boxes |
 | `/replay` | What the rider sees. On the phone it follows the video on the admin page |
 | `/console` | Operations: cameras, hazards, faults |
+
+**Live camera**
+
+1. Start *IP Webcam* on the phone, with a user name and password. Phone and laptop must be on the same Wi-Fi or hotspot.
+2. On the laptop click *Connect live camera*, type the address from the app and the same login. Choose *standing still* if the phone rests somewhere.
+3. *Disconnect camera* ends it and deletes the last picture.
+
+Connecting works only on the laptop itself (`http://127.0.0.1:...`), so that the password does not cross the Wi-Fi from another device. It is not saved. From the laptop to the phone it travels unencrypted, as with every use of the app: take a password that you use nowhere else.
 
 **Ready demonstrations**
 
@@ -80,14 +88,37 @@ Double-click `START_AVYUKT.bat`. The admin page opens by itself; paste the token
 | Simulated motorcycle ride | Drawn road. Warning after about 10 s. Drawn trees are sometimes taken for people |
 | Real stopped car | Warning after 15 s |
 | Real passing traffic | No warning |
+| Real night ride | Pink *Caution: ... close ahead* warnings for this rider: people, a dog, motorcycles, a parked three-wheeler (called "car"). "No hazards reported" for other riders is right |
 
-The two real ones appear only if their videos are in `clips/public-footage/`. Sources and licences: [report](../testing/vision_board/REAL_ROAD_VIDEO_END_TO_END_REPORT.md).
+The real ones appear only if their videos are on this computer: `clips/public-footage/` and, for the night ride, `video clips/`. Sources and licences: [report](../testing/vision_board/REAL_ROAD_VIDEO_END_TO_END_REPORT.md).
 
 **Your own video**
 
 - Only a camera that stood still can confirm a hazard: a vehicle must stand in the marked area for 15 s. The video should be at least 30 s long.
-- A video from a moving motorcycle shows detections only, because it has no speed.
+- A video from a moving motorcycle cannot confirm a hazard, because it has no speed. The page warns this rider instead, *Caution: person close ahead*: something large in the middle of the picture. That is experimental, makes no hazard event and warns no other rider.
 - Up to 500 MB. The video stays on the laptop and is deleted at the next upload, demonstration or start.
 - If the browser cannot play the format, the analysed pictures are shown, about 5 a second.
 
 Position and rider are made up, and the pages say so.
+
+## Five minutes for judges
+
+Before: plug in the laptop, close other programs, double-click `START_AVYUKT.bat`, sign in, and play each demonstration once. Open `/replay` on the phone.
+
+1. **The problem (30 s).** "A rider cannot see a stopped vehicle behind a bend or in the dark. AVYUKT lets one camera warn the riders who come next."
+2. **Simulated motorcycle ride (1 min).** "This is a drawn road, so we know the truth. The car is found, confirmed, stored by the server, and only the rider coming up behind is warned." Point at the five boxes, then change the rider to *On the other side of the road*: no warning.
+3. **Real stopped car (1 min).** "Real footage. It waits 15 seconds, so that a short stop gives no false alarm." Show the phone.
+4. **Real passing traffic (30 s).** "Moving and parked cars give no warning."
+5. **Real night ride (1 min).** "A real night ride. It finds people and vehicles and warns this rider of what is close ahead. To warn others it also needs GPS and speed, so it honestly says that it cannot confirm."
+6. **Live camera, if you tested it before (1 min).** Point the phone at a screen that plays road footage, and say so.
+7. **What is next (30 s).** The live camera with GPS on a motorcycle, the detection on the UNO Q, and measuring the accuracy.
+
+**Likely questions**
+
+| Question | Answer |
+|---|---|
+| How accurate is it? | Not measured yet. We have no labelled Indian road videos. |
+| Does it run on the UNO Q? | Short detection runs did, and both sensors were read on it. Today's demonstration runs on the laptop. |
+| Is the "close ahead" warning reliable? | It is experimental. It judges size and place in the picture only. It can miss something or use the wrong name: in our night video one motorcycle with glaring headlights is called "car". |
+| Are GPS and rider real? | No, simulated, and the page says so. |
+| What does it not see? | Potholes, rocks and fallen trees. The model knows people, animals and vehicles. |

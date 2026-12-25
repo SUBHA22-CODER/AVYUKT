@@ -9,11 +9,12 @@
   <link rel="stylesheet" href="/static/console.css">
   <link rel="stylesheet" href="/static/replay.css">
   <script type="module" src="/static/replay.js"></script>
+  <script type="module" src="/static/live.js"></script>
 </head>
 <body data-page="live">
   <nav id="menu" aria-label="Pages">
     <b>AVYUKT</b>
-    <a href="/admin">Video demo</a>
+    <a href="/admin">Dashboard</a>
     <a href="/admin/live" aria-current="page">Live camera</a>
     <a href="/replay">Rider view</a>
     <a href="/console">Operations</a>
@@ -32,22 +33,41 @@
       <h2>Connect your phone</h2>
       <ol>
         <li>Open <b>IP Webcam</b> on the phone, set a user name and password, and tap <b>Start server</b>.</li>
-        <li>Rest the phone so that it stands still and sees the road.</li>
-        <li>On the laptop, open PowerShell in the project folder and run <code>.venv\Scripts\python scripts/connect_phone.py --still</code></li>
+        <li>Phone and laptop must be on the same Wi-Fi or hotspot.</li>
+        <li>Type the address that the app shows, and the same user name and password.</li>
       </ol>
-      <p>The picture appears here by itself.</p>
+      <form id="phone">
+        <label>Address in the app<input id="address" placeholder="192.168.43.1:8080" autocomplete="off" required></label>
+        <label>User name<input id="user" autocomplete="off"></label>
+        <label>Password<input id="password" type="password" autocomplete="off"></label>
+        <label>How it films<select id="camera">
+          <option value="fixed">Phone standing still</option>
+          <option value="motorcycle">Phone moving</option>
+        </select></label>
+        <label id="road"><span>Road begins at <span id="shownTop">45</span> % from the top</span><input id="roadTop" type="range" min="0" max="90" step="5" value="45"></label>
+        <button id="join">Connect live camera</button>
+        <p id="hint" class="small"></p>
+      </form>
+      <p class="small">The password goes only from this laptop to the phone and is not saved.</p>
     </section>
+    <p id="cameraState" role="status"></p>
+    <button id="leave" hidden>Disconnect camera</button>
     <div id="content" hidden>
       <ol id="steps" aria-label="What each part is doing now"><li data-step="camera"><b>Camera</b><span></span></li><li data-step="detect"><b>Finds objects</b><span></span></li><li data-step="decide"><b>Decides</b><span></span></li><li data-step="server"><b>Server</b><span></span></li><li data-step="rider"><b>Rider</b><span></span></li></ol>
       <section id="video">
         <canvas id="picture" role="img" aria-label="Road picture with the detected objects"></canvas>
         <p id="caption"></p>
-        <ul id="legend"><li data-colour="red">Confirmed hazard</li><li data-colour="yellow">Standing still, being checked</li><li data-colour="green">No hazard</li><li data-colour="white">Not sure</li><li data-colour="blue">Road area</li></ul>
+        <ul id="legend"><li data-colour="red">Confirmed hazard</li><li data-colour="yellow">Standing still, being checked</li><li data-colour="green">No hazard</li><li data-colour="white">Not sure</li><li data-colour="blue">Road area</li><li data-colour="pink">Close ahead</li></ul>
         <p id="source" class="small"></p>
       </section>
       <div id="now">
+        <section id="near" hidden>
+          <p class="for">Warning for this rider</p>
+          <h2 id="nearText"></h2>
+          <p class="small">Experimental, accuracy not measured. Not sent to other riders: the video has no GPS or speed.</p>
+        </section>
         <section id="warning" data-screen="waiting">
-          <p class="for">What the rider sees</p>
+          <p class="for">What other riders are told</p>
           <div role="status"><h2 id="headline"></h2></div>
           <p id="detail"></p>
           <label>Try another rider<select id="rider"></select></label>

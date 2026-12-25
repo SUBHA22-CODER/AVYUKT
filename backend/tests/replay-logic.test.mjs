@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { LAG_S, Outcomes, describe, eventName, judge, nearest, reasonText, riderPosition, steer, videoTarget } from "../avyukt_backend/static/replay-logic.js";
+import { LAG_S, Outcomes, closeAhead, describe, eventName, judge, nearest, reasonText, riderPosition, steer, videoTarget } from "../avyukt_backend/static/replay-logic.js";
 
 const EVENT = { event_id: "a", event_type: "stationary_obstruction", state: "CONFIRMED", confidence: 0.7,
   latitude: 22.5, longitude: 88.3, road_direction_deg: 180, affects_all_directions: false,
@@ -80,4 +80,25 @@ test("objects and events are described in plain words", () => {
   assert.equal(said("UNCERTAIN", "NO_SPEED"), "Car: not sure (speed not known)");
   assert.equal(eventName({ event_type: "stationary_obstruction", object_label: "car" }), "Stopped car");
   assert.equal(eventName({ event_type: "visibility_degradation", visibility_class: "SEVERE" }), "Poor visibility (severe)");
+});
+
+test("close ahead: large, in the middle, and seen twice", () => {
+  const seen = (...objects) => ({ objects });
+  const person = (x, height) => ({ label: "person", score: 0.6, box: [x - 30, 700 - height, x + 30, 700] });
+  const near = person(240, 200), far = person(240, 60), side = person(60, 200);
+  const look = (...pictures) => closeAhead(pictures, 478, 850).map((o) => o.label);
+  assert.deepEqual(look(seen(near), seen(near)), ["person"]);
+  assert.deepEqual(look(seen(near)), [], "one picture is not enough");
+  assert.deepEqual(look(seen(near), seen()), [], "it must be there now");
+  assert.deepEqual(look(seen(far), seen(far)), []);
+  assert.deepEqual(look(seen(side), seen(side)), []);
+  assert.deepEqual(look(seen({ ...near, label: "chair" }), seen({ ...near, label: "chair" })), []);
+});
+
+test("the motorcycle's own mirror is not a car ahead", () => {
+  const box = (label, top, bottom) => ({ objects: [{ label, score: 0.4, box: [130, top, 340, bottom] }] });
+  const look = (picture) => closeAhead([picture, picture], 478, 850).length;
+  assert.equal(look(box("car", 690, 848)), 0, "a car is taller than the camera, so it reaches the horizon");
+  assert.equal(look(box("car", 420, 640)), 1);
+  assert.equal(look(box("dog", 560, 640)), 1, "a dog is lower than the camera");
 });

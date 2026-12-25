@@ -548,10 +548,11 @@ describe("replay page", { concurrency: false }, () => {
     try {
       await signIn(page);
       await page.until('/No hazards reported/.test(document.querySelector("#headline").innerText)');
-      assert.match(await page.text("#banner"), /REPLAY, NOT A LIVE CAMERA[\s\S]*SIMULATED/);
+      assert.match(await page.text("#banner"), /DEMO: RECORDED VIDEO, SIMULATED RIDER \(NO REAL GPS\)/);
       assert.match(await page.text("#caption"), /Pass 1, 1\.0 s into the video, analysed picture 31/);
       assert.match(await page.text("#objects"), /Car: not sure \(speed not known\)/);
       assert.match(await page.text("#detail"), /no position/);
+      assert.match(await page.text("#near"), /Nothing close ahead[\s\S]*accuracy not measured/);
       assert.match(await page.text("#none"), /nothing to warn about/);
       assert.equal(await page.run('document.querySelector("#picture").width'), 478);
       assert.deepEqual(await page.run(ACCESSIBLE), []);
@@ -560,6 +561,26 @@ describe("replay page", { concurrency: false }, () => {
       proxy.faults["/api/v1/replay"] = replay({ frame: 37, picture: "AAAA" });
       await page.until('/picture 37.*cannot be shown/.test(document.querySelector("#caption").innerText)', "a broken picture");
       assert.equal(await page.text("#feed"), "Connected");
+      assert.deepEqual(page.errors, []);
+    } finally { await page.close(); proxy.close(); }
+  });
+
+  test("this rider is warned of what is close, but not by a hazard of another camera", async () => {
+    const proxy = await startProxy(BASE);
+    const person = [{ box: [200, 450, 280, 700], label: "person", score: 0.8, decision: "UNCERTAIN", reason: "NO_SPEED" }];
+    proxy.faults["/api/v1/replay"] = replay({ objects: person, recent: [{ frame: 31, video_time_s: 1, objects: person }] });
+    proxy.faults["/api/v1/events"] = () => ({ events: [] });
+    proxy.faults["/api/v1/events/nearby"] = () => ({ server_time: NOW(), coverage: "ACTIVE", events: [near] });
+    const page = await browser.open(`${proxy.url}/replay`, { width: 1366, height: 768 });
+    try {
+      await signIn(page);
+      await page.until('/picture 31/.test(document.querySelector("#caption").innerText)', "the first picture", 8);
+      proxy.faults["/api/v1/replay"] = replay({ objects: person, frame: 37, video_time_s: 1.2, recent: [{ frame: 31, video_time_s: 1, objects: person }, { frame: 37, video_time_s: 1.2, objects: person }] });
+      await page.until('/^Caution: person close ahead/.test(document.querySelector("#nearText").innerText)', "the warning", 8);
+      assert.match(await page.text("#log"), /THIS RIDER Caution: person close ahead/);
+      await page.until('/This rider warned/.test(document.querySelector("#steps [data-step=rider]").innerText)', "the last step says so", 5);
+      await page.until('/No hazards reported/.test(document.querySelector("#headline").innerText)', "nothing from another camera", 8);
+      assert.deepEqual(await page.run(ACCESSIBLE), []);
       assert.deepEqual(page.errors, []);
     } finally { await page.close(); proxy.close(); }
   });
@@ -599,6 +620,12 @@ describe("replay page", { concurrency: false }, () => {
     try {
       await signIn(page); // no camera is connected yet
       await page.until('getComputedStyle(document.querySelector("#connect")).display !== "none"', "how to connect");
+      assert.deepEqual(await page.run(ACCESSIBLE), []);
+      proxy.faults["/api/v1/live/camera"] = () => ({ connected: true });
+      await page.run(`{const set=(id,v)=>{document.querySelector(id).value=v}; set("#address","10.0.0.5:8080"); set("#user","me"); set("#password","pw"); document.querySelector("#join").click()}`);
+      await page.until('/^Connected/.test(document.querySelector("#cameraState").innerText)', "connected", 8);
+      assert.equal(await page.run('document.querySelector("#password").value'), "", "the password does not stay on the page");
+      assert.equal(await page.run('document.querySelector("#leave").hidden'), false);
       proxy.faults["/api/v1/live"] = replay({ input: "live", video: "live camera", video_time_s: null, started_at: NOW() });
       await page.until('/^Live, /.test(document.querySelector("#caption").innerText)', "the live picture", 8);
       assert.equal(await page.run('document.querySelector("#picture").width'), 478);
@@ -606,6 +633,24 @@ describe("replay page", { concurrency: false }, () => {
       assert.deepEqual(await page.run(ACCESSIBLE), []);
       delete proxy.faults["/api/v1/live"];
       await page.until('document.querySelector("#content").hidden', "no old picture", 8);
+      assert.deepEqual(page.errors, []);
+    } finally { await page.close(); proxy.close(); }
+  });
+
+  test("admin page: a started demonstration comes into view by itself", async () => {
+    const proxy = await startProxy(BASE);
+    proxy.faults["/api/v1/events"] = () => ({ events: [] });
+    proxy.faults["/api/v1/replay/demos"] = () => ({ demos: ["night"] });
+    proxy.faults["/api/v1/replay/demos/night"] = () => ({ id: "d1" });
+    proxy.faults["/api/v1/replay/upload"] = () => ({ id: "d1", state: "RUNNING" });
+    const page = await browser.open(`${proxy.url}/admin`, { width: 1366, height: 768 });
+    try {
+      await signIn(page);
+      await page.until('document.querySelector("#demos button")', "the demonstration", 8);
+      await page.run('document.querySelector("#demos button").click()');
+      await page.until('/^Playing/.test(document.querySelector("#uploadState").innerText)', "started", 8);
+      proxy.faults["/api/v1/replay"] = replay(); // its first picture comes a little later
+      await page.until('(({ top }) => top >= 0 && top < 300)(document.querySelector("#picture").getBoundingClientRect()) && !document.querySelector("#content").hidden', "the picture in view", 8);
       assert.deepEqual(page.errors, []);
     } finally { await page.close(); proxy.close(); }
   });
@@ -619,7 +664,8 @@ describe("replay page", { concurrency: false }, () => {
       assert.equal(await page.run('getComputedStyle(document.querySelector("#choose")).display'), "none", "only after signing in");
       await signIn(page); // no video is playing yet
       await page.until('getComputedStyle(document.querySelector("#choose")).display !== "none"', "the form");
-      await page.run('document.querySelector("#own").open = true');
+      assert.match(await page.text("#goLive"), /Connect live camera/);
+      assert.ok(await page.run('document.querySelector("#file").getClientRects().length > 0'), "the upload is visible at once");
       assert.deepEqual(await page.run(ACCESSIBLE), []);
       const send = () => page.run('document.querySelector("#send").click()');
       await page.choose("#file", path.resolve("README.md"));

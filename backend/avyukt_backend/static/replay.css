@@ -5,23 +5,25 @@
 [data-signed] #choose, [data-signed]:not([data-seen]) #connect { display: block; }
 #choose h2, #connect h2 { margin-top: 22px; }
 #connect { font-size: 1.15rem; line-height: 1.6; max-width: 75ch; }
-#connect code { background: var(--asphalt-2); padding: 3px 8px; overflow-wrap: anywhere; }
+#choose h3 { margin: 18px 0 8px; font-size: 1.25rem; }
+#goLive { display: grid; gap: 4px; padding: 16px 18px; font-size: 1.05rem; background: var(--asphalt-2); color: var(--paint); border: 2px solid var(--good); text-decoration: none; }
+#goLive b { font-size: 1.5rem; }
+#goLive:hover { border-color: var(--warn); }
 
-#demos { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+#demos { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; }
 #demos button { display: grid; gap: 4px; align-content: start; text-align: left; padding: 16px 18px; font-size: 1.05rem; font-weight: 400; background: var(--asphalt-2); color: var(--paint); border: 2px solid var(--line); }
 #demos b { font-size: 1.3rem; }
 #demos button:hover, #demos button[aria-pressed=true] { border-color: var(--warn); }
 #demos button:disabled { cursor: wait; color: var(--muted); }
-#own { margin-top: 12px; }
-#own summary { font-size: 1.15rem; color: var(--paint); }
+#own { padding: 2px 18px 16px; border: 2px solid var(--line); }
 #upload { margin-top: 6px; }
 #upload input[type=file] { padding: 12px 14px; }
-#upload p, #uploadState { flex-basis: 100%; }
+#upload p, #uploadState, #phone p { flex-basis: 100%; }
 #progress { width: 100%; margin-top: 12px; accent-color: var(--warn); }
-#uploadState { font-size: 1.15rem; margin-top: 10px; }
-#uploadState:empty { display: none; }
-#uploadState[data-level=bad] { color: var(--bad); }
-#uploadState[data-level=good] { color: var(--good); }
+#uploadState, #cameraState { font-size: 1.15rem; margin-top: 10px; }
+#uploadState:empty, #cameraState:empty { display: none; }
+#uploadState[data-level=bad], #cameraState[data-level=bad] { color: var(--bad); }
+#uploadState[data-level=good], #cameraState[data-level=good] { color: var(--good); }
 
 #content { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 20px 28px; margin-top: 22px; }
 #content[data-wide=true] { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
@@ -42,9 +44,17 @@
 #legend [data-colour=yellow] { --box: #ffc20e; }
 #legend [data-colour=green] { --box: #63d297; }
 #legend [data-colour=white] { --box: #f4f1e8; }
+#legend [data-colour=pink] { --box: #ff8fd8; }
 #legend [data-colour=blue] { --box: #4aa3ff; }
 #now h2 { margin-top: 22px; }
 #side h2 { margin-top: 20px; }
+#near { background: var(--asphalt-2); border-left: 10px solid var(--line); padding: 18px 20px; margin-bottom: 14px; }
+#near h2 { margin: 2px 0 8px; font-size: 1.9rem; line-height: 1.1; }
+#near .for { margin: 0; }
+#near[data-close=true] { background: #ff8fd8; color: #17191a; border-color: #17191a; }
+#near[data-close=true] h2 { font-size: 2.4rem; }
+#near[data-close=true] .small { color: #17191a; }
+#log b[data-result="THIS RIDER"] { color: #ff8fd8; }
 #warning { background: var(--asphalt-2); border-left: 10px solid var(--line); padding: 18px 20px; }
 #warning h2 { margin: 2px 0 0; font-size: 2.1rem; line-height: 1.05; }
 #warning > p { margin: 8px 0 16px; font-size: 1.15rem; }

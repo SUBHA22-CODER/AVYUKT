@@ -32,8 +32,8 @@ def pipeline(*tracks, clear=False):
             trend=SimpleNamespace(value="UNKNOWN")))
 
 
-def track(seen, label="car", score=0.8):
-    return SimpleNamespace(id=1, label=label, score=score, box=(1.0, 2.0, 30.0, 40.0),
+def track(seen, label="car", score=0.8, seen_as=None):
+    return SimpleNamespace(id=1, label=label, seen_as=seen_as or label, score=score, box=(1.0, 2.0, 30.0, 40.0),
                            last_seen=seen)
 
 
@@ -47,6 +47,22 @@ def view(tmp_path):
 
 def shown(view):
     return json.loads(view.path.read_text())
+
+
+def test_a_box_is_named_after_what_is_seen_now(view):
+    # A person who took over the box of a passing car was still called a car.
+    view.show(frame(3), HEALTH, pipeline(track(100.6, seen_as="person")), now=100.8, skipped=0)
+    assert shown(view)["objects"][0]["label"] == "person"
+    assert shown(view)["totals"]["detected"] == {"person": 1}
+
+
+def test_the_tracker_remembers_the_latest_name():
+    from avyukt_edge.detection import Detection
+    from avyukt_edge.tracking import Tracker
+    tracker = Tracker()
+    for n, label in enumerate(("car", "car", "person")):
+        found, = tracker.update([Detection(label=label, score=0.8, box=(1, 2, 30, 40))], n / 5)
+    assert (found.label, found.seen_as) == ("car", "person")
 
 
 def test_picture_boxes_and_numbers_belong_to_the_same_frame(view):

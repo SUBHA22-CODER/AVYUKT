@@ -161,11 +161,32 @@ Not a guarantee, but without these a motorcycle camera cannot confirm a hazard:
 
 Not on a busy road, and only with a vehicle that is parked there anyway.
 
+## Later: warning "close ahead" on the motorcycle video
+
+The page now warns this rider of what is large and in the middle of the picture. It needs no speed. It is **experimental**, makes no hazard event and warns no other rider.
+
+- The rule was adjusted on this same video: the motorcycle's own mirror was first taken for a car ahead, so a rule against that was added. The video is therefore no independent test.
+- Ten pictures in which something was marked were looked at. A dog, people, two motorcycles and a parked three-wheeler were really there. One extra box, "bicycle", was wrong.
+- One person was announced as "car", because a box keeps the name it had most often. The page now shows the name from the latest picture.
+- At 28.9 s an oncoming motorcycle with glaring headlights is announced as "car". That is the detector's own mistake and remains.
+- Objects that were missed were not counted. **The accuracy is not measured.**
+
 ## Tests of the program after the last change
 
 | | |
 |---|---|
-| Camera program and backend | 817 of 817 passed |
-| Page logic | 42 of 42 passed |
-| Page `/replay` in a real browser | PASSED before the last small changes; afterwards seen working in Chrome with the stopped car |
-| All browser tests, delivery tests | **NOT_VERIFIED after the last change.** 40 of 40 browser tests had passed shortly before. The repeats failed at changing places, while the laptop was short of memory and ran about ten times slower. The operations page and the sending of events were not changed in between. To be repeated on a quiet laptop |
+| Camera program | 425 of 425 passed |
+| Backend | 417 of 417 passed |
+| Scripts, with the phone connection | 119 of 119 passed |
+| Event delivery | 56 of 56 passed in the last run |
+| Page logic | 45 of 45 passed |
+| All pages in a real browser | 44 of 44 passed |
+
+Run in parts on one laptop, 25 December 2026. After the backend and script runs only the text of the banner and browser tests were changed.
+
+Earlier the same day the delivery tests failed twice, each time in one test:
+
+- *Lost database connections:* the test cut the connection without end. On the busy laptop that took 600 s, and 9 events reached their limit of ten minutes. The test now stops cutting after 60 connections and checks that nothing expired.
+- *Node killed while sending:* a waiting time ran out once. The cause was not found. It passed in three repeats and in the last full run.
+
+**Not tested:** a real phone on the page `/admin/live`. A pretend phone, a program that streams a public video, was connected, refused with a wrong password, and disconnected.

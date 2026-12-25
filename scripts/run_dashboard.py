@@ -11,9 +11,10 @@
 The page /admin starts ready demonstrations and takes an uploaded video, also without
 --replay. The upload stays in clips/dashboard/uploads until the next upload or start.
 
-A real phone camera is added with scripts/connect_phone.py while this runs, and is shown
-as LIVE. With --network use only your own hotspot or home network: the page and its token
-travel unencrypted. Never forward the port to the internet. Ctrl+C stops everything.
+The page /admin/live connects a phone camera (scripts/connect_phone.py does it without the
+page, and with the phone's position). It is shown as LIVE. With --network use only your own
+hotspot or home network: the page and its token travel unencrypted. Never forward the port to
+the internet. Ctrl+C stops everything.
 """
 
 import argparse
@@ -37,6 +38,7 @@ LIVE_VIEW = WORK / "live-view.json"  # the phone's latest picture, while it is c
 PORT = WORK / "port.txt"
 FOOTAGE = ROOT / "clips" / "public-footage"  # downloaded, see docs/DEMO_GUIDE.md
 SETTINGS = ROOT / "testing" / "footage_tests"
+OWN_RIDES = ROOT / "video clips"  # the first video in it; not in Git
 REAL_DEMOS = {"car": ("manhole/manhole.webm", "fixed-camera-stopped-car.json"),
               "traffic": ("cobble/cobble.webm", "fixed-camera-passing-cars.json")}
 MODEL = ROOT / "models" / "yolox_nano.onnx"
@@ -79,9 +81,13 @@ def upload_settings(wish) -> dict:
             "lane_polygon": [[0, top], [1, top], [1, 1], [0, 1]]}
 
 
+def own_ride() -> Path | None:
+    return next(iter(sorted(OWN_RIDES.glob("*.mp4"))), None)
+
+
 def demos() -> list:
     return ["ride", *(name for name, (video, _) in REAL_DEMOS.items()
-                      if (FOOTAGE / video).is_file())]
+                      if (FOOTAGE / video).is_file()), *(["night"] if own_ride() else [])]
 
 
 def draw_ride():
@@ -112,6 +118,8 @@ def demo(name) -> tuple:
         return video, {"mode": "mobile", "simulated": True, "label": "Drawn motorcycle ride",
                        "camera": {"hfov_deg": HFOV_DEG, "height_m": CAMERA_HEIGHT,
                                   "horizon": HORIZON}}, ["--location", str(places)]
+    if name == "night":
+        return own_ride(), camera_settings(None) | {"label": "Real motorcycle ride"}, []
     video, settings = REAL_DEMOS[name]
     return FOOTAGE / video, camera_settings(SETTINGS / settings), []
 
@@ -219,7 +227,9 @@ def main():
 
 
 def run(args, database, keys):
+    from phone_control import PhoneControl
     base, processes = f"http://127.0.0.1:{args.port}", []
+    phone = PhoneControl(base, keys)
     uploads, replay, wish = Uploads(UPLOADS), None, None
 
     def start_replay(video, settings, more=()):
@@ -236,6 +246,7 @@ def run(args, database, keys):
             AVYUKT_NODE_KEYS=nodes, AVYUKT_ADMIN_TOKEN=keys["admin"], AVYUKT_DATABASE=database,
             AVYUKT_REPLAY_FILE=str(VIEW), AVYUKT_LIVE_FILE=str(LIVE_VIEW),
             AVYUKT_REPLAY_UPLOADS=str(UPLOADS) if MODEL.is_file() else "",
+            AVYUKT_CAMERA_CONTROL=phone.listen() if MODEL.is_file() else "",
             AVYUKT_REPLAY_VIDEO=str(Path(args.replay).resolve()) if args.replay else ""))
         wait_until_up(base, processes[0])
         (UPLOADS / "demos.json").write_text(json.dumps({"demos": demos()}))
@@ -251,7 +262,7 @@ def run(args, database, keys):
                 camera={"hfov_deg": HFOV_DEG, "height_m": CAMERA_HEIGHT, "horizon": HORIZON}))
         print(f"On this computer: {base}/console")
         print(f"Upload a video:   {base}/admin")
-        print(f"Live camera:      {base}/admin/live, after scripts/connect_phone.py")
+        print(f"Live camera:      {base}/admin/live")
         if args.replay:
             print(f"Road video:       {base}/replay")
         if args.network:
@@ -290,6 +301,7 @@ def run(args, database, keys):
     except KeyboardInterrupt:
         return 0
     finally:
+        phone.disconnect()
         processes += [replay] if replay else []
         for process in processes:
             if process.poll() is None:

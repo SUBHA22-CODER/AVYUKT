@@ -11,6 +11,7 @@ const DEMOS = {
   ride: ["Simulated motorcycle ride", "Drawn road. A car stands ahead, and the rider behind is warned after about 10 seconds. Drawn trees are sometimes taken for people."],
   car: ["Real stopped car", "Night camera. The warning comes after 15 seconds."],
   traffic: ["Real passing traffic", "Cars drive by or are parked beside the road. No warning may come."],
+  night: ["Real night ride", "Our own motorcycle video. Shows what is close ahead. Without GPS nothing is sent to others."],
 };
 const PROBLEMS = {
   UNREADABLE: "This file cannot be read as a video. The one before is still playing.",
@@ -53,6 +54,7 @@ async function startDemo(name, chosen) {
     await untilRunning((await ask(`/api/v1/replay/demos/${name}`, "POST")).id);
     for (const button of $("demos").children) button.setAttribute("aria-pressed", button === chosen);
     say(`Playing: ${DEMOS[name][0]}. The rider view shows the same.`, "good");
+    goToVideo();
   } catch (error) {
     say(error.message, "bad");
   } finally {
@@ -88,6 +90,12 @@ async function untilRunning(id) {
   throw new Error("The analysis did not start. Is scripts/run_dashboard.py still running?");
 }
 
+/** The new video plays below the choices. */
+async function goToVideo() {
+  for (const end = Date.now() + 20000; $("content").hidden && Date.now() < end;) await new Promise((resolve) => setTimeout(resolve, 200));
+  $("content").scrollIntoView({ block: "start" });
+}
+
 function choose() {
   $("road").hidden = $("camera").value !== "fixed";
   $("hint").textContent = HINTS[$("camera").value];
@@ -110,6 +118,7 @@ $("upload").addEventListener("submit", async (submitted) => {
     await untilRunning(id);
     for (const button of $("demos").children) button.setAttribute("aria-pressed", "false");
     say("Playing your video. The rider view shows the same.", "good");
+    goToVideo();
   } catch (error) {
     say(error.message, "bad");
   } finally {

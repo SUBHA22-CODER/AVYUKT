@@ -21,7 +21,7 @@ In a second PowerShell window:
 .venv\Scripts\python scripts/connect_phone.py                # phone on a motorcycle, needs GPSLogger
 ```
 
-It asks for the address that *IP Webcam* shows, the user name and the password. The password is neither displayed nor saved.
+It asks for the address that *IP Webcam* shows, the user name and the password. The password is neither displayed nor saved. Without GPSLogger it is easier on the page `/admin/live`: *Connect live camera*.
 
 **Dashboard on the phone:** open the printed address in Chrome. Without HTTPS, the menu entry *Add to Home screen* makes a shortcut, not an installed app. There is no offline use. For the same reason Chrome gives the **rider page no GPS** at this address.
 

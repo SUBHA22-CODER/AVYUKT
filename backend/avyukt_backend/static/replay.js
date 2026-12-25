@@ -1,6 +1,6 @@
 import { checkEvents, failureText, splitEvents, whenText } from "./console-logic.js";
 import { checkFeed, view } from "./rider-logic.js";
-import { Outcomes, RIDERS, describe, eventName, judge, nearest, reasonText, riderPosition, steer, videoTarget } from "./replay-logic.js";
+import { Outcomes, RIDERS, closeAhead, describe, eventName, judge, nearest, reasonText, riderPosition, steer, videoTarget } from "./replay-logic.js";
 
 const PICTURE_MS = 150, RESULTS_MS = 400, EVENTS_MS = 2000, OLD_S = 5;
 const COLOURS = { UNCERTAIN: "#f4f1e8", MOVING: "#63d297", STATIONARY_CANDIDATE: "#ffc20e",
@@ -12,6 +12,9 @@ let running = 0; // changes with every login, so that old loops end
 let latest = null, age = 0, arrived = 0;
 let video = null; // null: it cannot be played here, so the analysed pictures are shown instead
 let results = new Map(); // pass -> analysed pictures
+let near = []; // of the shown picture, close and in the middle
+let nearUntil = 0; // a notice stays long enough to be read
+const NOTICE_MS = 1500;
 let openings = 0, stored = 0, playing; // playing: when the camera program started
 let shownPass = 0, shown = null;
 let outcomes = new Outcomes();
@@ -69,9 +72,10 @@ function paint(image, data, objects) {
   }
   pen.font = `bold ${15 * size}px sans-serif`;
   pen.lineWidth = 2 * size;
-  for (const { box: [x1, y1, x2, y2], label, score, decision } of objects) {
+  for (const object of objects) {
+    const { box: [x1, y1, x2, y2], label, score, decision } = object;
     const text = `${label} ${score.toFixed(2)}`, top = Math.max(18 * size, y1);
-    pen.strokeStyle = pen.fillStyle = COLOURS[decision] ?? "#f4f1e8";
+    pen.strokeStyle = pen.fillStyle = near.includes(object) ? "#ff8fd8" : COLOURS[decision] ?? "#f4f1e8";
     pen.strokeRect(x1, y1, x2 - x1, y2 - y1);
     pen.fillRect(x1, top - 18 * size, pen.measureText(text).width + 8 * size, 18 * size);
     pen.fillStyle = "#17191a";
@@ -79,9 +83,27 @@ function paint(image, data, objects) {
   }
 }
 
+/** Only for a camera that moves without a known speed: there nothing can be confirmed. */
+function drawNear(result) {
+  const known = (results.get(video ? shownPass : latest.pass) ?? []).filter((r) => r.frame <= result.frame);
+  const applies = latest.location_state === "NOT_CONFIGURED";
+  near = applies ? closeAhead(known, latest.width, latest.height) : [];
+  $("near").hidden = !applies;
+  const kinds = [...new Set(near.map((o) => o.label))];
+  if (kinds.length) nearUntil = Date.now() + NOTICE_MS;
+  else if (Date.now() < nearUntil) return;
+  $("near").dataset.close = near.length > 0;
+  const text = kinds.length ? `Caution: ${kinds.join(" and ")} close ahead` : "Nothing close ahead detected";
+  if (kinds.length && $("nearText").textContent !== text) {
+    addToLog("THIS RIDER", ` ${text}, ${LIVE ? new Date().toLocaleTimeString() : `${result.video_time_s.toFixed(1)} s into the video`}`);
+  }
+  $("nearText").textContent = text;
+}
+
 /** The texts for one analysed picture. */
 function drawResult(result) {
   shown = result;
+  drawNear(result);
   $("objects").replaceChildren(...(result.objects.length ? result.objects.map((o) =>
     element("li", describe(o))) : [element("li", "Nothing")]));
   drawState();
@@ -133,6 +155,7 @@ function startOver(run) {
   closeVideo();
   results = new Map();
   shownPass = 0;
+  nearUntil = 0;
   outcomes = new Outcomes();
   $("log").replaceChildren();
   $("none").hidden = false;
@@ -192,9 +215,12 @@ function drawSteps() {
       : ["good", `${LIVE ? "Live" : "Playing"}, ${latest.totals.fps.toFixed(1)} pictures a second`],
     detect: ["good", Object.entries(kinds).map(([kind, n]) => `${n} ${kind}`).join(", ") || "Nothing in view"],
     decide: has("CONFIRMED_OBSTRUCTION") ? ["bad", "Hazard confirmed"]
-      : has("STATIONARY_CANDIDATE") ? ["warn", "Standing still, checking"] : ["good", "No hazard here"],
+      : has("STATIONARY_CANDIDATE") ? ["warn", "Standing still, checking"]
+        : near.length ? ["warn", "Something close ahead"]
+          : latest.location_state === "NOT_CONFIGURED" ? ["", "Cannot confirm: no speed"] : ["good", "No hazard here"],
     server: mine?.failure ? ["bad", "Not reachable"] : ["good", `Working, ${stored} active hazard${stored === 1 ? "" : "s"}`],
-    rider: screen === "alert" ? ["warn", "Warned"] : ["", "No warning"],
+    rider: screen === "alert" ? ["warn", "Warned"]
+      : $("near").dataset.close === "true" && !$("near").hidden ? ["warn", "This rider warned"] : ["", "No warning"],
   };
   for (const [step, [level, text]] of Object.entries(texts)) {
     const item = $("steps").querySelector(`[data-step=${step}]`);
@@ -232,8 +258,8 @@ async function pictures(run) {
       latest = data;
       arrived = performance.now();
       const known = results.get(data.pass) ?? [];
-      const newest = known.at(-1)?.video_time_s ?? -1;
-      known.push(...(data.recent ?? []).filter((r) => r.video_time_s > newest));
+      const newest = known.at(-1)?.frame ?? -1; // a live picture has no time
+      known.push(...(data.recent ?? []).filter((r) => r.frame > newest));
       results = new Map([...results].filter(([pass]) => pass >= data.pass - 1)).set(data.pass, known.slice(-60));
       const id = `${data.started_at} ${data.pass} ${data.frame} ${data.finished}`;
       if (id !== before) {
@@ -328,12 +354,16 @@ function drawEvents(events) {
 
 function writeLog(lines) {
   for (const { rider, event, result, why } of lines) {
-    const item = element("li", undefined, { result });
-    item.append(element("b", result, { result }), ` ${RIDERS[rider]}: ${eventName(event)}. ${why}`);
-    $("log").prepend(item);
+    addToLog(result, ` ${RIDERS[rider]}: ${eventName(event)}. ${why}`);
   }
+}
+
+function addToLog(result, text) {
+  const item = element("li", undefined, { result });
+  item.append(element("b", result, { result }), text);
+  $("log").prepend(item);
   while ($("log").children.length > 50) $("log").lastChild.remove();
-  $("none").hidden = $("log").children.length > 0;
+  $("none").hidden = true;
 }
 
 async function events(run) {
@@ -347,6 +377,9 @@ async function events(run) {
         const answers = Object.fromEntries(await Promise.all(Object.keys(RIDERS).map(async (name) =>
           [name, await ask(name, riderPosition(name, active[0] ?? null))])));
         if (run !== running) return;
+        // The made-up riders of all pages stand at the same place: without a hazard of this
+        // camera, what they are told about belongs to another one.
+        if (!active.length) for (const { feed } of Object.values(feeds)) if (feed) feed.events = [];
         stored = active.length;
         drawRider();
         writeLog(outcomes.next(active, answers));

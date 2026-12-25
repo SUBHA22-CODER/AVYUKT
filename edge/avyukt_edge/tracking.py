@@ -29,6 +29,7 @@ class Track:
     first_seen: float
     last_seen: float
     labels: Counter = field(default_factory=Counter)
+    seen_as: str = ""  # in the latest picture; label is what it was called most often
     hits: int = 1
     history: deque = field(default_factory=lambda: deque(maxlen=60))  # (time, box, score)
     rate: np.ndarray = field(default_factory=lambda: np.zeros(4))
@@ -67,6 +68,7 @@ class Tracker:
         for detection in new:
             track = Track(next(self._ids), detection.box, detection.score, now, now)
             track.labels[detection.label] = 1
+            track.seen_as = detection.label
             track.history.append((now, detection.box, detection.score))
             self.tracks.append(track)
         return self.tracks
@@ -97,5 +99,6 @@ class Tracker:
         track.rate = rate if track.hits == 1 else 0.5 * track.rate + 0.5 * rate
         track.box, track.score, track.last_seen = detection.box, detection.score, now
         track.labels[detection.label] += 1
+        track.seen_as = detection.label
         track.hits += 1
         track.history.append((now, detection.box, detection.score))

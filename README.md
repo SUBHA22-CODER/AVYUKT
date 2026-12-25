@@ -290,7 +290,7 @@ curl.exe -L -o samples/dog.jpg https://raw.githubusercontent.com/Megvii-BaseDete
 
 ### See it in the browser (no camera needed)
 
-Double-click **`START_AVYUKT.bat`**. The admin page opens; paste the token with Ctrl+V and choose a demonstration, or upload your own road video. More in the [demo guide](docs/DEMO_GUIDE.md#the-admin-website).
+Double-click **`START_AVYUKT.bat`**. The dashboard opens; paste the token with Ctrl+V. Connect a phone as live camera, upload your own road video, or choose a ready demonstration. More in the [demo guide](docs/DEMO_GUIDE.md#the-admin-website).
 
 ### Automatic end-to-end check
 

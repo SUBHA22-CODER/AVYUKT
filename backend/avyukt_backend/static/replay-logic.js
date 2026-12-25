@@ -112,3 +112,24 @@ export function describe({ label, decision, reason }) {
 export const eventName = ({ event_type: type, object_label: label, visibility_class: seen }) => (
   type === "stationary_obstruction" ? `Stopped ${label ?? "object"}`
     : type === "visibility_degradation" ? `Poor visibility${seen ? ` (${seen.toLowerCase()})` : ""}` : capital(reasonText(type)));
+
+// Typical heights in metres. Only for a rough "close" or "not close", never shown as a distance.
+const HEIGHT_M = { person: 1.7, bicycle: 1.1, motorcycle: 1.2, car: 1.5, bus: 3, truck: 3, dog: 0.6, cow: 1.4, horse: 1.6, sheep: 0.8 };
+const CLOSE_M = 8, CAMERA_M = 1.2, LOWEST_HORIZON = 0.65;
+
+/**
+ * What is close and in the middle of the picture of a moving camera, now and in one of the
+ * two pictures before. Needs no speed, so it cannot tell whether it stands still. A typical
+ * phone lens is assumed. Things taller than the camera must reach up to about the horizon;
+ * what does not is a part of the motorcycle, such as a mirror. For the page only: it makes no hazard event and warns no other rider.
+ */
+export function closeAhead(pictures, width, height) {
+  const lens = (width / 2) / Math.tan(((width < height ? 40 : 65) / 2) * (Math.PI / 180));
+  const close = ({ objects }) => objects.filter(({ label, box: [x1, y1, x2, y2] }) =>
+    HEIGHT_M[label] && Math.abs((x1 + x2) / 2 / width - 0.5) < 0.2 && (HEIGHT_M[label] * lens) / (y2 - y1) < CLOSE_M
+    && (HEIGHT_M[label] <= CAMERA_M || y1 / height < LOWEST_HORIZON));
+  const [now, ...before] = pictures.slice(-3).reverse();
+  if (!now) return [];
+  const known = new Set(before.flatMap(close).map((o) => o.label));
+  return close(now).filter((o) => known.has(o.label));
+}

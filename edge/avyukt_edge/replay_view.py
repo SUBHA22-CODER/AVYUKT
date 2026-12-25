@@ -23,8 +23,8 @@ from .tracking import START_SCORE
 HAZARDS = ("stationary_obstruction", "visibility_degradation")
 
 
-def _object(item, score, decision, reason) -> dict:
-    return {"box": [round(float(v)) for v in item.box], "label": item.label,
+def _object(item, score, decision, reason, label=None) -> dict:
+    return {"box": [round(float(v)) for v in item.box], "label": label or item.label,
             "score": round(float(score), 2), "decision": decision, "reason": reason}
 
 
@@ -100,8 +100,9 @@ class ReplayView:
         for track, sighting in pipeline.sightings:
             if track.last_seen == frame.timestamp:  # not left from an earlier picture
                 objects.append(_object(
-                    track, track.score, pipeline.decision(track, sighting), sighting.reason))
-                self._counts["detected"][track.label] += track.score >= START_SCORE
+                    track, track.score, pipeline.decision(track, sighting), sighting.reason,
+                    track.seen_as))
+                self._counts["detected"][track.seen_as] += track.score >= START_SCORE
         return objects
 
     def _stopped(self, pipeline) -> list:

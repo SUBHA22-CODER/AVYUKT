@@ -277,13 +277,17 @@ def test_lost_database_connections_during_sending_lose_nothing(empty_postgres):
             publisher.publish(event)
         cuts = 0
         with psycopg.connect(empty_postgres, autocommit=True) as db:
+            # Not without end: on a slow computer nothing would get through between two cuts,
+            # and after ten minutes the events rightly expire.
             while publisher.pending:
-                cuts += db.execute(
-                    "SELECT count(pg_terminate_backend(pid)) FROM pg_stat_activity "
-                    "WHERE datname = current_database() AND pid <> pg_backend_pid()"
-                ).fetchone()[0]
+                if cuts < 60:
+                    cuts += db.execute(
+                        "SELECT count(pg_terminate_backend(pid)) FROM pg_stat_activity "
+                        "WHERE datname = current_database() AND pid <> pg_backend_pid()"
+                    ).fetchone()[0]
                 time.sleep(0.05)
         assert cuts >= 3
+        assert publisher.discarded == 0
         assert sorted(backend.stored_ids()) == sorted(e["event_id"] for e in sent)
         assert publisher.rejected == 0
     finally:

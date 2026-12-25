@@ -78,10 +78,17 @@ def test_a_port_that_another_program_uses_is_refused():
 
 def test_a_demo_is_offered_only_if_its_video_is_here(tmp_path, monkeypatch):
     monkeypatch.setattr(run_dashboard, "FOOTAGE", tmp_path)
+    monkeypatch.setattr(run_dashboard, "OWN_RIDES", tmp_path / "own")
     assert run_dashboard.demos() == ["ride"]  # drawn when it is needed
     (tmp_path / "manhole").mkdir()
     (tmp_path / "manhole" / "manhole.webm").write_bytes(b"x")
     assert run_dashboard.demos() == ["ride", "car"]
+    (tmp_path / "own").mkdir()
+    (tmp_path / "own" / "my ride.mp4").write_bytes(b"x")
+    assert run_dashboard.demos() == ["ride", "car", "night"]
+    video, settings, more = run_dashboard.demo("night")
+    assert video.name == "my ride.mp4" and more == []
+    assert settings["mode"] == "mobile" and "latitude" not in settings  # nothing is made up
 
 
 def test_the_drawn_ride_is_marked_as_simulated(tmp_path, monkeypatch):

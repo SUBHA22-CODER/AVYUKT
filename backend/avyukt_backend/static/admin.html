@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>AVYUKT Video demo</title>
+  <title>AVYUKT Dashboard</title>
   <link rel="icon" href="/static/icon.svg">
   <link rel="stylesheet" href="/static/base.css">
   <link rel="stylesheet" href="/static/console.css">
@@ -14,15 +14,15 @@
 <body data-page="admin">
   <nav id="menu" aria-label="Pages">
     <b>AVYUKT</b>
-    <a href="/admin" aria-current="page">Video demo</a>
+    <a href="/admin" aria-current="page">Dashboard</a>
     <a href="/admin/live">Live camera</a>
     <a href="/replay">Rider view</a>
     <a href="/console">Operations</a>
   </nav>
-  <p id="banner">RECORDED FOOTAGE / REPLAY, NOT A LIVE CAMERA. THE RIDER IS SIMULATED, NOT REAL GPS.</p>
+  <p id="banner">DEMO: RECORDED VIDEO, SIMULATED RIDER (NO REAL GPS)</p>
   <main>
-    <header><h1>Video demo</h1><p id="feed" role="status"></p></header>
-    <p id="intro">Start a ready demonstration, or upload your own road video. AVYUKT analyses it while it plays.</p>
+    <header><h1>Dashboard</h1><p id="feed" role="status"></p></header>
+    <p id="intro">Connect the live camera, or show the demo with a recorded video.</p>
     <form id="login">
       <label>Admin token<input id="token" type="password" autocomplete="off" required></label>
       <button>Open</button>
@@ -30,10 +30,11 @@
       <p id="problem" role="alert"></p>
     </form>
     <section id="choose">
-      <h2>Ready demonstrations</h2>
-      <div id="demos"></div>
-      <details id="own">
-        <summary>Upload your own video</summary>
+      <h2>Live camera</h2>
+      <a id="goLive" href="/admin/live"><b>Connect live camera</b>Your phone films, and AVYUKT analyses the picture at once.</a>
+      <h2>Demo</h2>
+      <div id="own">
+        <h3>Upload your own recorded video</h3>
         <form id="upload">
           <label>Road video<input id="file" type="file" accept="video/*,.mkv" required></label>
           <label>How it was filmed<select id="camera">
@@ -44,7 +45,9 @@
           <button id="send">Upload and analyse</button>
           <p id="hint" class="small"></p>
         </form>
-      </details>
+      </div>
+      <h3>Or play a ready demonstration</h3>
+      <div id="demos"></div>
       <progress id="progress" max="1" value="0" aria-label="Upload" hidden></progress>
       <p id="uploadState" role="status"></p>
     </section>
@@ -53,12 +56,17 @@
       <section id="video">
         <canvas id="picture" role="img" aria-label="Road picture with the detected objects"></canvas>
         <p id="caption"></p>
-        <ul id="legend"><li data-colour="red">Confirmed hazard</li><li data-colour="yellow">Standing still, being checked</li><li data-colour="green">No hazard</li><li data-colour="white">Not sure</li><li data-colour="blue">Road area</li></ul>
+        <ul id="legend"><li data-colour="red">Confirmed hazard</li><li data-colour="yellow">Standing still, being checked</li><li data-colour="green">No hazard</li><li data-colour="white">Not sure</li><li data-colour="blue">Road area</li><li data-colour="pink">Close ahead</li></ul>
         <p id="source" class="small"></p>
       </section>
       <div id="now">
+        <section id="near" hidden>
+          <p class="for">Warning for this rider</p>
+          <h2 id="nearText"></h2>
+          <p class="small">Experimental, accuracy not measured. Not sent to other riders: the video has no GPS or speed.</p>
+        </section>
         <section id="warning" data-screen="waiting">
-          <p class="for">What the rider sees</p>
+          <p class="for">What other riders are told</p>
           <div role="status"><h2 id="headline"></h2></div>
           <p id="detail"></p>
           <label>Try another rider<select id="rider"></select></label>
