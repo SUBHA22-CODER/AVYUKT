@@ -548,7 +548,7 @@ describe("replay page", { concurrency: false }, () => {
     try {
       await signIn(page);
       await page.until('/No hazards reported/.test(document.querySelector("#headline").innerText)');
-      assert.match(await page.text("#banner"), /DEMO: RECORDED VIDEO, SIMULATED RIDER \(NO REAL GPS\)/);
+      assert.equal(await page.run("document.querySelector(\"#banner\")"), null);
       assert.match(await page.text("#caption"), /Pass 1, 1\.0 s into the video, analysed picture 31/);
       assert.match(await page.text("#objects"), /Car: not sure \(speed not known\)/);
       assert.match(await page.text("#detail"), /no position/);
@@ -723,7 +723,9 @@ describe("replay page", { concurrency: false }, () => {
       await page.until('document.querySelectorAll("#who li").length === 3', "the riders", 8);
       await page.until('document.querySelectorAll("#who li[data-state=not]").length === 2', "their results", 8);
       assert.equal(await page.run('document.querySelectorAll("#who li[data-state=warned]").length'), 1);
-      assert.match(await page.text("#who"), /SIMULATED/i);
+      assert.match(await page.text("#who"), /riders are SIMULATED/);
+      assert.match(await page.text("#source"), /position is SIMULATED/);
+      assert.equal(await page.run("document.querySelector(\"#banner\")"), null);
       await page.screenshot("who");
       assert.deepEqual(await page.run(ACCESSIBLE), []);
       await page.resize(390, 844);
